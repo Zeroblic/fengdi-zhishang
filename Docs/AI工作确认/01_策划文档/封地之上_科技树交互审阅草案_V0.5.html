@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封地之上 · 领地科技图谱 V0.5</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2eee4;color:#262f30;font:14px/1.6 "Microsoft YaHei",sans-serif;--accent:#246257;--gold:#cfa96e;--muted:#646962}
+body[data-tab=M]{--accent:#394f70}body[data-tab=S]{--accent:#854936}
+h1,h2,h3,strong,b{font-family:Georgia,"Songti SC",SimSun,serif}h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:3px}h2{font-size:23px}h3{font-size:18px}small,.note{font-size:12px;color:var(--muted)}button,input{font:inherit}button{cursor:pointer;color:inherit;border:1px solid #c9c2b3;background:transparent;border-radius:4px;padding:6px 11px}button:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:#fffaf0}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:3px solid #cd8535;outline-offset:2px}
+header{background:#172a2d;color:#fff8e6;border-bottom:3px solid var(--gold)}.wrap{max-width:1490px;margin:auto;padding:0 3.4%}.row,.tabs,.tools,.brand,.meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.row,.meta{justify-content:space-between}header .row{padding:22px 0}.brand svg{width:46px;color:#dfbd81}.kicker{font:12px Georgia,SimSun;letter-spacing:2px;color:#cfa96e}.tools{font-size:13px}.tools span{font:24px Georgia;color:#f1d19b}.tools button{border-color:#657273}.tools input{width:82px;background:#203a3d;color:white;border:1px solid #657273;padding:6px;font-size:16px}.tabs{gap:3px}.tabs button{font-weight:bold;border:0;border-bottom:3px solid transparent;padding:11px 20px;border-radius:0;color:#53605a}.tabs button.on{color:var(--accent);border-color:currentColor}.rail{background:#fcfaf4;border-bottom:1px solid #d8d2c6}.rail .row{min-height:54px}#search{padding:7px 11px;width:215px;background:#f4f1e9;border:1px solid #d5cebf;border-radius:4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:28px;align-items:start;padding-top:24px}#intro{margin:4px 0 15px;color:#57625e}.stage{position:relative}.tier{display:flex;align-items:center;gap:10px;color:var(--accent);font-size:13px;font-weight:bold;margin:12px 0 8px}.tier:after{content:"";height:1px;background:#c7c5b9;flex:1}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pair{grid-template-columns:1fr 1fr}.card{position:relative;text-align:left;background:#fffcf5;padding:12px 14px;display:flex;flex-direction:column;align-items:stretch;gap:5px;box-shadow:0 2px 4px #47381b09;border-top:3px solid #a7a897}.card .meta{gap:4px;font-size:12px;color:#656d68}.card strong{font-size:19px;line-height:1.4}.card .effect{font-size:13px;color:#404942;flex:1}.req{font-size:12px;border-top:1px solid #e2dccc;padding-top:7px;margin-top:3px;color:#676459}.card.ready{border-top-color:var(--accent)}.ready .state{color:var(--accent)}.card.done{background:#e2eee4;border-color:#779d88}.card.chosen{outline:2px solid var(--accent);outline-offset:2px}.card.blocked{background:#efe4df}.blocked .state,.bad{color:#993c28}.related{box-shadow:0 0 0 2px #c49245}.gold{color:#945c19}.bridge{margin:13px 0;padding:8px 12px;border:1px dashed #a99e89;background:#ebe6db;text-align:center;font-size:13px}.bridge.active{background:#dfece0;border-color:#668571}.vertical{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vertical .card{grid-column:2}.vertical .card:before{content:"↓";position:absolute;top:-27px;left:48%;color:var(--accent);font-size:18px}.branch{margin:12px 0;border-left:3px solid var(--gold);padding:8px 13px;background:#eae5d9}.branch .row{gap:5px}.link{padding:3px 8px;color:var(--accent);background:#fffaf0;font-size:13px}.link.have{background:#deecdd}.lines{display:block;width:100%;height:29px;overflow:visible}
+aside{position:sticky;top:12px;background:#fffdf7;border:1px solid #cec6b5;box-shadow:0 7px 20px #43341509}aside .head{background:var(--accent);color:white;padding:16px 19px}aside .head small{color:#f3ead5}.inside{padding:16px 19px}.label{font-size:12px;letter-spacing:1px;color:#746853;margin:14px 0 5px;font-weight:bold}.inside p{margin-bottom:6px}.chips{display:flex;gap:5px;flex-wrap:wrap}.action{width:100%;padding:10px;background:var(--accent);color:white;margin:15px 0 5px;font-weight:bold}.trace,details{border-top:1px solid #d5cdbf;padding:14px 0;margin-top:16px}.trace button{margin:3px}.trace h3{margin-bottom:6px}.path{margin:5px 0;overflow-wrap:anywhere}summary{font-weight:bold;cursor:pointer;color:var(--accent)}details p{margin-top:8px}footer{padding:18px 0 36px;font-size:12px;color:#626961}#info{line-height:1.7}.tip{background:#f2ebdc;padding:9px;margin-top:10px;font-size:13px}.ev{font-size:13px;color:#793d28}.tag{font-size:12px;display:inline-block;background:#e9dfc9;color:#664924;padding:2px 6px}.events{grid-template-columns:1fr 1fr}.mini{padding:4px 7px;width:84px;border:1px solid #bbb3a4}#msg{color:#854431;font-size:13px}.numb{font-family:Georgia;font-weight:bold}#drawer{display:none}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr) 290px;gap:16px}.wrap{padding:0 2%}.card{padding:10px}.cards{gap:8px}.tabs button{padding:10px}.tools{gap:8px}}
+@media(max-width:900px){main{display:block}aside{position:static;margin-top:15px}.rail .row{padding:6px 0}.wrap{padding:0 4%}#drawer{display:inline-block}header .row{padding:14px 0}}
+@media(max-width:630px){.cards,.vertical{grid-template-columns:1fr}.vertical .card{grid-column:1}.lines{height:15px;visibility:hidden}.vertical .card:before{display:none}.tabs button{padding:7px;font-size:13px}.tabs{gap:0}h1{font-size:23px}.brand svg{width:35px}#search{width:100%}.card{padding:10px 14px}.card strong{font-size:18px}}
+em{font:11px "Microsoft YaHei";color:#7e4d0c;background:#f5e7ca;padding:2px 4px;border-radius:3px}#fresh{font-size:13px;margin-right:auto}#fresh[aria-pressed=true]{background:#283e40;color:white}.card{scroll-margin-top:75px}.card .meta{font-variant-numeric:tabular-nums}
+@media(min-width:901px){.rail{position:sticky;top:0;z-index:5}aside{top:72px;max-height:calc(100vh - 85px);overflow:auto}.rail .wrap{gap:6px}.tabs button{padding-inline:12px}}
+.chart{overflow:auto;margin:10px 0}table{width:100%;border-collapse:collapse;background:#fffcf5;text-align:left;font-size:13px;white-space:nowrap}th,td{padding:4px 13px;border-bottom:1px solid #ded9ce}th{background:#233b3a;color:#fffbef;padding-block:7px}td:first-child{font-weight:bold}#levels{margin-top:0;border:0;padding:14px 0 0}#levels summary{font-size:15px}#levels .link{padding:1px 7px}#levels p{font-size:13px}
+</style>
+<header><div class="wrap"><div class="row"><div class="brand">
+<svg viewBox="0 0 50 60" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 3H47V28Q47 44 25 56Q3 44 3 28Z M10 35H40M13 35V14H18V19H23V14H27V19H32V14H37V35M21 35V29A4 4 0 0 1 29 29V35M21 42H29"/></svg>
+<div><div class="kicker">封地之上　/　策划审阅稿　V0.5</div><h1>领地科技图谱</h1></div></div>
+<div class="tools"><label>试算总点数　<input id="budget" type="number" value="84" min="0" max="9999"></label>剩余 <span id="left"></span> 已用 <span id="used"></span><button id="undo">撤回一步</button><button id="reset">重置路线</button></div></div></div></header>
+<div class="rail"><div class="wrap row"><nav class="tabs"><button data-tab="E">经济树　20</button><button data-tab="M">军事树　20</button><button data-tab="S">事件图鉴　6</button></nav><button id="fresh" aria-pressed="false">扩展支线 · 21</button><input id="search" type="search" placeholder="搜索全部科技、前置或效果" aria-label="搜索全部科技、前置或效果"></div></div>
+<div class="wrap"><details id="levels" open><summary>建筑升级对照　·　Ⅰ 级 → Ⅱ 级 → Ⅲ 级　｜　点击科技名查看前置</summary>
+<p>Ⅰ 级无需等级科技。研究只解锁对应升级，原有增益立即生效；建筑仍要逐级支付金币并满足其他条件。事件越级授予不补发低级科技。</p>
+<div class="chart"><table><thead><tr><th>建筑</th><th>Ⅰ → Ⅱ 所需科技</th><th>Ⅱ → Ⅲ 所需科技</th><th>本路线的科技条件</th></tr></thead><tbody id="levelRows"></tbody></table></div>
+<small>✓ 表示科技已掌握，不代表建筑已升级。逐级解锁已确认，节点分配为审阅稿。主堡自身升级不要求先达到目标主堡等级；城堡区域扩建仍另查爵位、主堡等级与金币。</small></details><main><section><div class="row"><h2 id="title"></h2><small>点选卡片查看关联　·　金边标出前置</small></div><p id="intro"></p><div id="board"></div></section>
+<aside id="panel"><div id="info"></div></aside></main>
+<section class="trace"><div class="row"><h3>研究顺序　<small id="counts"></small></h3><span id="msg" role="status"></span></div><div id="history" class="path"></div><div id="choices"></div></section>
+<details open><summary>审阅说明 · 哪些规则已确认？</summary>
+<p><b>已确认</b>　经济与军事共用科技点，研究即时完成；中期有跨树依赖。专制与改革互斥，扶持自由民之后才能废奴。主动阶层转化须先有科技。建筑从Ⅱ级起逐级需要对应科技，不能跨级建造。事件可以授予常规、越级或树外科技。事件图鉴不是第三棵树。</p>
+<p><b>待审方案</b>　V0.5 按等级补齐建筑前置，沿用原有增益与研究费用。保留 E10 身份改革与 M9 骑士册封。V0.4 新增 E11–E20、M10–M20 共 21 项，不改变原有进阶三选二的范围。事件、数值、解锁路径与军事互斥组均为提案。基础天文台开局已有，不需研究。解锁建筑等级不代替主堡条件和升级费用。</p>
+<p><b>取舍</b>　庄租与自由民收益在每 1 名入住贵族对应 3 名在岗自由民时持平。设防只保主庄园，救护也保外围与远征兵力。设防 +20% 可能过强，建议另测 +10% 与 +15%。</p>
+<p><b>试算边界</b>　总点数是可调整的评审预算，不是开局赠送。事件按钮模拟已触发并达成条件，不模拟月份、战斗、实际库存和事件抽取。撤回与重置只用于审稿，游戏内路线不可反悔。刷新页面清空记录，全部内容离线可用。</p>
+</details><footer>封地之上　·　经济与军事科技树 V0.2 / 科技节点与研究推演 V0.2 / 界面与交互 §4.21　｜　单文件审阅版 · 非正式配置</footer></div>
+<script>
+const data={},events={},$=id=>document.getElementById(id);
+function add(id,name,cost,req,effect,desc,ban=''){
+ data[id]={id,name,cost,req:req?req.split(' '):[],effect,desc,ban:ban?ban.split(' '):[]}
+}
+add('E1','轮作法',6,'','解锁农田 Ⅱ 级；每名农田在岗者每月 +1 粮','按月末实际在岗人数结算。4 人在岗即多产 4 粮，不按农田总容量计。')
+add('E2','集市特许',6,'','解锁交易所 Ⅱ 级；每名交易所在岗者每月 +1 金','自由民、贵族均生效，不增加附庸税收。')
+add('E3','木构营造',6,'','解锁住宅、天文台、主堡 Ⅱ 级；每栋住宅 +1 住房空间','已建与新建住宅都受益。空出来的空间按原队列安置帐篷人口。')
+add('E4','灌溉渠',12,'E1','开放农田 Ⅲ 级','开放升级资格，不自动升级，不额外创造建造点。')
+add('E5','商路护卫',12,'E2 M3','开放交易所 Ⅲ 级','跨树研究：先让斥候掌握路线，才能护送远程商队。')
+add('E6','石砌营造',12,'E3','解锁住宅、天文台、主堡 Ⅲ 级','扩容与研究共用一项建筑技术。开局的基础天文台不受此限制。')
+add('E7','加强专制',24,'E4 E5 E6','每名已入住贵族每月 +3 金庄租','不要求贵族在岗，帐篷人口不计。选择后永久关闭改革路线。','E8 E9 E20')
+add('E8','扶持自由民',24,'E4 E5 E6','每名在岗自由民每月 +1 金','不改变现有农奴身份。可先增建住房，再推进制度改革。','E7 E19')
+add('E9','废除农奴制',24,'E8','全体农奴免费转为自由民；农田每岗再 +1 粮','保留扶持收益和原农田岗位。全员住得下才可执行。此后停止农奴自然增长，新到农奴按自由民安置。制度转化不要求主动转化许可，不重复扣费。','E7 E19')
+add('E10','身份改革',12,'E2','开放主动转化：农奴 → 自由民','每名已入住农奴转化需再占 1 空间。建议每人 4 金。与两种经济制度均兼容；废奴后不再有农奴可选，仍可作为册封前置。')
+add('M1','营地规划',6,'','解锁兵营 Ⅱ 级；每座兵营 +10 常规兵力容量','只扩充软上限，不立刻发兵；不影响佣兵。')
+add('M2','盾阵',6,'','防守时承伤再降低 10%','在防守战术生效的结算时刻计算。例如原本承伤 3，调整为 2.7。')
+add('M3','斥候训练',6,'','解锁佣兵站 Ⅱ 级；战场敌方行动预警提前 1 秒','最早在开战时提示，不公开世界局势爆发月，也不揭露外围精确兵力。')
+add('M4','军需转运',12,'M1 E1','开放兵营 Ⅲ 级','需要同时掌握轮作法。建筑仍需自由民或贵族常驻。')
+add('M5','合击训练',12,'M2','进攻战术造成的伤害 +10%','只作用于进攻结算，不改变每 0.5 秒一次的战术更新节奏。')
+add('M6','佣兵行会',12,'M3','开放佣兵站 Ⅲ 级','合同仍为连续三个月，战损不补；不能派佣兵参加外围战斗。')
+add('M7','本土设防',24,'M4 M5 M6','保卫主庄园时初始军力 +20%','100 初始军力变为 120。不增加实际兵数，不作用于外围争地或远征。','M8 M20')
+add('M8','战地救护',24,'M4 M5 M6','每场战后实际伤亡降低 20%','战后取整前乘 0.8，不改变本场胜负，不复活或补充佣兵。','M7 M19')
+add('M9','骑士册封',12,'M1 E10','开放自由民晋升贵族及贵族退阶','建议晋升每人 24 金，威望至少 30 但不扣，已入住者另需 3 空间。退阶不退款。两个方向一起开放，避免研究册封前退掉最后一名老骑士。')
+// V0.4 · 支线按用途分组，除原四项定向科技外，列出的前置一律同时满足。
+add('E11','公仓保藏',9,'E1','每月每 10 人节省 1 粮，最多省 6 粮','按本月计粮人口计算，帐篷人口也算。先扣公仓节省量，再计算雪窖储粮；口粮最低为 0。')
+add('E12','市集衡准',9,'E2','有至少 2 名在岗者的交易所每栋每月 +1 金','月末逐栋判断。鼓励在主力交易所集中用工；不增加闲置者产出。')
+add('E13','石灰烧制',9,'E3','住宅和天文台新建费用降低 15%','仅新建。优惠向下取整，至少支付 1 金。与河谷工尺的升级优惠分开，不追溯返还。')
+add('E14','耐寒麦种',15,'E11 E4','严冬期间每个在岗农田岗位每月补回 2 粮','只抵消严冬造成的减产，每岗最多补回实际减产量。普通冬景不触发，也不免除后续威胁。')
+add('E15','驿站商队',15,'E12 E5','每月首次对外购粮额外获得 10% 粮，最多 5 粮','按该笔购入量向下取整。只计对外贸易，不计索取、赈济与税收。首笔买 30 粮额外得 3 粮。')
+add('E16','学士抄本',15,'E13 E6','每座有贵族在岗的天文台每月 +1 科技点','每栋只结算一次；天文台空置时不发。月末入账，不追溯研究当月之前的产出。')
+add('E17','领民契书',12,'E10','每月前 3 名农奴升为自由民各少付 1 金','仅主动转化，金价最低为 0。废奴后改为每月首名首次入住的自由民带来 1 金；同一人反复安置不计。')
+add('E18','封邑账房',18,'E12 M4','附庸税收每满 10 金另收 1 金，每月最多 6 金','汇总当月实际到账的附庸税，向下取整。玩家外围领地不是附庸，不计其收益。')
+add('E19','领主直辖田',24,'E7 E11','每名已入住贵族可使 2 个农田岗位各增产 1 粮','按在岗数与入住贵族数的两倍取较小值。3 名贵族、5 个在岗农田岗位时共加 5 粮。','E8 E9 E20')
+add('E20','行会学舍',24,'E8 E12','每 4 名在岗自由民每月 +1 科技点，最多 3 点','向下取整。可在废奴前研究，废奴后保留；不直接改变人口身份。','E7 E19')
+add('M10','点兵册',9,'M1','常规兵少于容量一半时，每次正常补兵额外 +2','检查补兵前实兵。须能正常补兵，额外部分不超过容量；缺金暂停时不触发。不按战斗次数发放。')
+add('M11','散兵掩护',9,'M2','使用奇招时所受军力伤害降低 8%','仅作用于本次更新采用奇招的时段，不降低进攻或防守姿态的承伤。')
+add('M12','山地向导',9,'M3','对外围强盗与地方武装时初始军力 +10%','仅限外围内圈，不作用于外围领主、正式远征或主庄园守战。不改变敌人固定战力。')
+add('M13','军饷稽核',15,'M10 E2','容量内常规军费降低 10%','只折减容量内部分，超编费用与佣兵报价不变。按月末实兵计费，最终统一取整。')
+add('M14','破阵楔形',15,'M11 M5','敌方军力低于初始值一半时，进攻伤害再增 8%','按本次交锋开始时的敌方军力判断，乘在合击训练之后。恰好一半时不生效。')
+add('M15','领界测绘',15,'M12 M4','与外围领主交战时初始军力 +12%','用于外圈，不与山地向导叠加。不能查看精确敌军兵力，仍禁止佣兵参战。')
+add('M16','短契议价',12,'M6','雇佣报价降低 10%','只影响新签合同，优惠向下取整，最低支付 1 金。不改服役期、在役上限或补员规则。')
+add('M17','行军辎车',18,'M4 E11','大地图主动远征时初始军力 +10%','正式开战时按实际参战军力计算，不缩短宣战等待期，不适用于守庄或外围战斗。')
+add('M18','骑士教导队',18,'M9 M10','每座有贵族常驻的兵营正常补兵时额外 +1，最多 +3','按上月末兵营在岗记录计算，额外部分限容量以内；缺金暂停时无效。不改变常规兵力容量。')
+add('M19','城门轮防',24,'M7 M11','守庄时首次军力降至一半以下且未溃退，恢复初始军力的 8%','每场一次，更新后检查；军力已归零不触发。只恢复战斗军力条，不恢复兵员，城墙仍为装饰。','M8 M20')
+add('M20','战后收容',24,'M8 M10','上月发生常规兵战损时，下次月度补兵最多额外 +5','额外补兵不超过上月实际常规战损及容量余量。只看上月，缺金暂停时不补，不结转；不作用于佣兵。','M7 M19')
+function event(id,name,source,trigger,effect,desc,target='',skip=false){
+ events[id]={id,name,source,trigger,effect,desc,target,skip,req:[],ban:[],cost:0}
+}
+event('S1','巡回农学士','奇遇 · 常规授予','接待农学士，并允许他试种一季。','免费获得 E1 轮作法','直接掌握树内基础科技。若已学会则不重复加成。','E1')
+event('S2','遗失的水道图','奇遇 · 越级授予','修复旧水道时选择保留工匠图纸。','跳过轮作法，直接取得 E4 灌溉渠','可计入经济进阶数量，不补发 E1；若农田仍是Ⅰ级，须补学轮作法并先升Ⅱ级，不能借此满足 M4 的轮作法要求。','E4',true)
+event('S3','烽火驿传','局势 · 越级授予','在边境骑袭中守住驿站并接收辎重队。','越过 M1 与 E1，获得 M4 军需转运','不补发 M1，兵营从Ⅰ级升Ⅱ级仍需营地规划。若没有营地规划，兵营不享受容量增益。','M4',true)
+event('S4','雪窖储粮','局势 · 树外独有','严冬预警时接受北方移民的储粮示范。','冬季每月节省总口粮的 10%','节省量向下取整。总需求 28 粮时节省 2 粮。仍计入帐篷人口，不自动清除缺粮状态。')
+event('S5','河谷工尺','奇遇 · 树外独有','帮助流浪石匠找回工具并留他授课。','住宅升级费用降低 15%','优惠额向下取整。仅影响此后住宅升级，不退还已支付费用，也不绕过建筑前置。')
+event('S6','渡口拒马','局势 · 树外独有','完成河防支援，选择留用工兵。','主庄园守战首次敌军齐射伤害 −30%','每场仅一次，按其他减伤后的数值乘 0.7。没有齐射则不触发，不改变战后伤亡公式。')
+const all={...data,...events}, list=x=>Object.values(x), label={E:'经济',M:'军事',S:'事件'}, num=id=>Number(id.slice(1));
+let fresh=false;
+const added=id=>(id[0]==='E'&&num(id)>=11)||(id[0]==='M'&&num(id)>=10);
+let tab='E', focusId='E1', actions=[], budget=84, gap=0;
+const have=id=>actions.some(a=>a.key===id||a.id===id), spent=()=>actions.reduce((n,a)=>n+a.cost,0), node=id=>all[id], gate=n=>['E7','E8','M7','M8'].includes(n.id), need=n=>gate(n)?2:n.req.length;
+function status(n){
+ if(have(n.id))return '已掌握';
+ if(n.target&&have(n.target))return '已掌握目标';
+ if(n.ban.some(have))return '路线互斥';
+ if(events[n.id])return '可模拟';
+ if(n.req.filter(have).length<need(n))return '缺前置';
+ if(n.id==='E9'&&gap)return '住房不足';
+ if(n.cost>budget-spent())return '点数不足';
+ return '可研究'
+}
+function apply(id){
+ const n=node(id);if(!['可模拟','可研究'].includes(status(n)))return false;
+ actions.push({id,key:n.target||id,cost:n.cost});return true
+}
+function condition(n){
+ if(n.trigger)return n.trigger;
+ if(gate(n))return n.req.join(' / ')+' 任二';
+ return n.req.map(i=>(i[0]!==n.id[0]?i+' ':'')+node(i).name).join(' ＋ ')+(n.id==='E9'?' ＋ 住房足够':'')||'无前置'
+}
+function card(n){
+ const s=status(n), c=s.startsWith('已')?'done':s==='路线互斥'?'blocked':s.startsWith('可')?'ready':'';
+ return '<button class="card '+c+(n.id===focusId?' chosen':node(focusId).req.includes(n.id)?' related':'')+'" data-id="'+n.id+'" aria-pressed="'+(n.id===focusId)+'"><span class="meta"><span>'+n.id+(added(n.id)?' <em>新增</em>':'')+' · '+(n.source||n.cost+' 点')+'</span><span class="state">'+s+'</span></span><strong>'+n.name+'</strong><span class="effect">'+n.effect+'</span><span class="req">'+(n.trigger?'触发：':n.req.length?'前置：':'')+condition(n)+'</span></button>'
+}
+const cards=(ids,cls='')=>'<div class="cards '+cls+'">'+ids.map(i=>card(node(i))).join('')+'</div>', tier=t=>'<div class="tier">'+t+'</div>', link=id=>'<button class="link '+(have(id)?'have':'')+'" data-id="'+id+'">'+(have(id)?'✓ ':'')+id+' '+node(id).name+'</button>';
+function expansion(t){
+ const e=t==='E', start=e?11:10;
+ const block=(heading,nums,cls='')=>tier(heading)+cards(nums.map(i=>t+i),cls);
+ return '<div class="branch"><b>新增 · '+(e?'经济 10 项':'军事 11 项')+'</b>　下列支线按需研究，不必先选制度或方针。</div>'+
+ block(e?'粮仓、集市与营造':'征募、奇招与内圈作战',[start,start+1,start+2])+
+ block(e?'抗灾、贸易与学术':'军费、破阵与外圈作战',[start+3,start+4,start+5])+
+ (e?block('人口与附庸管理',[17,18],'pair'):block('佣兵、远征与骑士',[16,17,18]))+
+ block(e?'制度深化　·　直辖田与行会学舍互斥':'方针深化　·　城门轮防与战后收容互斥',[19,20],'pair')
+}
+function graph(t){
+ const ids=(...a)=>a.map(i=>t+i), a=ids(4,5,6).filter(have).length;
+ const lines='<svg class="lines" viewBox="0 0 600 28" preserveAspectRatio="none" aria-hidden="true">'+[100,300,500].map((x,i)=>'<path d="M'+x+' 0v24m-4 -4l4 5 4 -5" stroke="'+(have(t+(i+1))?'#246257':'#998561')+'" stroke-width="1.5" fill="none"/>').join('')+'</svg>';
+ return tier('Ⅰ　基础 → 进阶　·　同列递进，跨树条件写在卡片底部')+cards(ids(1,2,3))+lines+cards(ids(4,5,6))+
+ '<div class="branch"><div class="row"><b>跨树前置</b> <div>'+link(t==='E'?'M3':'E1')+' → '+link(t==='E'?'E5':'M4')+'</div></div></div>'+
+ tier('Ⅱ　'+(t==='E'?'经济制度':'军事方针')+'　·　二选一，不可逆')+
+ '<div class="bridge '+(a>=2?'active':'')+'">'+t+'4 / '+t+'5 / '+t+'6　掌握任意两项　·　已学 '+a+' 项　'+(a>=2?'✓ 达成':'还差 '+(2-a)+' 项')+'</div>'+cards(ids(7,8),'pair')+
+ (t==='E'?'<div style="height:23px"></div>'+cards(['E9'],'vertical'):'')+
+ tier('Ⅲ　人口转化支线　·　不计入进阶三选二')+cards([t==='E'?'E10':'M9'],'pair')+
+ '<div class="branch">转化路径　'+link('E10')+' → '+link('M9')+'</div>'+expansion(t)
+}
+function detail(n){
+ const s=status(n), ev=!!n.trigger, enabled=['可研究','可模拟'].includes(s), extra=n.id==='E9', next=list(data).filter(x=>x.req.includes(n.id));
+ return '<div class="head"><small>'+n.id+'　/　'+(n.source||label[n.id[0]]+'科技 · '+n.cost+' 点')+'</small><h2>'+n.name+'</h2></div><div class="inside"><b>'+n.effect+'</b><p style="margin-top:6px">'+n.desc+'</p>'+
+ '<div class="label">'+(ev?'获得条件 · 不花科技点':gate(n)?'前置 · 下列任二':'前置条件 · 全部满足')+'</div>'+(ev?n.trigger:n.req.length?'<div class="chips">'+n.req.map(link).join('')+'</div>':'无，可直接研究')+
+ (extra?'<div class="tip">全部转化后还缺 <input class="mini" id="gap" '+(have('E9')?'disabled':'')+' type="number" min="0" max="99999" value="'+gap+'"> 空间<br><small>手动填入试算缺口。0 表示住房已足够。</small></div>':'')+
+ levels.filter(([name,a,b])=>b===n.id||b===n.target).map(([name,a,b])=>'<div class="tip">'+name+'：先升至Ⅱ级，再付费升级。'+(have(a)?'Ⅱ级科技已掌握。':'仍需 '+link(a))+'</div>').join('')+
+ (n.target?'<div class="label">授予树内节点</div>'+link(n.target):'')+
+ (next.length?'<div class="label">后续关联 · 仍须满足其他条件</div><div class="chips">'+next.map(x=>link(x.id)).join('')+'</div>':'')+
+ (n.ban.length?'<div class="label bad">选择后永久排除</div><div class="chips">'+n.ban.map(link).join('')+'</div>':'')+
+ (['E10','M9'].includes(n.id)?'<p class="tip">研究只开放操作，实际转化仍检查住房与费用。</p>':'')+
+ '<button class="action" id="learn" '+(enabled?'':'disabled')+'>'+(enabled?(ev?'模拟取得事件奖励':(n.ban.length?'确认路线 · ':'研究 · ')+n.cost+' 点'):s)+'</button><small>'+(s==='点数不足'?'还差 '+(spent()+n.cost-budget)+' 点，可调整顶部预算。':ev?'仅供评审，不可在游戏中主动购买事件奖励。':'仅模拟研究条件；不执行实际游戏操作。')+'</small><br><button class="link" id="drawer">返回图谱</button></div>'
+}
+const levels=[['农田','E1','E4'],['交易所','E2','E5'],['住宅','E3','E6'],['天文台','E3','E6'],['主堡','E3','E6'],['兵营','M1','M4'],['佣兵站','M3','M6']];
+function levelState(a,b){
+ if(!have(a))return have(b)?'已获Ⅲ级科技，仍缺Ⅱ级：'+node(a).name:'待研究 '+node(a).name;
+ return have(b)?'Ⅱ、Ⅲ级科技均已掌握':'已获Ⅱ级科技，下一步：'+node(b).name
+}
+function draw(){
+ $('levelRows').innerHTML=levels.map(([name,a,b])=>'<tr><td>'+name+'</td><td>'+link(a)+'</td><td>'+link(b)+'</td><td class="'+(have(b)&&!have(a)?'bad':'')+'">'+levelState(a,b)+'</td></tr>').join('');
+ document.body.dataset.tab=tab;
+ $('fresh').setAttribute('aria-pressed',String(fresh));$('fresh').textContent=fresh?'显示全部科技':'扩展支线 · 21';
+ document.querySelectorAll('[data-tab]').forEach(b=>{if(b.tagName==='BUTTON')b.classList.toggle('on',!fresh&&b.dataset.tab===tab)});
+ $('left').textContent=budget-spent();$('used').textContent=spent();$('undo').disabled=!actions.length;
+ const q=$('search').value.trim().toLowerCase(), hits=list(all).filter(n=>(!fresh||added(n.id))&&[n.id,n.name,n.source,n.effect,n.desc,n.trigger,condition(n),...n.req].join(' ').toLowerCase().includes(q));
+ $('title').textContent=q?'匹配 · '+hits.length:fresh?'扩展支线 / 经济 10 · 军事 11':({E:'经济树 / 经营与制度',M:'军事树 / 训练与方针',S:'事件图鉴 / 奇遇与世界局势'})[tab];
+ $('intro').textContent=q?'点击查看详情，清空搜索返回所选分支。':fresh?'新增节点按两棵树分列。点击前置可返回对应完整科技树。':({E:'先解决粮金与住房，再决定依靠贵族庄租还是自由民生产。',M:'守住主庄园，还是减少每一场出战的损失？军事方针独立于经济制度。',S:'仅模拟事件授予。树内奖励计入对应进阶条件，不补前置；树外科技不计进阶，不消耗科技点。'})[tab];
+ $('board').innerHTML=q?(hits.length?cards(hits.map(n=>n.id)):'没有找到匹配项，试试“农田”或“M3”。'):fresh?expansion('E')+expansion('M'):tab==='S'?tier('树内授予　·　基础与越级')+cards(['S1','S2','S3'])+tier('树外独有　·　仅从指定事件获得')+cards(['S4','S5','S6'])+'<div class="tip">建议：同一科技只生效一次。重复奖励改换其他可用项；本页不自动替换。事件不可绕过互斥、废奴前置或住房检查。</div>':graph(tab);
+ $('info').innerHTML=detail(node(focusId));
+ $('counts').textContent='树内 '+list(data).filter(n=>have(n.id)).length+' 项　/　树外 '+list(events).filter(n=>have(n.id)&&!n.target).length+' 项';
+ $('history').innerHTML=actions.length?actions.map(a=>link(a.id)+(a.key!==a.id?' 授予 '+link(a.key):'')).join(' → '):'尚未研究。可从基础节点开始，或载入下方试算。';
+ $('choices').innerHTML='试算路线（替换当前记录） '+Object.keys(routes).map(k=>'<button data-route="'+k+'">'+k+'</button>').join('');
+}
+const routes={'御寒 · 42 点':'E1 E4 E11 E14','外围整合 · 54 点':'M3 M12 M1 E1 M4 M15','行会学舍 · 99 点':'E1 E2 E4 M3 E5 E8 E12 E20','远征 · 51 点':'M1 E1 M4 E11 M17','专制 · 60 点':'E1 E3 E4 E6 E7','改革 · 84 点':'E1 E3 E4 E6 E8 E9','册封 · 36 点':'E2 E10 M1 M9','越级设防 · 42 点':'S3 M2 M5 M7'};
+function jump(id){focusId=id;tab=id[0];draw();$('panel').scrollTop=0;if(matchMedia('(max-width:900px)').matches)$('panel').scrollIntoView();else if($('panel').getBoundingClientRect().top<0)window.scrollTo(0,0)}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ $('msg').textContent='';
+ if(b.id==='fresh'){fresh=!fresh;$('search').value='';if(fresh){tab='E';focusId='E11'}else if(tab==='S'){focusId='S1'}draw();return}
+ if(b.dataset.id){const move=!b.classList.contains('card');if(move){fresh=false;$('search').value=''}jump(b.dataset.id);if(move&&!matchMedia('(max-width:900px)').matches)document.querySelector('.card.chosen')?.scrollIntoView({block:'center'});return}
+ if(b.dataset.tab){fresh=false;tab=b.dataset.tab;focusId=tab+'1';$('search').value=''}
+ if(b.id==='drawer'){$('board').scrollIntoView();return}
+ if(b.id==='learn'&&apply(focusId))$('msg').textContent='已加入：'+node(focusId).name;
+ if(b.id==='undo')actions.pop();
+ if(b.id==='reset'){fresh=false;actions=[];gap=0;$('search').value='';focusId=tab+'1'}
+ if(b.dataset.route){fresh=false;actions=[];gap=0;$('search').value='';let ids=routes[b.dataset.route].split(' ');budget=Math.max(budget,ids.reduce((n,i)=>n+node(i).cost,0));$('budget').value=budget;ids.forEach(apply);focusId=ids.at(-1);tab=focusId[0];window.scrollTo(0,0)}
+ draw()
+ if(b.dataset.route)document.querySelector('.card.chosen')?.scrollIntoView({block:'center'})
+});
+$('search').oninput=draw;
+$('budget').onchange=e=>{budget=Math.min(9999,Math.max(spent(),Math.floor(+e.target.value||0)));e.target.value=budget;draw()};
+document.addEventListener('change',e=>{if(e.target.id==='gap'){gap=Math.min(99999,Math.max(0,Math.floor(+e.target.value||0)));draw()}});
+draw()
+</script></html>

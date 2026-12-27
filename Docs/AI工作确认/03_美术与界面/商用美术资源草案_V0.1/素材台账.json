@@ -1,0 +1,4302 @@
+{
+  "date": "2026-12-26",
+  "state": "原始候选，非发行清单；R 仅考据、G 须署名及渠道复核。",
+  "count": 124,
+  "fileCount": 208,
+  "bytes": 99490680,
+  "licenses": {
+    "CC0-1.0": {
+      "local": "LICENSES/CC0-1.0.txt",
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "bytes": 7048,
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    "CC-BY-3.0": {
+      "local": "LICENSES/CC-BY-3.0.txt",
+      "url": "https://creativecommons.org/licenses/by/3.0/legalcode.txt",
+      "bytes": 19467,
+      "sha256": "e6bc9e9c474700b708f568bac9e5a8a9bcb2b1dad53442f5ba449fcb848b8e76"
+    },
+    "OFL-Sans": {
+      "local": "LICENSES/OFL-Sans.txt",
+      "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/release/LICENSE.txt",
+      "bytes": 4463,
+      "sha256": "fcac737e761ec63dbfbdce11030a1780161920d80315edba9c8beff1c2bac5a2"
+    },
+    "OFL-Serif": {
+      "local": "LICENSES/OFL-Serif.txt",
+      "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-serif/release/LICENSE.txt",
+      "bytes": 4463,
+      "sha256": "9ff5bb567e1b92c801fc1069e5fbf992ff8efccacb9db94e5959a5b3ba9bb903"
+    },
+    "MIT": {
+      "local": "LICENSES/Tabler-MIT.txt",
+      "sha256": "b740a1d46122672da62833e97f7e7c8a13fa85cbc7445b584b297cc00dde93db",
+      "member": "package/LICENSE",
+      "package": {
+        "url": "https://registry.npmjs.org/@tabler/icons/-/icons-3.62.0.tgz",
+        "bytes": 1431592,
+        "sha256": "f29993e2339f7ab57936494bcd9b9c498e00d5a81936f17e51c42cde1c542016"
+      },
+      "sri": "sha512-GAnd989Zdn/Vsdddi2qTyMYrAjCcdkU2+Wmct2YCU4VOJEbYO0f4jbK2GnuQLsCFCezcTV/IHe3o8WteVNgSSg==",
+      "version": "3.62.0"
+    },
+    "Game-icons": {
+      "local": "LICENSES/Game-icons-authors.txt",
+      "sha256": "2fe755f0c211ced825df0b66071589d43e2511ba9179be850367bfff8e2dda52",
+      "member": "icons/license.txt",
+      "package": {
+        "url": "https://game-icons.net/archives/svg/zip/ffffff/transparent/game-icons.net.svg.zip",
+        "bytes": 4175382,
+        "sha256": "75f7a2f5e2aca390fcc2a35adef4567e3b987ba07efc2491afabcd02090384f3"
+      }
+    }
+  },
+  "sourceChecks": {
+    "phlicense.html": {
+      "url": "https://polyhaven.com/license",
+      "bytes": 66228,
+      "sha256": "9048d88c974da065b0b65d4aab6c0992cb0c36c6bb4f7793f5220bbeca25f9f8"
+    },
+    "phapi.html": {
+      "url": "https://polyhaven.com/our-api",
+      "bytes": 87972,
+      "sha256": "22e7434ffd6a01143ae4bfdb5bcee491681cbdd14abc10370d049dc6cc7149eb"
+    },
+    "aclicense.html": {
+      "url": "https://docs.ambientcg.com/license/",
+      "bytes": 34349,
+      "sha256": "86d690c1384e979c84fcb607c66dcd4802ff75f917a2fbef1658add632d1b11b"
+    },
+    "ga.html": {
+      "url": "https://game-icons.net/about.html",
+      "bytes": 12498,
+      "sha256": "7580aa5d73a4cce099cc62e64957f3e68636198aafa56da635db2ef119d0bb1a"
+    },
+    "ofl-faq.html": {
+      "url": "https://openfontlicense.org/ofl-faq/",
+      "bytes": 121810,
+      "sha256": "03d180976522fafeefd88e041fa2100dd2424d3d524d0e0cdee81b3d1d1875f0"
+    },
+    "tabler-meta.json": {
+      "url": "https://registry.npmjs.org/@tabler/icons/latest",
+      "bytes": 2966,
+      "sha256": "9118b6bbc90cdba98cb3d79e3c9e61791f4863cadf1f384465103be355f959c8"
+    },
+    "cmaaccess2.html": {
+      "url": "https://www.clevelandart.org/open-access",
+      "bytes": 890737,
+      "sha256": "330b626671a9f31dc16f1e8622e67b59fbf403164d57e9ca55c82ef8af6b007f"
+    },
+    "cmaapi.html": {
+      "url": "https://openaccess-api.clevelandart.org/",
+      "bytes": 107719,
+      "sha256": "034e5bd19179934c9929864ce161e7a11ea6959d0bfa1ee5821ef1a2f81c521c"
+    },
+    "textures.json": {
+      "url": "https://api.polyhaven.com/assets?t=textures",
+      "bytes": 864158,
+      "sha256": "9481ec20e72dc2ddf5d6794ea6833f9edc0fd906c911f77cf521daedade78c96"
+    },
+    "models.json": {
+      "url": "https://api.polyhaven.com/assets?t=models",
+      "bytes": 550695,
+      "sha256": "65cff8248e11b01a53212cf5c9752d7212048a1b4e95b384a396f9aedea49c9e"
+    },
+    "acpaper.json": {
+      "url": "https://ambientcg.com/api/v2/full_json?q=paper&type=Material&include=downloadData,labelData",
+      "bytes": 116432,
+      "sha256": "7353bc4b7aef2f9f90d0c10f8121e672ff9e2d499c9c6faa307e78e0bc77d972"
+    },
+    "cc-faq.html": {
+      "url": "https://creativecommons.org/faq/",
+      "bytes": 231234,
+      "sha256": "d4ffb015ad13ce12eb060979abf835caa5c2ce2ef5d928e6af1885845db99c02"
+    },
+    "unity-terms.html": {
+      "url": "https://unity.com/legal/as-terms",
+      "bytes": 477960,
+      "sha256": "247c0760a0cc31c108d180a140804ac792dde2499d206306cceef5df56fb3389"
+    }
+  },
+  "assets": [
+    {
+      "id": "T01",
+      "kind": "T",
+      "slug": "stone_brick_wall_001",
+      "name": "主堡砌石",
+      "use": "主楼与门楼共用，统一石块尺度。",
+      "provider": "Poly Haven",
+      "author": "Dimitrios Savva, Rico Cilliers",
+      "source": "https://polyhaven.com/a/stone_brick_wall_001",
+      "license": "CC0-1.0",
+      "title": "Stone Brick Wall 001",
+      "roles": {
+        "Dimitrios Savva": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/stone_brick_wall_001",
+        "bytes": 35801,
+        "sha256": "f30f8fcef4ee2e5a1c1d07f5e8c01acda4385ca52cfac050fb3f6d40c4aa2e3d"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2500,
+        2500
+      ],
+      "files": [
+        {
+          "path": "Textures/stone_brick_wall_001/stone_brick_wall_001_diff_1k.jpg",
+          "bytes": 259947,
+          "sha256": "15fb31a178401eda2a2b86da539fa39021a08c7a43e902af785f99e18cba6311",
+          "upstreamMD5": "fe05d5a4be3e01e7d922e7e935d8dfd9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_brick_wall_001/stone_brick_wall_001_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/stone_brick_wall_001/stone_brick_wall_001_nor_gl_1k.jpg",
+          "bytes": 355904,
+          "sha256": "7223aa10c71d38f313b63da8493a889208b020824ca691da5066c6c86125cc51",
+          "upstreamMD5": "a389d00861e02eef39967dde975a8af4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_brick_wall_001/stone_brick_wall_001_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/stone_brick_wall_001/stone_brick_wall_001_arm_1k.jpg",
+          "bytes": 176151,
+          "sha256": "eaa147df2bd23cd8dd128476668ca7f0409189296cacecfb5f91f62224ab3d35",
+          "upstreamMD5": "431eade59e94c5900d52aed5898b0444",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_brick_wall_001/stone_brick_wall_001_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "kind": "T",
+      "slug": "stone_wall_02",
+      "name": "粗石墙脚",
+      "use": "低矮墙基、坡地挡土；不暗示城防数值。",
+      "provider": "Poly Haven",
+      "author": "Dario Barresi, Charlotte Baglioni",
+      "source": "https://polyhaven.com/a/stone_wall_02",
+      "license": "CC0-1.0",
+      "title": "Stone Wall 02",
+      "roles": {
+        "Dario Barresi": "Processing",
+        "Charlotte Baglioni": "Photography"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/stone_wall_02",
+        "bytes": 26210,
+        "sha256": "324656b947edfdc2d3b29d3346456383fd8885a7e8d76d1911dbeb3258221970"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "Textures/stone_wall_02/stone_wall_02_diff_1k.jpg",
+          "bytes": 621925,
+          "sha256": "546c51130575b57db1c9690766c55df19e80bf122bd3630f25f82f2832998fa8",
+          "upstreamMD5": "d724c91cf7658c907b7239fefd9c8c90",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_02/stone_wall_02_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/stone_wall_02/stone_wall_02_nor_gl_1k.jpg",
+          "bytes": 981733,
+          "sha256": "47c4ee16834a755da49feafe920161db2fd5147be97dd9d24f3b659d9b462c1e",
+          "upstreamMD5": "3cba3af887218795fec7888cc4c36a40",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_02/stone_wall_02_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/stone_wall_02/stone_wall_02_arm_1k.jpg",
+          "bytes": 715912,
+          "sha256": "7ea36ef84b82847f131935799dbeec3e6b8a240eb3b82f112ac66e15330f6ebd",
+          "upstreamMD5": "c5bda33c2b694f84644e49c7e68e47e2",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_02/stone_wall_02_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "kind": "T",
+      "slug": "medieval_wood",
+      "name": "旧木与铁钉",
+      "use": "屋梁、栅门、建造点木桩；缩远时减弱钉头。",
+      "provider": "Poly Haven",
+      "author": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/medieval_wood",
+      "license": "CC0-1.0",
+      "title": "Medieval Wood",
+      "roles": {
+        "Rob Tuytel": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/medieval_wood",
+        "bytes": 30322,
+        "sha256": "1ac69bd20d952d2969818e6760c6acfc14f9a4094e36019b8b7bdf17568dceaf"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "Textures/medieval_wood/medieval_wood_diff_1k.jpg",
+          "bytes": 747216,
+          "sha256": "66a36635dc3f2db696dbb6939b1d4f86c0b666c898c1b55c6b5d6d9f1896b43e",
+          "upstreamMD5": "6c464ccb8e5dc5b1ab1b93c05dcc4a8c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_wood/medieval_wood_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/medieval_wood/medieval_wood_nor_gl_1k.jpg",
+          "bytes": 827061,
+          "sha256": "90b0ce551282d55830497397edad9b0c3ea690728483de45b7df13eb0850df01",
+          "upstreamMD5": "f392a90a1e5155b0cfdc0c9534275594",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_wood/medieval_wood_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/medieval_wood/medieval_wood_arm_1k.jpg",
+          "bytes": 170315,
+          "sha256": "0b1f8d9cef2b2b23d1e2b4d5c2322a1e0cd62ff6193cf5a819301266cc0a5734",
+          "upstreamMD5": "f556e1bff61e9889ad77f6d8a4d69ca0",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/medieval_wood/medieval_wood_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "kind": "T",
+      "slug": "white_plaster_rough_01",
+      "name": "浅灰抹墙",
+      "use": "住宅及交易所木框间的浅墙。",
+      "provider": "Poly Haven",
+      "author": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/white_plaster_rough_01",
+      "license": "CC0-1.0",
+      "title": "White Plaster Rough 01",
+      "roles": {
+        "Rob Tuytel": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/white_plaster_rough_01",
+        "bytes": 33776,
+        "sha256": "0f3157a795b65e20cd977eacc85fbd50fe192d75e759dcdb4455cd7dc8255388"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        1000,
+        1000
+      ],
+      "files": [
+        {
+          "path": "Textures/white_plaster_rough_01/white_plaster_rough_01_diff_1k.jpg",
+          "bytes": 628421,
+          "sha256": "8d3b209ec5bbcee3db7a883c6c2eee982b7c18a268e6f43766ee540c7c28ebcb",
+          "upstreamMD5": "c0964b0628920619f0364f19f2d9973d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_rough_01/white_plaster_rough_01_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/white_plaster_rough_01/white_plaster_rough_01_nor_gl_1k.jpg",
+          "bytes": 384190,
+          "sha256": "f9d15f0adb27a3cbcffe11bea7a14d486d036b0251e01ec24c3ca0ae05aef54b",
+          "upstreamMD5": "a45f7354cab5014e5167e63ddbf9c571",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_rough_01/white_plaster_rough_01_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/white_plaster_rough_01/white_plaster_rough_01_arm_1k.jpg",
+          "bytes": 310235,
+          "sha256": "a9097eddee7fa503f8baa0f19406a67796d1b9ef6ca4e33d5f4d49298ae48c5f",
+          "upstreamMD5": "3fdde5b711487cd2ee21fd675e53b30d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_rough_01/white_plaster_rough_01_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "kind": "T",
+      "slug": "roof_slates_02",
+      "name": "旧板岩屋面",
+      "use": "住宅与市场统一屋面，靠体块区分。",
+      "provider": "Poly Haven",
+      "author": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/roof_slates_02",
+      "license": "CC0-1.0",
+      "title": "Roof Slates 02",
+      "roles": {
+        "Rob Tuytel": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/roof_slates_02",
+        "bytes": 28685,
+        "sha256": "13a455d017247acbb42e5807f4115e680c95698a9fe23f46b5aed98de1286452"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        3000,
+        3000
+      ],
+      "files": [
+        {
+          "path": "Textures/roof_slates_02/roof_slates_02_diff_1k.jpg",
+          "bytes": 515626,
+          "sha256": "de3d2729ab385c5f7dd7106d3b435c737f6d2c3ea8883cea37de53cec2a34867",
+          "upstreamMD5": "d7683ac63f6d46159790186f2e19919f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/roof_slates_02/roof_slates_02_nor_gl_1k.jpg",
+          "bytes": 763206,
+          "sha256": "32be0c0ba1565856156a315dc98a773d72f1a03415930657b8a8ad62bf60c1bf",
+          "upstreamMD5": "e661093ac3305df7de9159ad07ef5f75",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/roof_slates_02/roof_slates_02_arm_1k.jpg",
+          "bytes": 224234,
+          "sha256": "a43d670bb04a70d32502e8b976b0cb97dd975ccab04b8a612ac6543f2b89ad2a",
+          "upstreamMD5": "2727e9ad576a3d22c90a6936346161c0",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_slates_02/roof_slates_02_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "kind": "T",
+      "slug": "reed_roof_04",
+      "name": "苇草屋面",
+      "use": "棚屋或小型附房，不绑死建筑等级。",
+      "provider": "Poly Haven",
+      "author": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/reed_roof_04",
+      "license": "CC0-1.0",
+      "title": "Reed Roof 04",
+      "roles": {
+        "Rob Tuytel": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/reed_roof_04",
+        "bytes": 27974,
+        "sha256": "96e9cd9787dd5375ecba169bfab298604ada0593b344bdd5450a1e6a4b19d860"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2500,
+        2500
+      ],
+      "files": [
+        {
+          "path": "Textures/reed_roof_04/reed_roof_04_diff_1k.jpg",
+          "bytes": 727872,
+          "sha256": "3f779402c569424200b5898114dd9daa85505bce296044254d595b9e4afe7584",
+          "upstreamMD5": "4ba30d52babf87bacc4aaff24aced8c9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/reed_roof_04/reed_roof_04_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/reed_roof_04/reed_roof_04_nor_gl_1k.jpg",
+          "bytes": 1234920,
+          "sha256": "4b775ad177610bdcc0d8f081da4bd56ef3ae778c12cf1090376b6d67c5fddf4d",
+          "upstreamMD5": "a6a758ca10874374793d207ef13d96af",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/reed_roof_04/reed_roof_04_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/reed_roof_04/reed_roof_04_arm_1k.jpg",
+          "bytes": 283531,
+          "sha256": "84010888f8440e10033bbfc12c9ec54751847cf52884b073c80bce8137f88b18",
+          "upstreamMD5": "6d40f2b14191bcfc31edc01af3b25dad",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/reed_roof_04/reed_roof_04_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "kind": "T",
+      "slug": "grass_ground",
+      "name": "常态草地",
+      "use": "聚落主底；勿把草斑当作点位增益。",
+      "provider": "Poly Haven",
+      "author": "Charlotte Baglioni",
+      "source": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0-1.0",
+      "title": "Grass Ground",
+      "roles": {
+        "Charlotte Baglioni": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/grass_ground",
+        "bytes": 32465,
+        "sha256": "e049952d1319f043149032ac708ea9de66c17a6b3feb1ced5931fa41fa980393"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2509.999990463257,
+        2509.999990463257
+      ],
+      "files": [
+        {
+          "path": "Textures/grass_ground/grass_ground_diff_1k.jpg",
+          "bytes": 876584,
+          "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+          "upstreamMD5": "299047258586c762735b7284d3c662c3",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/grass_ground/grass_ground_nor_gl_1k.jpg",
+          "bytes": 1310516,
+          "sha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826",
+          "upstreamMD5": "d518c5b2af6f2c0297bc807b351f511f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/grass_ground/grass_ground_arm_1k.jpg",
+          "bytes": 896135,
+          "sha256": "b8c13e5972827dda6465fc98bbb8b3a0e67215bf8e864c729072fc9c1cc502ef",
+          "upstreamMD5": "e0499d084eaddc110671ebfee26bd941",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T08",
+      "kind": "T",
+      "slug": "leafy_grass",
+      "name": "林缘草叶",
+      "use": "开垦边缘，与草地混用以破除平铺。",
+      "provider": "Poly Haven",
+      "author": "Charlotte Baglioni",
+      "source": "https://polyhaven.com/a/leafy_grass",
+      "license": "CC0-1.0",
+      "title": "Leafy Grass",
+      "roles": {
+        "Charlotte Baglioni": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/leafy_grass",
+        "bytes": 29115,
+        "sha256": "705daf71157e399391d094d14cd9e932d5c337bb2c3044bb91823145162afc83"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "Textures/leafy_grass/leafy_grass_diff_1k.jpg",
+          "bytes": 1195394,
+          "sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+          "upstreamMD5": "0dbc071e91d6905edfcfbe8eb785a1ab",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/leafy_grass/leafy_grass_nor_gl_1k.jpg",
+          "bytes": 1466049,
+          "sha256": "832328216adc0a7e1f70a31d5ee48c9ab7f2152d83816122736cf42ac4b2ebd6",
+          "upstreamMD5": "8279e096e204ea326d57a318869f99df",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/leafy_grass/leafy_grass_arm_1k.jpg",
+          "bytes": 1010081,
+          "sha256": "95432451cb2693794459fe7ea339ea9ffdb5959c40373740f80a4aa1703f089d",
+          "upstreamMD5": "44fb4e40ef0f3425a7d1a14bc328e4d8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/leafy_grass_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T09",
+      "kind": "T",
+      "slug": "forest_ground_04",
+      "name": "林下干土",
+      "use": "压低未开发地细节，让空地标志更清晰。",
+      "provider": "Poly Haven",
+      "author": "Rob Tuytel, Rico Cilliers",
+      "source": "https://polyhaven.com/a/forest_ground_04",
+      "license": "CC0-1.0",
+      "title": "Forest Ground 04",
+      "roles": {
+        "Rob Tuytel": "Photography, Processing",
+        "Rico Cilliers": "Minor adjustment"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/forest_ground_04",
+        "bytes": 27232,
+        "sha256": "2d591a0413dbbff2d2aa87d7a4fae00bd5c353edb4923aedd443efbc4c691156"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        3150.0000953674316,
+        3150.0000953674316
+      ],
+      "files": [
+        {
+          "path": "Textures/forest_ground_04/forest_ground_04_diff_1k.jpg",
+          "bytes": 1113899,
+          "sha256": "50a4dda30875020c64385261aa7e00e2155b592302fa6794165f58fae73cbd2c",
+          "upstreamMD5": "6ad9df4d731a238299806f739a26af83",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/forest_ground_04/forest_ground_04_nor_gl_1k.jpg",
+          "bytes": 1326812,
+          "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151",
+          "upstreamMD5": "a010a0802c2d9a930c6f00d3b1f196d2",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/forest_ground_04/forest_ground_04_arm_1k.jpg",
+          "bytes": 882694,
+          "sha256": "1dea651a5626530a08544804a616847bfb47b97bb93ecb8c84f13c4f1d498d83",
+          "upstreamMD5": "3fbb079d961f59b8fac7ec4f6dab9f20",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/forest_ground_04/forest_ground_04_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T10",
+      "kind": "T",
+      "slug": "stony_dirt_path",
+      "name": "碎石土路",
+      "use": "只供落成后接路；不画运输加成箭头。",
+      "provider": "Poly Haven",
+      "author": "eye-candy.xyz",
+      "source": "https://polyhaven.com/a/stony_dirt_path",
+      "license": "CC0-1.0",
+      "title": "Stony Dirt Path",
+      "roles": {
+        "eye-candy.xyz": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/stony_dirt_path",
+        "bytes": 26896,
+        "sha256": "e7df0b903d53fd11e11c905c7b4c9363bec9b2722977abca108ae87da9547023"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2170.0000762939453,
+        2170.0000762939453
+      ],
+      "files": [
+        {
+          "path": "Textures/stony_dirt_path/stony_dirt_path_diff_1k.jpg",
+          "bytes": 1234067,
+          "sha256": "a662000ff3f7f64e23c25d2b8cd5947b9c8fd893510c5ed49c0daa2847004758",
+          "upstreamMD5": "8fd2cfd0f6498288510429bd5a0bf0a1",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/stony_dirt_path/stony_dirt_path_nor_gl_1k.jpg",
+          "bytes": 1416394,
+          "sha256": "2866303f71066f42bd218410bf6d38d9a21cda34c6e3543a8ac92900b7a09c75",
+          "upstreamMD5": "4a7c5fc32e1a057bd54507212554114b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/stony_dirt_path/stony_dirt_path_arm_1k.jpg",
+          "bytes": 848546,
+          "sha256": "e38820894100350df10c2490dbe8a1b4c31dc523266a84c6c7a1a829d2792502",
+          "upstreamMD5": "aa4afa93d80b336bd8ca2c8aaaf54110",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stony_dirt_path/stony_dirt_path_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T11",
+      "kind": "T",
+      "slug": "grassy_cobblestone",
+      "name": "城门铺路石",
+      "use": "城堡院落，边缘过渡到土路。",
+      "provider": "Poly Haven",
+      "author": "Dario Barresi, Charlotte Baglioni",
+      "source": "https://polyhaven.com/a/grassy_cobblestone",
+      "license": "CC0-1.0",
+      "title": "Grassy Cobblestone",
+      "roles": {
+        "Dario Barresi": "Processing ",
+        "Charlotte Baglioni": "Photography"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/grassy_cobblestone",
+        "bytes": 31789,
+        "sha256": "8c51292ec0c3cfcf04f005ccff0d53e51d8009a92e6af354335de73266c3270b"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "Textures/grassy_cobblestone/grassy_cobblestone_diff_1k.jpg",
+          "bytes": 742841,
+          "sha256": "9e7ba40919fd1bb4b98397b9522de0e6e537be8ea4121344772238d63fe50fcc",
+          "upstreamMD5": "c0f0002775d2a64d02fdbcfb2e06ac25",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grassy_cobblestone/grassy_cobblestone_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/grassy_cobblestone/grassy_cobblestone_nor_gl_1k.jpg",
+          "bytes": 1040297,
+          "sha256": "f9721ccd828523edbb19b3f391ad706efe3f5fe142133ea9c137bfd2f7751cd9",
+          "upstreamMD5": "a95e7dede95018c974854601f4773f80",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grassy_cobblestone/grassy_cobblestone_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/grassy_cobblestone/grassy_cobblestone_arm_1k.jpg",
+          "bytes": 783391,
+          "sha256": "d80c29fbae508d39f3bf46a34f848341ba606fa74230f6e62019878e894e16a0",
+          "upstreamMD5": "148840737fd88b8e14fd607839d14931",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grassy_cobblestone/grassy_cobblestone_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T12",
+      "kind": "T",
+      "slug": "farm_furrows",
+      "name": "耕地垄沟",
+      "use": "空岗田底；增派靠作物层，不能仅靠地色。",
+      "provider": "Poly Haven",
+      "author": "Amal Kumar",
+      "source": "https://polyhaven.com/a/farm_furrows",
+      "license": "CC0-1.0",
+      "title": "Farm Furrows",
+      "roles": {
+        "Amal Kumar": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/farm_furrows",
+        "bytes": 25872,
+        "sha256": "f38e392ac7240dc6b8ef71ddf3c152608234321d60c1bed94372216ffeb0935e"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2097.8498458862305,
+        2097.850799560547
+      ],
+      "files": [
+        {
+          "path": "Textures/farm_furrows/farm_furrows_diff_1k.jpg",
+          "bytes": 717703,
+          "sha256": "991caba24cc555a968b98092bd0dd3a35da849e553012830062eab158c32bb22",
+          "upstreamMD5": "758240d6d0c7608caf20507498c382b9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/farm_furrows/farm_furrows_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/farm_furrows/farm_furrows_nor_gl_1k.jpg",
+          "bytes": 1247756,
+          "sha256": "5e65f903ca3c4ab6199cb31b47fc76dbb247ea6e76027cc0708d72c166b20268",
+          "upstreamMD5": "92b1de02166804ade573eb8179efc5f5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/farm_furrows/farm_furrows_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/farm_furrows/farm_furrows_arm_1k.jpg",
+          "bytes": 802555,
+          "sha256": "fee69ce8660796e1eb30d3244cb75d9d92b928b7b58389c3c119cfc2f82b242a",
+          "upstreamMD5": "0ad477ab736a71e59c09f63ad17f88b7",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/farm_furrows/farm_furrows_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T13",
+      "kind": "T",
+      "slug": "snow_01",
+      "name": "积雪地面",
+      "use": "冬季通用落雪，保留路和交互轮廓。",
+      "provider": "Poly Haven",
+      "author": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/snow_01",
+      "license": "CC0-1.0",
+      "title": "Snow 01",
+      "roles": {
+        "Rob Tuytel": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/snow_01",
+        "bytes": 31573,
+        "sha256": "44f3cf8af448eb57652e85b4676d73fd622806bfd723317663dc967311d62e30"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2000,
+        2000
+      ],
+      "files": [
+        {
+          "path": "Textures/snow_01/snow_01_diff_1k.jpg",
+          "bytes": 356249,
+          "sha256": "bf71d93b7e47fe29bfb6ae11626439535b647da041b979ba5303ce8b0a862d53",
+          "upstreamMD5": "1e1ad483b74fddd3be67cfb638d42460",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_01/snow_01_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/snow_01/snow_01_nor_gl_1k.jpg",
+          "bytes": 1370735,
+          "sha256": "ce806bc45cae729a211b16c94239018d58570b9a796a8cc890cf8cbce2c8f050",
+          "upstreamMD5": "8f703c74553d494f9e0bb4543431dba5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_01/snow_01_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/snow_01/snow_01_arm_1k.jpg",
+          "bytes": 141532,
+          "sha256": "6e25d932538b97dbccf3c6f267588cc59cb749e6845dcde74441a9c58fd615ce",
+          "upstreamMD5": "7b5ace16467f2f5befd340f54cc127aa",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_01/snow_01_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T14",
+      "kind": "T",
+      "slug": "snow_04",
+      "name": "带土雪垄",
+      "use": "冬田候选；不能盖住作物和岗位提示。",
+      "provider": "Poly Haven",
+      "author": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/snow_04",
+      "license": "CC0-1.0",
+      "title": "Snow 04",
+      "roles": {
+        "Rob Tuytel": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/snow_04",
+        "bytes": 30016,
+        "sha256": "9503ce359a436652cf00b22f689f85b37c5fcc7b05f77ef034645adc29787f77"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        4000,
+        4000
+      ],
+      "files": [
+        {
+          "path": "Textures/snow_04/snow_04_diff_1k.jpg",
+          "bytes": 571955,
+          "sha256": "65b228b18c738aced0fbbeae64754389622f58618da155ab58f52d4233e9094b",
+          "upstreamMD5": "2f0b4c5ab7d3a79700a9f0a463199893",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_04/snow_04_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/snow_04/snow_04_nor_gl_1k.jpg",
+          "bytes": 1461555,
+          "sha256": "31fdc93bc2a173110f33b3e0924a9524c1d650f393692719ea369d2492905438",
+          "upstreamMD5": "7f23fbf3e8e5838c447a9156661436fb",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_04/snow_04_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/snow_04/snow_04_arm_1k.jpg",
+          "bytes": 240391,
+          "sha256": "3264c0d95ea38c57a4e4b23ee684bf10d784374c14b8bd7fe276ae036571d4e7",
+          "upstreamMD5": "1b68131a2ede2778001bbf2ab113eac2",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/snow_04/snow_04_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T15",
+      "kind": "T",
+      "slug": "rough_linen",
+      "name": "粗麻布",
+      "use": "帐篷与摊篷；1K 档非正方形，检查接缝。",
+      "provider": "Poly Haven",
+      "author": "colormass, Rico Cilliers",
+      "source": "https://polyhaven.com/a/rough_linen",
+      "license": "CC0-1.0",
+      "title": "Rough Linen",
+      "roles": {
+        "colormass": "Photography",
+        "Rico Cilliers": "Processing"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/rough_linen",
+        "bytes": 45157,
+        "sha256": "14d222418e4dbe1a0fc3e6bbf9776694474cac43fd531b5f77f8da819616cd49"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        270.7081392676629,
+        271.29998803138733
+      ],
+      "files": [
+        {
+          "path": "Textures/rough_linen/rough_linen_diff_1k.jpg",
+          "bytes": 835801,
+          "sha256": "04897d7611d7390ddf5b2c6f7273f448dfc48341fdbd1f4f207fa30b331d7f57",
+          "upstreamMD5": "663db789fb075462b685c1f740e58930",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1026
+          ]
+        },
+        {
+          "path": "Textures/rough_linen/rough_linen_nor_gl_1k.jpg",
+          "bytes": 916843,
+          "sha256": "e2402166d1a489f7414814e69e1836ab672aa24e30bec2d41fea356f81687e53",
+          "upstreamMD5": "3350269a2e9c472aa406bd3cc1eaf2c8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1026
+          ]
+        },
+        {
+          "path": "Textures/rough_linen/rough_linen_arm_1k.jpg",
+          "bytes": 1191393,
+          "sha256": "e1ca6b51ed62834063253e08f8f2e23836aa00d72675b960ddd8e608d9f0c7e6",
+          "upstreamMD5": "ffe777973056d79d6b2a1324e8451295",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1026
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T16",
+      "kind": "T",
+      "slug": "brown_leather",
+      "name": "深色皮面",
+      "use": "主栏及账本局部；正文区降低纹理。",
+      "provider": "Poly Haven",
+      "author": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/brown_leather",
+      "license": "CC0-1.0",
+      "title": "Brown Leather",
+      "roles": {
+        "Rob Tuytel": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/brown_leather",
+        "bytes": 26283,
+        "sha256": "c988de9b099cc47ac170a2fdb55622684be5df102323a447bdc511a5525a6baa"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        400.0000059604645,
+        400.00003576278687
+      ],
+      "files": [
+        {
+          "path": "Textures/brown_leather/brown_leather_albedo_1k.jpg",
+          "bytes": 503348,
+          "sha256": "7e9e1d6566d1fd91d4ceb4966c4820361e85d53a7a828b6bab3b2a093a876cd1",
+          "upstreamMD5": "080b3bf1372766ff2c7ff121ed07b5e8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/brown_leather/brown_leather_nor_gl_1k.jpg",
+          "bytes": 863280,
+          "sha256": "506a0b7650c2dea285e247f26ed2d0d6ec38fc10dd584359f0d203e9c082236d",
+          "upstreamMD5": "b63ae0121a415c23d74eed0b07fc6065",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/brown_leather/brown_leather_arm_1k.jpg",
+          "bytes": 436931,
+          "sha256": "8f40d242830b2c1310470abfaf2df15f52658d01c21d97dd96f0679589677de1",
+          "upstreamMD5": "40778465932d0a0816a9fbdab00e2a5d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T17",
+      "kind": "T",
+      "slug": "leather_red_03",
+      "name": "绛红皮面",
+      "use": "结束回合按钮底材；避免同时充当风险标识。",
+      "provider": "Poly Haven",
+      "author": "Rob Tuytel",
+      "source": "https://polyhaven.com/a/leather_red_03",
+      "license": "CC0-1.0",
+      "title": "Leather Red 03",
+      "roles": {
+        "Rob Tuytel": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/leather_red_03",
+        "bytes": 27065,
+        "sha256": "63a43617995309e4e294aac487df55f30424e998e7e315e0e8b44793395bb915"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        300.00001192092896,
+        300.00001192092896
+      ],
+      "files": [
+        {
+          "path": "Textures/leather_red_03/leather_red_03_coll1_1k.jpg",
+          "bytes": 662889,
+          "sha256": "b457ee6bad1c78509649f59f69e1971960f2c2b0446030431e0e71c3c1487101",
+          "upstreamMD5": "15905f774fa44c6173cc9cdf9a1132e0",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leather_red_03/leather_red_03_coll1_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/leather_red_03/leather_red_03_nor_gl_1k.jpg",
+          "bytes": 443221,
+          "sha256": "82179635076087fc810bec5aace4d9c13c6e87610e127531b785ee16ab287417",
+          "upstreamMD5": "1085d6c9685e564fcff810a563df380b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leather_red_03/leather_red_03_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/leather_red_03/leather_red_03_arm_1k.jpg",
+          "bytes": 763742,
+          "sha256": "df300a64731a717b68784ed68c58ad169545226c3c99df91d76cbd3e208e0aaa",
+          "upstreamMD5": "e7271e751e4243074eaa76f48ba3cf85",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leather_red_03/leather_red_03_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "T18",
+      "kind": "T",
+      "slug": "Paper006",
+      "name": "米色纸底",
+      "use": "世界绘卷与文书；另做墨线与地名层，不是地图成品。",
+      "provider": "ambientCG",
+      "author": "ambientCG",
+      "source": "https://ambientcg.com/a/Paper006",
+      "license": "CC0-1.0",
+      "terms": "https://docs.ambientcg.com/license/",
+      "package": {
+        "url": "https://ambientcg.com/get?file=Paper006_1K-JPG.zip",
+        "bytes": 4754836,
+        "sha256": "cd21850eb598b374f16c4ff2eaf2e22d8b56e0fe0b4b94d83db807a928bfce57"
+      },
+      "files": [
+        {
+          "path": "Textures/Paper006/Paper006_1K-JPG_Color.jpg",
+          "bytes": 1244037,
+          "sha256": "7e8c8940b7d6bd4896c29f5cdbccd08eb6014099860ac1d863ec09b289bac51e",
+          "member": "Paper006_1K-JPG_Color.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/Paper006/Paper006_1K-JPG_NormalGL.jpg",
+          "bytes": 424627,
+          "sha256": "acc0633ad85f618f0627699de0775d8e5d1d6859aacf579246b1369157eda096",
+          "member": "Paper006_1K-JPG_NormalGL.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Textures/Paper006/Paper006_1K-JPG_Roughness.jpg",
+          "bytes": 612300,
+          "sha256": "2450e75b684ce342c334453e781f8a3909e2ac9f34a21de0c74d6ec6c2879b1a",
+          "member": "Paper006_1K-JPG_Roughness.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M01",
+      "kind": "M",
+      "slug": "large_castle_door",
+      "name": "主堡拱门",
+      "use": "固定主入口，升级时保留门洞位置。",
+      "provider": "Poly Haven",
+      "author": "Tina",
+      "source": "https://polyhaven.com/a/large_castle_door",
+      "license": "CC0-1.0",
+      "title": "Large Castle Door",
+      "roles": {
+        "Tina": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/large_castle_door",
+        "bytes": 23554,
+        "sha256": "819b24b6dad6bb2212f4d2dcae17dd6af8fbc268fd380940593f5c880e36b21e"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2012.115716934204,
+        338.9068990945816,
+        2964.752435684204
+      ],
+      "files": [
+        {
+          "path": "Models/large_castle_door/large_castle_door_1k.gltf",
+          "bytes": 6111,
+          "sha256": "e43e0a7bf56cb4f37402a133ae8bed3a010120362ef1a52ff4e59b0d83b2d656",
+          "upstreamMD5": "40c7debfb0e9f51826b294d642bc0bfe",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/large_castle_door/large_castle_door_1k.gltf"
+        },
+        {
+          "path": "Models/large_castle_door/large_castle_door.bin",
+          "bytes": 422436,
+          "sha256": "7db2eb9d2b81207a30c849ba5de0f2c25085add88e437bc69764ce792758ff76",
+          "upstreamMD5": "ed0cee2626677b1a520de7bd868d09cc",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/large_castle_door/large_castle_door.bin"
+        },
+        {
+          "path": "Models/large_castle_door/textures/large_castle_door_nor_gl_1k.jpg",
+          "bytes": 1023095,
+          "sha256": "297929524f3a2e6634543ec1c6f0278369d3649a2eba888fa3bf9caf72ab2af1",
+          "upstreamMD5": "4a0e452157d95c0d18a2f79429ec471d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/large_castle_door/large_castle_door_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/large_castle_door/textures/large_castle_door_arm_1k.jpg",
+          "bytes": 1016111,
+          "sha256": "2b1e832840d7393ac8a4d058630f8a8378254ad56f6601da08f1135851861955",
+          "upstreamMD5": "e742bcceba429ca946edc788dac922ff",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/large_castle_door/large_castle_door_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/large_castle_door/textures/large_castle_door_diff_1k.jpg",
+          "bytes": 803253,
+          "sha256": "06b9640df9702ceee23cfd042e858ca03b8c68818a691c55d4ea2a65258db97a",
+          "upstreamMD5": "641c090895f68f3be02f8db278385174",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/large_castle_door/large_castle_door_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "meshes": 3,
+      "triangles": 12640
+    },
+    {
+      "id": "M02",
+      "kind": "M",
+      "slug": "wooden_lantern_01",
+      "name": "木提灯",
+      "use": "交易所亮灯的灯具来源，本身没有在岗状态。",
+      "provider": "Poly Haven",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_lantern_01",
+      "license": "CC0-1.0",
+      "title": "Wooden Lantern 01",
+      "roles": {
+        "James Ray Cock": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/wooden_lantern_01",
+        "bytes": 67379,
+        "sha256": "96d5f43cc218ad9addd146b80a9a64511dfeed73e051784d166ac1bfbac15f98"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        221.04809433221817,
+        234.72441732883453,
+        530.1365610212088
+      ],
+      "files": [
+        {
+          "path": "Models/wooden_lantern_01/wooden_lantern_01_1k.gltf",
+          "bytes": 9540,
+          "sha256": "2380275a5c90bf3442c426f3363e826e6b1ceff12a7e65f83b03cc8fac70a099",
+          "upstreamMD5": "e31edca6461023e076183cb74721b0b9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_lantern_01/wooden_lantern_01_1k.gltf"
+        },
+        {
+          "path": "Models/wooden_lantern_01/textures/wooden_lantern_01_nor_gl_1k.jpg",
+          "bytes": 747945,
+          "sha256": "06a7d3bb7342b5aa96d8c22d46883153df8948b59cab26e19f0e91ba82dba9ef",
+          "upstreamMD5": "9db1fa975880b3cf6da5e6c30853e0cf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_lantern_01/textures/wooden_lantern_01_diff_1k.jpg",
+          "bytes": 712250,
+          "sha256": "5a346e7e3335e9502eb4e25178d16ba29ae49786b75853d7bd36b386edf7a30d",
+          "upstreamMD5": "8f9f537ab312b1ec85acb1f5aaf7ad17",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_lantern_01/textures/wooden_lantern_01_glass_nor_gl_1k.jpg",
+          "bytes": 216436,
+          "sha256": "0aaab86f76172aeb7ccfa5f5c7f047f616726e6b3ce6636e162caf633f173c0a",
+          "upstreamMD5": "38549e36957f90dc61587010c3a8ff3a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_glass_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_lantern_01/textures/wooden_lantern_01_glass_arm_1k.jpg",
+          "bytes": 561615,
+          "sha256": "2d549dde55d65c690872f148581d81b3468100e8a0eb22847f31273e47d8f1fb",
+          "upstreamMD5": "890c1dd6ad9c37521f9f0a0d9d08fba2",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_glass_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_lantern_01/textures/wooden_lantern_01_arm_1k.jpg",
+          "bytes": 842111,
+          "sha256": "6bbe63887f60d20445df75dcaef75653b86cb47fe9e139baab717de542cab429",
+          "upstreamMD5": "87b5bdc9f3d5853caef38a00589541ae",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_lantern_01/textures/wooden_lantern_01_glass_diff_1k.jpg",
+          "bytes": 410747,
+          "sha256": "1bfced8c9470ea01e73085439e8cee0c44c8ee8199b806a22cc4f2434ae2f151",
+          "upstreamMD5": "c1e45d48f344f86726d02c81679af6a4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_lantern_01/wooden_lantern_01_glass_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_lantern_01/wooden_lantern_01.bin",
+          "bytes": 268136,
+          "sha256": "65c6b1a776c66d4170dab3657f0809b1a8a88219507589d6c9aad70ffbe687a3",
+          "upstreamMD5": "3784667126369ce5c21db3c7436409cb",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_lantern_01/wooden_lantern_01.bin"
+        }
+      ],
+      "meshes": 3,
+      "triangles": 8321
+    },
+    {
+      "id": "M03",
+      "kind": "M",
+      "slug": "wicker_basket_01",
+      "name": "藤筐",
+      "use": "市场与田边界标，不作新资源。",
+      "provider": "Poly Haven",
+      "author": "Kuutti Siitonen",
+      "source": "https://polyhaven.com/a/wicker_basket_01",
+      "license": "CC0-1.0",
+      "title": "Wicker Basket 01",
+      "roles": {
+        "Kuutti Siitonen": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/wicker_basket_01",
+        "bytes": 26408,
+        "sha256": "d5d6f32d51337ebcef7c6bf4b87401692644ccfacdba20cdc6ce9c4d0d134686"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        383.2242637872696,
+        295.01520097255707,
+        117.42293369024992
+      ],
+      "files": [
+        {
+          "path": "Models/wicker_basket_01/wicker_basket_01_1k.gltf",
+          "bytes": 2792,
+          "sha256": "9ad86c33f00f46a18c9bc8bfc28c0036090ee819f7270d0028ec408512c04094",
+          "upstreamMD5": "6910bb33f9b29c30e41c06342cba4f9b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wicker_basket_01/wicker_basket_01_1k.gltf"
+        },
+        {
+          "path": "Models/wicker_basket_01/textures/wicker_basket_01_arm_1k.jpg",
+          "bytes": 874111,
+          "sha256": "5150638cbcd8f1bc07b76af3b60b31a4c5e7d38ce66ac8906b9c3192f3283b9a",
+          "upstreamMD5": "e456e1e051da9b8433162de9cb96cb61",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wicker_basket_01/wicker_basket_01_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wicker_basket_01/textures/wicker_basket_01_nor_gl_1k.jpg",
+          "bytes": 549218,
+          "sha256": "d06024a37ef330d05bf128b8488f72769af05e72d266ffbc810d7f09ea2b32f9",
+          "upstreamMD5": "4cca87156e77045fd29562b09609b41d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wicker_basket_01/wicker_basket_01_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wicker_basket_01/textures/wicker_basket_01_diff_1k.jpg",
+          "bytes": 679110,
+          "sha256": "15156c7855d5642f6bb594edfad5bcdcfe11f87f3e109956cb9e8fdb15fef921",
+          "upstreamMD5": "54c05d9c5e4f92930cbbf67e4770fc61",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wicker_basket_01/wicker_basket_01_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wicker_basket_01/wicker_basket_01.bin",
+          "bytes": 624920,
+          "sha256": "8e96025ffcdc64a7e75d1aa980f2491b1219912a4554272cd1e192a966c399f8",
+          "upstreamMD5": "154e2cd9157175591e3585e706925fa9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wicker_basket_01/wicker_basket_01.bin"
+        }
+      ],
+      "meshes": 1,
+      "triangles": 22276
+    },
+    {
+      "id": "M04",
+      "kind": "M",
+      "slug": "wooden_crate_01",
+      "name": "木箱",
+      "use": "交易所摊位；低岗与满岗都要看灯。",
+      "provider": "Poly Haven",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_crate_01",
+      "license": "CC0-1.0",
+      "title": "Wooden Crate 01",
+      "roles": {
+        "James Ray Cock": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/wooden_crate_01",
+        "bytes": 32673,
+        "sha256": "01cd8d68b7a67ab611e436825bb830e2d607c61145cff3edd9bec0327cc62ff2"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        825.2729177474976,
+        408.9537411928177,
+        349.6182831004262
+      ],
+      "files": [
+        {
+          "path": "Models/wooden_crate_01/wooden_crate_01_1k.gltf",
+          "bytes": 5612,
+          "sha256": "fd9c6073acfc671e12b64666053f2805ae33aff5d3dbbcfe5c97c08c06644927",
+          "upstreamMD5": "33df4d2ae00186d4b64e878466c9e22e",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_crate_01/wooden_crate_01_1k.gltf"
+        },
+        {
+          "path": "Models/wooden_crate_01/textures/wooden_crate_01_diff_1k.jpg",
+          "bytes": 711292,
+          "sha256": "16653f4abaf4c1d9bca94bde3bd8c54d0ea9a5298d1648abcf57de1f7ecc34cc",
+          "upstreamMD5": "266e0462d06e77c5745f66e89820544f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_crate_01/textures/wooden_crate_01_nor_gl_1k.jpg",
+          "bytes": 594076,
+          "sha256": "f4ea44c7dc1686123d337039cb713d74e8a2dbc6d1bd2beeac276d06f5df3fab",
+          "upstreamMD5": "e31626a1fcf6f7062c2ffd9fc982b942",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_crate_01/wooden_crate_01.bin",
+          "bytes": 189408,
+          "sha256": "85f381f8035f7a6f2f3b848640894c6d3333b261946dd8a338c0fe19e0bea21e",
+          "upstreamMD5": "8318f76b0c24b5538ce23051dbcb79a0",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_crate_01/wooden_crate_01.bin"
+        },
+        {
+          "path": "Models/wooden_crate_01/textures/wooden_crate_01_arm_1k.jpg",
+          "bytes": 776699,
+          "sha256": "cd0b031c3924905e16ffd78ead062c2cc274148c4104d09635310097738b4679",
+          "upstreamMD5": "67c4aeb1154af98f95516b21ef62291c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_crate_01/wooden_crate_01_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "meshes": 3,
+      "triangles": 6576
+    },
+    {
+      "id": "M05",
+      "kind": "M",
+      "slug": "wooden_barrels_01",
+      "name": "桶与散板",
+      "use": "货摊侧面、院落填充；整组按一个来源计。",
+      "provider": "Poly Haven",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_barrels_01",
+      "license": "CC0-1.0",
+      "title": "Wooden Barrels 01",
+      "roles": {
+        "James Ray Cock": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/wooden_barrels_01",
+        "bytes": 98594,
+        "sha256": "5448997027050c4fefb01690c156d4bf45230932cb11b2a5277c306b820010e1"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        4440.432071685791,
+        3344.5359468460083,
+        956.7059241235256
+      ],
+      "files": [
+        {
+          "path": "Models/wooden_barrels_01/wooden_barrels_01_1k.gltf",
+          "bytes": 31017,
+          "sha256": "ff785e2150198c4cdb3cc74e532b02ce9574d6a7fc3606f5801fcbf68e3136af",
+          "upstreamMD5": "1228b95423a5430d74d238284fad724e",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_barrels_01/wooden_barrels_01_1k.gltf"
+        },
+        {
+          "path": "Models/wooden_barrels_01/textures/wooden_barrels_01_barrel02_nor_gl_1k.jpg",
+          "bytes": 555954,
+          "sha256": "57c3d5682f299c97270228e3ec08f6c982fb2c2696ec30a74d0edbfe067235dd",
+          "upstreamMD5": "21e88f8d945b0a3b6861debe9db58a9f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_barrels_01/wooden_barrels_01_barrel02_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_barrels_01/textures/wooden_barrels_01_barrel02_arm_1k.jpg",
+          "bytes": 848051,
+          "sha256": "970de5e9f682d4ac2a2098c88dafc1e5a6c27cf1dbe31eb7ed3f8bc2a92eb58f",
+          "upstreamMD5": "20a7bccad7bf899a8a4b18c73cd74dc9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_barrels_01/wooden_barrels_01_barrel02_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_barrels_01/textures/wooden_barrels_01_barrel01_arm_1k.jpg",
+          "bytes": 852652,
+          "sha256": "35e34115f7657cadce27422730e936418a30e23397fb5c126591dff711acbf4b",
+          "upstreamMD5": "19e643936381b9ff0b5d3a17f41f590f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_barrels_01/wooden_barrels_01_barrel01_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_barrels_01/textures/wooden_barrels_01_pieces_nor_gl_1k.jpg",
+          "bytes": 620276,
+          "sha256": "3be77f6310507c9c37414809ba31c39c89621e8bde916893bd676d54a5ceade2",
+          "upstreamMD5": "1f580f7f8ce6fa21694c6048bad318c4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_barrels_01/wooden_barrels_01_pieces_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_barrels_01/wooden_barrels_01.bin",
+          "bytes": 1243556,
+          "sha256": "7de8294b07ecb6bd57ea3542760fa45bbefc296a47dd044723eb599ffc56084f",
+          "upstreamMD5": "6c1dbd45bc5f0b1e726a7343fae0fbdb",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_barrels_01/wooden_barrels_01.bin"
+        },
+        {
+          "path": "Models/wooden_barrels_01/textures/wooden_barrels_01_barrel01_nor_gl_1k.jpg",
+          "bytes": 538634,
+          "sha256": "3dfa658b4a38a711887c9e4a492a319b20e2a821e4e08435368f98fe0c78a1b8",
+          "upstreamMD5": "21c030448f574a298f22a7edd2b5e176",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_barrels_01/wooden_barrels_01_barrel01_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_barrels_01/textures/wooden_barrels_01_pieces_diff_1k.jpg",
+          "bytes": 672604,
+          "sha256": "399134703c974ad4c8bc71107d513e8c89f5ca09f9b6175dc02e2e607b75c43d",
+          "upstreamMD5": "9469a5822acae4616d98ca5fc2af97d2",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_barrels_01/wooden_barrels_01_pieces_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_barrels_01/textures/wooden_barrels_01_barrel01_diff_1k.jpg",
+          "bytes": 605063,
+          "sha256": "639e616e8d69acaadbf69725bb3d13f07a28fdff6c6b15e1d7f0574336564c72",
+          "upstreamMD5": "8387b4843c9331f8dd7935a5034d3d38",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_barrels_01/wooden_barrels_01_barrel01_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_barrels_01/textures/wooden_barrels_01_barrel02_diff_1k.jpg",
+          "bytes": 618495,
+          "sha256": "c75f506a0c31093d4d3d425d4c979f49fce2dc99a8e6caefb50809fcf329845e",
+          "upstreamMD5": "5b3f9026ba99f55e3f9397e2e8818945",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_barrels_01/wooden_barrels_01_barrel02_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_barrels_01/textures/wooden_barrels_01_pieces_arm_1k.jpg",
+          "bytes": 904545,
+          "sha256": "785b59a19add1951bcd54d7607c18fcafa5a09068349ac437640d495b45a62fd",
+          "upstreamMD5": "4dc69d91b60da91029acf8e0706e4b33",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_barrels_01/wooden_barrels_01_pieces_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "meshes": 19,
+      "triangles": 33142
+    },
+    {
+      "id": "M06",
+      "kind": "M",
+      "slug": "wooden_bucket_01",
+      "name": "提桶",
+      "use": "住宅门前或农具角，远景可省。",
+      "provider": "Poly Haven",
+      "author": "James Ray Cock",
+      "source": "https://polyhaven.com/a/wooden_bucket_01",
+      "license": "CC0-1.0",
+      "title": "Wooden Bucket 01",
+      "roles": {
+        "James Ray Cock": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/wooden_bucket_01",
+        "bytes": 30999,
+        "sha256": "4de1554355d534241a61ca0acb564d7e286de1f4777f56a4487846f575bdbf02"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        366.97085201740265,
+        342.2211855649948,
+        549.862340092659
+      ],
+      "files": [
+        {
+          "path": "Models/wooden_bucket_01/wooden_bucket_01_1k.gltf",
+          "bytes": 4248,
+          "sha256": "f5338d760391b1f6183f09cbb3dfcb0d6b5d954d9a1d388e7debabce46fd999d",
+          "upstreamMD5": "d3a6ff00895b69406b203dc417113d9a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_bucket_01/wooden_bucket_01_1k.gltf"
+        },
+        {
+          "path": "Models/wooden_bucket_01/textures/wooden_bucket_01_arm_1k.jpg",
+          "bytes": 777463,
+          "sha256": "3f093ca45792584632bbcc94fcc6a6521e5338a19202545f143303de6f6e8f17",
+          "upstreamMD5": "9f42842024b3117b557348ec265cfeee",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_01/wooden_bucket_01_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_bucket_01/wooden_bucket_01.bin",
+          "bytes": 158408,
+          "sha256": "7dbce867270cbb1efe7b0970ebeb9b0d40dd53bcb62f57bfa541c04726ed4b7e",
+          "upstreamMD5": "a93114e5fadd149de908464de7b42550",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_bucket_01/wooden_bucket_01.bin"
+        },
+        {
+          "path": "Models/wooden_bucket_01/textures/wooden_bucket_01_diff_1k.jpg",
+          "bytes": 698083,
+          "sha256": "d9a8ec311099bc94510abdc4b246b67c893df5e829ada4a1014021dbc7c84561",
+          "upstreamMD5": "d6296adf55e03bb1acc5de3e5fc8b10f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_01/wooden_bucket_01_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/wooden_bucket_01/textures/wooden_bucket_01_nor_gl_1k.jpg",
+          "bytes": 693440,
+          "sha256": "ae12106f8dd1e69813d42d714e9c99b70af3b5fcce6953cfbf8d8a741b4da40f",
+          "upstreamMD5": "68ad3de3f685798a8d46c070da840e5a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_01/wooden_bucket_01_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "meshes": 2,
+      "triangles": 5116
+    },
+    {
+      "id": "M07",
+      "kind": "M",
+      "slug": "kite_shield",
+      "name": "筝形盾",
+      "use": "兵营器具与战术轮廓参考，不直接作专属家徽。",
+      "provider": "Poly Haven",
+      "author": "Ulan Cabanilla",
+      "source": "https://polyhaven.com/a/kite_shield",
+      "license": "CC0-1.0",
+      "title": "Kite Shield",
+      "roles": {
+        "Ulan Cabanilla": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/kite_shield",
+        "bytes": 46906,
+        "sha256": "7c9705a4724deb5c995eca9aa33e3df7911b2d8c4183ad15ca7fa7dd392ccf20"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        543.2499945163727,
+        134.73660126328468,
+        1394.1335678100586
+      ],
+      "files": [
+        {
+          "path": "Models/kite_shield/kite_shield_1k.gltf",
+          "bytes": 6826,
+          "sha256": "269a2467ca0c52df75bc5272a5246e2bcaf6cfe128eecf801542696a7bfef61d",
+          "upstreamMD5": "bba20187ab75fefa531830097ba8e014",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/kite_shield/kite_shield_1k.gltf"
+        },
+        {
+          "path": "Models/kite_shield/textures/kite_shield_body_diff_1k.jpg",
+          "bytes": 761392,
+          "sha256": "7ed490545ccf4df0902d9b9cd71910cdbacb2f4cfef9aac72ca04134436d471b",
+          "upstreamMD5": "61c83755bd51734169d4bfbd2ea745d5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/kite_shield/kite_shield_body_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/kite_shield/textures/kite_shield_body_nor_gl_1k.jpg",
+          "bytes": 843237,
+          "sha256": "562b943c11ff3ba16cc0e10b49976faba38f7602c83d501cb36dee5b3ea027db",
+          "upstreamMD5": "9e13405518029733eb35bbc23a054333",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/kite_shield/kite_shield_body_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/kite_shield/textures/kite_shield_clamps_trim_diff_1k.jpg",
+          "bytes": 417567,
+          "sha256": "fd786e98045804fc772b1a3005b38a936fe30852919644a30d9241c7beb67f98",
+          "upstreamMD5": "966bd203b385be489a336a2a2637be57",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/kite_shield/kite_shield_clamps_trim_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/kite_shield/textures/kite_shield_clamps_trim_arm_1k.jpg",
+          "bytes": 521972,
+          "sha256": "2e1fe58aab65306124a63b8878fece977382b4662e23a2957c434e71272dc190",
+          "upstreamMD5": "21fc1dcea3229435059feaa3738adc87",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/kite_shield/kite_shield_clamps_trim_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/kite_shield/kite_shield.bin",
+          "bytes": 289804,
+          "sha256": "5f936bc82f628fe243b062f2a240ea11549995fbf24d1c1055bdc29292cf96a9",
+          "upstreamMD5": "98ad5003efb79db22fa25035fb216565",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/kite_shield/kite_shield.bin"
+        },
+        {
+          "path": "Models/kite_shield/textures/kite_shield_clamps_trim_nor_gl_1k.jpg",
+          "bytes": 413510,
+          "sha256": "e430f8032662bccd15ef42037e6971c94277da6eb3549d00965d61b7e3f604d2",
+          "upstreamMD5": "5f061062760d9fb381c34ab98e2e86e5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/kite_shield/kite_shield_clamps_trim_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/kite_shield/textures/kite_shield_body_arm_1k.jpg",
+          "bytes": 563372,
+          "sha256": "a4b6e349a5f33cae71c00f9ab98ee41b2b06817d87d0ef07e8e815f0dc628e38",
+          "upstreamMD5": "1263267f8c82e09fb08a4800fed8d097",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/kite_shield/kite_shield_body_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "meshes": 3,
+      "triangles": 10306
+    },
+    {
+      "id": "M08",
+      "kind": "M",
+      "slug": "rock_moss_set_01",
+      "name": "苔石组",
+      "use": "河岸、山脚和不可建边缘；整组不等于单块。",
+      "provider": "Poly Haven",
+      "author": "Kless Gyzen",
+      "source": "https://polyhaven.com/a/rock_moss_set_01",
+      "license": "CC0-1.0",
+      "title": "Rock Moss Set 01",
+      "roles": {
+        "Kless Gyzen": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/rock_moss_set_01",
+        "bytes": 26375,
+        "sha256": "07302bec237ba887a93ae977bdfd33d464553cbba75ef8393512cc3766d39506"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        8004.603862762451,
+        6948.764801025391,
+        1768.319845199585
+      ],
+      "files": [
+        {
+          "path": "Models/rock_moss_set_01/rock_moss_set_01_1k.gltf",
+          "bytes": 9987,
+          "sha256": "c36675aca9c6b2be7785c2534cf413b03ec82a5a2a5407a2b1c0cdb0346c9727",
+          "upstreamMD5": "75113cc1c21806cca5d8badad4737af7",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_moss_set_01/rock_moss_set_01_1k.gltf"
+        },
+        {
+          "path": "Models/rock_moss_set_01/textures/rock_moss_set_01_nor_gl_1k.jpg",
+          "bytes": 209975,
+          "sha256": "eb4aad3f207f1dc5b624d74ae240372171626a66912bd71adf7bd3e518181d6e",
+          "upstreamMD5": "eb7ebd31ad08e78d0497900652ff1568",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/rock_moss_set_01/rock_moss_set_01.bin",
+          "bytes": 1466380,
+          "sha256": "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e",
+          "upstreamMD5": "207a51c9f56d34732e9814bbf9cc07b1",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin"
+        },
+        {
+          "path": "Models/rock_moss_set_01/textures/rock_moss_set_01_rough_1k.jpg",
+          "bytes": 82624,
+          "sha256": "4d6ec46623abd8e2cdb855f59c7ce31873ad61b36b60e4de579e9e776a497c6b",
+          "upstreamMD5": "ed9d8a2c863262f76f881346e8047c6a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_rough_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/rock_moss_set_01/textures/rock_moss_set_01_diff_1k.jpg",
+          "bytes": 168099,
+          "sha256": "40cea65d8aa4ee73a93b04af19963834d061eee9779c3fc2c1cba76eef812ccc",
+          "upstreamMD5": "b8742301e6b4bc5683d2de712e83f772",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/rock_moss_set_01/rock_moss_set_01_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "meshes": 6,
+      "triangles": 63127
+    },
+    {
+      "id": "M09",
+      "kind": "M",
+      "slug": "shrub_01",
+      "name": "花灌木",
+      "use": "未开发区点缀；面数偏高，先离线烘焙。",
+      "provider": "Poly Haven",
+      "author": "Rico Cilliers",
+      "source": "https://polyhaven.com/a/shrub_01",
+      "license": "CC0-1.0",
+      "title": "Shrub 01",
+      "roles": {
+        "Rico Cilliers": "All"
+      },
+      "evidence": {
+        "url": "https://api.polyhaven.com/files/shrub_01",
+        "bytes": 23949,
+        "sha256": "dea1133f7d26d43585196a444a40fe09e47a373237c040a2b7d42ad1056cb25e"
+      },
+      "terms": "https://polyhaven.com/license",
+      "mm": [
+        2586.938261985779,
+        218.97432953119278,
+        395.9742886945605
+      ],
+      "files": [
+        {
+          "path": "Models/shrub_01/shrub_01_1k.gltf",
+          "bytes": 2895,
+          "sha256": "c3bb3340687d46c684b9dab82f5b2f92b7b0fe761842423d3c9e19f59a839393",
+          "upstreamMD5": "4ac1312e5ea687b321b78382f5f209c8",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/shrub_01/shrub_01_1k.gltf"
+        },
+        {
+          "path": "Models/shrub_01/textures/shrub_01_nor_gl_1k.jpg",
+          "bytes": 746497,
+          "sha256": "076870a39a4e21a364cf94566e6dd1852a29045fdf1f23393637235b19d1c2e8",
+          "upstreamMD5": "985fa065ed411dc49e07d564330555ac",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_01/shrub_01_nor_gl_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/shrub_01/shrub_01.bin",
+          "bytes": 5239664,
+          "sha256": "a8646f51386c84b12a6be8324dd0c2357c393c9108aac911847a203cf490b426",
+          "upstreamMD5": "baf77d162f397f43fa4737b545d73e1a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_01/shrub_01.bin"
+        },
+        {
+          "path": "Models/shrub_01/textures/shrub_01_arm_1k.jpg",
+          "bytes": 386309,
+          "sha256": "8faecdc28d8f03ba0ac139be16e617e8bfd0778780ec1d7850812230378b89be",
+          "upstreamMD5": "1682705926a9fc60ab34d079564f1a9e",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_01/shrub_01_arm_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        },
+        {
+          "path": "Models/shrub_01/textures/shrub_01_diff_1k.jpg",
+          "bytes": 502162,
+          "sha256": "fe60e639d694e1807c0a3ae97dd1d5a7e7b3f84e5fc32d0610b868ce48f36331",
+          "upstreamMD5": "c5ac2665a0e2b4f11fd20b3296d62fe2",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/shrub_01/shrub_01_diff_1k.jpg",
+          "pixels": [
+            1024,
+            1024
+          ]
+        }
+      ],
+      "meshes": 1,
+      "triangles": 156012
+    },
+    {
+      "id": "R01",
+      "kind": "R",
+      "slug": "1951.277.a",
+      "name": "城堡的远景轮廓",
+      "use": "沿坡墙体、高塔和门楼的高低差。先看晚期轮廓如何为早期留空。",
+      "provider": "The Cleveland Museum of Art",
+      "author": "View of a Castle (recto), 1513. Wolfgang Huber (Austrian, 1490–1553). Pen and brown ink; sheet: 13.1 x 21.2 cm (5 3/16 x 8 3/8 in.). The Cleveland Museum of Art, John L. Severance Fund, 1951.277.a",
+      "source": "https://clevelandart.org/art/1951.277.a",
+      "license": "CC0-1.0",
+      "evidence": {
+        "url": "https://openaccess-api.clevelandart.org/api/artworks/128286",
+        "bytes": 10514,
+        "sha256": "1779d61c57223883d8d38324734e8552135e83160f5917e1dee771f4ece6a36c"
+      },
+      "record": "Evidence/CMA-128286.json",
+      "terms": "https://www.clevelandart.org/open-access",
+      "title": "View of a Castle (recto)",
+      "year": "1513",
+      "label": "CC0",
+      "reportedSize": "869390",
+      "condition": "参考区：馆方 web 图字节数与 API 标称不同；不进入发行包。",
+      "files": [
+        {
+          "path": "Reference/1951.277.a_web.jpg",
+          "bytes": 872807,
+          "sha256": "43b70efe2e8df1cdd8680e048987503aef89eced754f53bf35b32ce583d0967c",
+          "url": "https://openaccess-cdn.clevelandart.org/1951.277.a/1951.277.a_web.jpg",
+          "pixels": [
+            1263,
+            801
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "kind": "R",
+      "slug": "1993.221",
+      "name": "河谷与行路",
+      "use": "世界地图的水岸、树丛与远近疏密；不照搬真实地理。",
+      "provider": "The Cleveland Museum of Art",
+      "author": "Landscape with a Road to a Castle on an Island in a River, 1554. Hanns Lautensack (German, 1524–1566). Etching; image: 17 x 11.9 cm (6 11/16 x 4 11/16 in.); sheet: 17 x 11.9 cm (6 11/16 x 4 11/16 in.). The Cleveland Museum of Art, Gift of The Print Club of Cleveland in honor of the Club's seventy-fifth anniversary, 1993.221",
+      "source": "https://clevelandart.org/art/1993.221",
+      "license": "CC0-1.0",
+      "evidence": {
+        "url": "https://openaccess-api.clevelandart.org/api/artworks/157087",
+        "bytes": 6291,
+        "sha256": "8b89631c4b0aeebe622bbb5db3971d401ec6310c4c9533256b52151a48214b88"
+      },
+      "record": "Evidence/CMA-157087.json",
+      "terms": "https://www.clevelandart.org/open-access",
+      "title": "Landscape with a Road to a Castle on an Island in a River",
+      "year": "1554",
+      "label": "CC0",
+      "reportedSize": "545664",
+      "condition": "参考区：馆方 web 图字节数与 API 标称不同；不进入发行包。",
+      "files": [
+        {
+          "path": "Reference/1993.221_web.jpg",
+          "bytes": 549079,
+          "sha256": "1c51174d7ca800fd8aef8d81a615416b120b9adaa2cb9a52fdcf6a58148c0d01",
+          "url": "https://openaccess-cdn.clevelandart.org/1993.221/1993.221_web.jpg",
+          "pixels": [
+            636,
+            893
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "kind": "R",
+      "slug": "1923.69",
+      "name": "攻城横卷",
+      "use": "地形与阵列的疏密；不是逐兵战斗方案。",
+      "provider": "The Cleveland Museum of Art",
+      "author": "Siege of a Fortress, 1527. Albrecht Dürer (German, 1471–1528). Woodcut. The Cleveland Museum of Art, Dudley P. Allen Fund, 1923.69",
+      "source": "https://clevelandart.org/art/1923.69",
+      "license": "CC0-1.0",
+      "evidence": {
+        "url": "https://openaccess-api.clevelandart.org/api/artworks/105580",
+        "bytes": 4435,
+        "sha256": "63ab6b233a15ea6266944fbecf4c5e5a0c6c5a37c4f51bd5f0658b3b7e68b571"
+      },
+      "record": "Evidence/CMA-105580.json",
+      "terms": "https://www.clevelandart.org/open-access",
+      "title": "Siege of a Fortress",
+      "year": "1527",
+      "label": "CC0",
+      "reportedSize": "161209",
+      "condition": "参考区：馆方 web 图字节数与 API 标称不同；不进入发行包。",
+      "files": [
+        {
+          "path": "Reference/1923.69_web.jpg",
+          "bytes": 151110,
+          "sha256": "182867c587d1428bb44a838c523ea87f6abfc6e7ef4671eeb21aea13714fa1f0",
+          "url": "https://openaccess-cdn.clevelandart.org/1923.69/1923.69_web.jpg",
+          "pixels": [
+            900,
+            287
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "kind": "R",
+      "slug": "2011.65.b",
+      "name": "六月与农时",
+      "use": "月历上方的农事小景；可参考换季构图，不加四张季节地图。",
+      "provider": "The Cleveland Museum of Art",
+      "author": "Leaf from a Book of Hours: Calendar Page for June (verso), c. 1510. France, Rouen. Ink, tempera, and liquid gold on vellum; leaf: 19.5 x 13 cm (7 11/16 x 5 1/8 in.). The Cleveland Museum of Art, The Jeanne Miles Blackburn Collection, 2011.65.b",
+      "source": "https://clevelandart.org/art/2011.65.b",
+      "license": "CC0-1.0",
+      "evidence": {
+        "url": "https://openaccess-api.clevelandart.org/api/artworks/169752",
+        "bytes": 5720,
+        "sha256": "ce1f4edb04409f887750231d64626ad00efe9aa3108889b16ca2e5fe5842c98f"
+      },
+      "record": "Evidence/CMA-169752.json",
+      "terms": "https://www.clevelandart.org/open-access",
+      "title": "Leaf from a Book of Hours: Calendar Page for June (verso)",
+      "year": "c. 1510",
+      "label": "CC0",
+      "reportedSize": "136744",
+      "condition": "参考区：馆方 web 图字节数与 API 标称不同；不进入发行包。",
+      "files": [
+        {
+          "path": "Reference/2011.65.b_web.jpg",
+          "bytes": 140160,
+          "sha256": "6b8aa75dd6c768fa295af5438390c2e0947ac9d8b03a41f30a4793ba4517a8f0",
+          "url": "https://openaccess-cdn.clevelandart.org/2011.65.b/2011.65.b_web.jpg",
+          "pixels": [
+            610,
+            893
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "kind": "R",
+      "slug": "1999.136.a",
+      "name": "藤蔓与面包",
+      "use": "边饰控制在框边，正文留白；不要直接移用祷文。",
+      "provider": "The Cleveland Museum of Art",
+      "author": "Leaf from a Psalter and Prayerbook: Ornamental Border with Pea Vines and a Girl Kneading Bread (recto), c. 1524. Germany, Hildesheim(?), 16th century. Ink, tempera and liquid gold on vellum; each leaf: 16.6 x 13.5 cm (6 9/16 x 5 5/16 in.). The Cleveland Museum of Art, The Jeanne Miles Blackburn Collection, 1999.136.a",
+      "source": "https://clevelandart.org/art/1999.136.a",
+      "license": "CC0-1.0",
+      "evidence": {
+        "url": "https://openaccess-api.clevelandart.org/api/artworks/160830",
+        "bytes": 7377,
+        "sha256": "59ad096fbee63ef12dbdc997f89f109d38afb60f9635b31788626b74c77b9bfa"
+      },
+      "record": "Evidence/CMA-160830.json",
+      "terms": "https://www.clevelandart.org/open-access",
+      "title": "Leaf from a Psalter and Prayerbook: Ornamental Border with Pea Vines and a Girl Kneading Bread (recto)",
+      "year": "c. 1524",
+      "label": "CC0",
+      "reportedSize": "478070",
+      "condition": "参考区：馆方 web 图字节数与 API 标称不同；不进入发行包。",
+      "files": [
+        {
+          "path": "Reference/1999.136.a_web.jpg",
+          "bytes": 468349,
+          "sha256": "f68247ec802b60ea985fcbcf2c4f126716f013a03578c8a52bf225c3d34d9d3a",
+          "url": "https://openaccess-cdn.clevelandart.org/1999.136.a/1999.136.a_web.jpg",
+          "pixels": [
+            748,
+            900
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "kind": "R",
+      "slug": "1964.373.a",
+      "name": "十四世纪金币",
+      "use": "币缘、浅浮雕和斜光参考；主徽记另行原创。",
+      "provider": "The Cleveland Museum of Art",
+      "author": "Leopard d'Or of Edward III of England (obverse), 1327–1377. England, Anglo-Gallic, Gothic period, 14th century. Gold; diameter: 3.4 cm (1 5/16 in.). The Cleveland Museum of Art, The Norweb Collection, 1964.373.a",
+      "source": "https://clevelandart.org/art/1964.373.a",
+      "license": "CC0-1.0",
+      "evidence": {
+        "url": "https://openaccess-api.clevelandart.org/api/artworks/140457",
+        "bytes": 4836,
+        "sha256": "da029f71cb251edf9845068e0e59ec7f7bdd94942bed4d47ac93cc130ad08c96"
+      },
+      "record": "Evidence/CMA-140457.json",
+      "terms": "https://www.clevelandart.org/open-access",
+      "title": "Leopard d'Or of Edward III of England (obverse)",
+      "year": "1327–1377",
+      "label": "CC0",
+      "reportedSize": "538388",
+      "condition": "参考区：馆方 web 图字节数与 API 标称不同；不进入发行包。",
+      "files": [
+        {
+          "path": "Reference/1964.373.a_web.jpg",
+          "bytes": 541803,
+          "sha256": "c58b31005e6b608cbb53c2c6a8e6157b46655a438b3c78c2d6579fe2431c66fd",
+          "url": "https://openaccess-cdn.clevelandart.org/1964.373.a/1964.373.a_web.jpg",
+          "pixels": [
+            817,
+            893
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "kind": "R",
+      "slug": "2014.393",
+      "name": "带面甲的头盔",
+      "use": "老骑士、兵营与常规兵标记的形体；非已定角色肖像。",
+      "provider": "The Cleveland Museum of Art",
+      "author": "Visored Sallet, c. 1490–1500. Germany. Steel; overall: 21 x 25 x 42 cm (8 1/4 x 9 13/16 x 16 9/16 in.). The Cleveland Museum of Art, John L. Severance Fund, 2014.393",
+      "source": "https://clevelandart.org/art/2014.393",
+      "license": "CC0-1.0",
+      "evidence": {
+        "url": "https://openaccess-api.clevelandart.org/api/artworks/171616",
+        "bytes": 10445,
+        "sha256": "8692fec40d11cc9c58bcad59f2191e693cffe8ef2067d66f6f7edf25374c6c80"
+      },
+      "record": "Evidence/CMA-171616.json",
+      "terms": "https://www.clevelandart.org/open-access",
+      "title": "Visored Sallet",
+      "year": "c. 1490–1500",
+      "label": "CC0",
+      "reportedSize": "107421",
+      "condition": "参考区：馆方 web 图字节数与 API 标称不同；不进入发行包。",
+      "files": [
+        {
+          "path": "Reference/2014.393_web.jpg",
+          "bytes": 97411,
+          "sha256": "df1638e8d2808d0a68051aab66383bd1467223345f3a6a3f152666d42fee8cd4",
+          "url": "https://openaccess-cdn.clevelandart.org/2014.393/2014.393_web.jpg",
+          "pixels": [
+            900,
+            774
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F01",
+      "kind": "F",
+      "slug": "sans",
+      "name": "思源黑体 · 常规",
+      "use": "正文、数值、调岗和风险提示",
+      "provider": "Adobe",
+      "author": "Adobe",
+      "source": "https://github.com/adobe-fonts/source-han-sans/blob/release/SubsetOTF/CN/SourceHanSansCN-Regular.otf",
+      "license": "OFL-1.1",
+      "licenseFile": "LICENSES/OFL-Sans.txt",
+      "notice": "© 2014-2025 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+      "version": "Version 2.005;addfeatures 5.0.0b21",
+      "gitBlob": "5e6605995d5cbc432c4273f566a5f2b8c376c682",
+      "covered": 30926,
+      "evidence": {
+        "url": "https://api.github.com/repos/adobe-fonts/source-han-sans/contents/SubsetOTF/CN/SourceHanSansCN-Regular.otf?ref=release",
+        "bytes": 1051,
+        "sha256": "732bb2af6da667dd1de79c9c0e4419b43bc49614a457c598ad652fbab8d1007a"
+      },
+      "files": [
+        {
+          "path": "Fonts/SourceHanSansCN-Regular.otf",
+          "bytes": 8429224,
+          "sha256": "e2bc8a2e7f37474b774fff8db758681ece40bb6947a90d571bce9dd60671a8e4",
+          "url": "https://cdn.jsdelivr.net/gh/adobe-fonts/source-han-sans@release/SubsetOTF/CN/SourceHanSansCN-Regular.otf"
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "kind": "F",
+      "slug": "serif",
+      "name": "思源宋体 · 半粗",
+      "use": "爵位、月份、事件题名与绘卷地名",
+      "provider": "Adobe",
+      "author": "Adobe",
+      "source": "https://github.com/adobe-fonts/source-han-serif/blob/release/SubsetOTF/CN/SourceHanSerifCN-SemiBold.otf",
+      "license": "OFL-1.1",
+      "licenseFile": "LICENSES/OFL-Serif.txt",
+      "notice": "© 2017-2024 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.",
+      "version": "Version 2.003;hotconv 1.1.1;makeotfexe 2.6.0",
+      "gitBlob": "44d7f0c522ee7e9c6cb373a5ef7e851f30b558a1",
+      "covered": 30930,
+      "evidence": {
+        "url": "https://api.github.com/repos/adobe-fonts/source-han-serif/contents/SubsetOTF/CN/SourceHanSerifCN-SemiBold.otf?ref=release",
+        "bytes": 1073,
+        "sha256": "f891500be0c5438e2092fce44bd1d2383edb5ab69fe8bbaecdc1531a2ea3de8b"
+      },
+      "files": [
+        {
+          "path": "Fonts/SourceHanSerifCN-SemiBold.otf",
+          "bytes": 11771824,
+          "sha256": "50d3f12201ce2dd840650b6bfa47ebb8572ecf767eec0e5ccb20a247b5bfa805",
+          "url": "https://cdn.jsdelivr.net/gh/adobe-fonts/source-han-serif@release/SubsetOTF/CN/SourceHanSerifCN-SemiBold.otf"
+        }
+      ]
+    },
+    {
+      "id": "U01",
+      "kind": "U",
+      "slug": "wheat",
+      "name": "粮食",
+      "use": "顶栏",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/wheat",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/wheat.svg",
+          "bytes": 1017,
+          "sha256": "033836b340b5b09edfa9d5d15dfe02f354012f815ec75fba8aa310f7ae66fd51",
+          "member": "package/icons/outline/wheat.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U02",
+      "kind": "U",
+      "slug": "coins",
+      "name": "金币",
+      "use": "顶栏",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/coins",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/coins.svg",
+          "bytes": 733,
+          "sha256": "83b890e4d6e41d9b72304b9f07bb5077034efe76a652e5ffca8f7f064ce5e51b",
+          "member": "package/icons/outline/coins.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U03",
+      "kind": "U",
+      "slug": "book",
+      "name": "科技点",
+      "use": "顶栏",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/book",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/book.svg",
+          "bytes": 501,
+          "sha256": "4dabc6cd2e625790912e4e77d39488fdb9a13a7bd18f87e0b50c45f4f5d10dd5",
+          "member": "package/icons/outline/book.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U04",
+      "kind": "U",
+      "slug": "users-group",
+      "name": "人口",
+      "use": "顶栏",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/users-group",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/users-group.svg",
+          "bytes": 622,
+          "sha256": "257522e6da5bc1e67efda5de77595340fdfea780d6bfb8d5f8d594687a3e623c",
+          "member": "package/icons/outline/users-group.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U05",
+      "kind": "U",
+      "slug": "crown",
+      "name": "威望",
+      "use": "顶栏",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/crown",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/crown.svg",
+          "bytes": 384,
+          "sha256": "af7520f68b93c0daad3b2b0fc8d4886d4ffcc1ed94826d22c75c6577a1d465d6",
+          "member": "package/icons/outline/crown.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U06",
+      "kind": "U",
+      "slug": "swords",
+      "name": "兵力",
+      "use": "顶栏",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/swords",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/swords.svg",
+          "bytes": 508,
+          "sha256": "f0aeeac46cc3aaa1526a1bd5b165d34c2bfdb4ba7b828ce0247f93412530736a",
+          "member": "package/icons/outline/swords.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U07",
+      "kind": "U",
+      "slug": "building-castle",
+      "name": "主堡",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/building-castle",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/building-castle.svg",
+          "bytes": 501,
+          "sha256": "5fcbfdaa1d2480a9654a875b76d40b84d69cb0f4e2b39838e521aba14f625bdc",
+          "member": "package/icons/outline/building-castle.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U08",
+      "kind": "U",
+      "slug": "building-cottage",
+      "name": "住宅",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/building-cottage",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/building-cottage.svg",
+          "bytes": 534,
+          "sha256": "b407165e3efd2b2a27f86750bbf12327c31fc592475e3a324daa2e579beb4a1d",
+          "member": "package/icons/outline/building-cottage.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U09",
+      "kind": "U",
+      "slug": "plant",
+      "name": "农田",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/plant",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/plant.svg",
+          "bytes": 535,
+          "sha256": "d7a2969400961b21f2139e489023938d6aa7335d60d7cd5284e49fe77fc49224",
+          "member": "package/icons/outline/plant.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U10",
+      "kind": "U",
+      "slug": "building-store",
+      "name": "交易所",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/building-store",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/building-store.svg",
+          "bytes": 578,
+          "sha256": "cd71cf844dcdf0ba2ce6f9df82d2619dc45e2225c84fa9bb70b6fb79aba0e112",
+          "member": "package/icons/outline/building-store.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U11",
+      "kind": "U",
+      "slug": "telescope",
+      "name": "天文台",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/telescope",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/telescope.svg",
+          "bytes": 637,
+          "sha256": "23ebec3572f6c8a2edd8428d8e0305ab49f6015fb5de40f526db341b99e0722c",
+          "member": "package/icons/outline/telescope.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U12",
+      "kind": "U",
+      "slug": "building-fortress",
+      "name": "兵营",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/building-fortress",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/building-fortress.svg",
+          "bytes": 643,
+          "sha256": "8ce0c1edb3866c2790d880f1012e51a3491334e5b0fcd3806211ff9f92fc080f",
+          "member": "package/icons/outline/building-fortress.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U13",
+      "kind": "U",
+      "slug": "tent",
+      "name": "暂住帐篷",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/tent",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/tent.svg",
+          "bytes": 375,
+          "sha256": "4fbdd1ba6e81fc4b2a263dc92808c8e0d169dfe33a80e70e55782da6398d9197",
+          "member": "package/icons/outline/tent.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U14",
+      "kind": "U",
+      "slug": "hammer",
+      "name": "建造",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/hammer",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/hammer.svg",
+          "bytes": 587,
+          "sha256": "57bcbd3f86482477337ea9690bba7c3afc6af4e3e0eb8a63d875fd04bbf7335b",
+          "member": "package/icons/outline/hammer.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U15",
+      "kind": "U",
+      "slug": "arrow-up",
+      "name": "升级",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/arrow-up",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/arrow-up.svg",
+          "bytes": 411,
+          "sha256": "8df94a0c56f27d53a5126c78a4c46e87c58bf1709c8db2ab03f70660c763bb53",
+          "member": "package/icons/outline/arrow-up.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U16",
+      "kind": "U",
+      "slug": "trash",
+      "name": "拆除",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/trash",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/trash.svg",
+          "bytes": 523,
+          "sha256": "94176fd47075e845088ac13745104d722daae7fa8be94ae9665c143f8e2705a7",
+          "member": "package/icons/outline/trash.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U17",
+      "kind": "U",
+      "slug": "directions",
+      "name": "外出路牌",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/directions",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/directions.svg",
+          "bytes": 515,
+          "sha256": "1cb9df09e93703d5e4973d3ac6607b31773e01c1b3a731cee2e4e9c1c3f616b4",
+          "member": "package/icons/outline/directions.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U18",
+      "kind": "U",
+      "slug": "focus-2",
+      "name": "定位",
+      "use": "经营",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/focus-2",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/focus-2.svg",
+          "bytes": 561,
+          "sha256": "273346ebf838f75b31df81ce9d303ee5ef1e8c2f56f1f85cbcd6ef8d6ef8a482",
+          "member": "package/icons/outline/focus-2.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U19",
+      "kind": "U",
+      "slug": "plus",
+      "name": "加人",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/plus",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/plus.svg",
+          "bytes": 379,
+          "sha256": "c273c746b4db19bebe87aaad5142f649c8e60cecfeb63d457ad4633d9907d17d",
+          "member": "package/icons/outline/plus.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U20",
+      "kind": "U",
+      "slug": "minus",
+      "name": "撤下",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/minus",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/minus.svg",
+          "bytes": 354,
+          "sha256": "cf4f0524ab16cd0a8db04fa9f35a2e419fb4a41808d739938848b6e77ce39026",
+          "member": "package/icons/outline/minus.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U21",
+      "kind": "U",
+      "slug": "lock",
+      "name": "手动锁定",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/lock",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/lock.svg",
+          "bytes": 511,
+          "sha256": "748ef36a7e3b7a4dc2b44a16576dc60123968a6c8184155015f85cfa442ce7d7",
+          "member": "package/icons/outline/lock.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U22",
+      "kind": "U",
+      "slug": "lock-open",
+      "name": "解锁",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/lock-open",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/lock-open.svg",
+          "bytes": 516,
+          "sha256": "681702f968770541c584a4002f800de73b74c625d91442f13b17cb053816d917",
+          "member": "package/icons/outline/lock-open.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U23",
+      "kind": "U",
+      "slug": "pinned",
+      "name": "高优先级",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/pinned",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/pinned.svg",
+          "bytes": 423,
+          "sha256": "25dbf495b3bb131efddfa7da474982a4003fb7ec682cc9222afe3b96dc2e4bea",
+          "member": "package/icons/outline/pinned.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U24",
+      "kind": "U",
+      "slug": "adjustments",
+      "name": "调整",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/adjustments",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/adjustments.svg",
+          "bytes": 625,
+          "sha256": "588b6b3c7f787ffc4339fec0677de0e55d44a72ca4d899d60f4d74fbdae6bf9f",
+          "member": "package/icons/outline/adjustments.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U25",
+      "kind": "U",
+      "slug": "users-check",
+      "name": "一键分配",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/users-check",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/users-check.svg",
+          "bytes": 532,
+          "sha256": "e3eefaeee46e02ebfa77f6978a70b9da759d74d8b6d15b4bc25013306bb7dfea",
+          "member": "package/icons/outline/users-check.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U26",
+      "kind": "U",
+      "slug": "user-minus",
+      "name": "手动撤岗",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/user-minus",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/user-minus.svg",
+          "bytes": 475,
+          "sha256": "09b12a3b9151275e4fdc7c757d7f16d3f119d6dc8a49931bf44cfc2661b67fd3",
+          "member": "package/icons/outline/user-minus.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U27",
+      "kind": "U",
+      "slug": "toggle-left",
+      "name": "关闭",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/toggle-left",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/toggle-left.svg",
+          "bytes": 470,
+          "sha256": "b2b6fb29fa80ab63ddea66020b5c4e6be0517f70cdede763bf9d9967d85d6a85",
+          "member": "package/icons/outline/toggle-left.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U28",
+      "kind": "U",
+      "slug": "toggle-right",
+      "name": "开启",
+      "use": "调岗",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/toggle-right",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/toggle-right.svg",
+          "bytes": 472,
+          "sha256": "a5d3a0d5268768bf7a122b34c4030d32324201203df894b7246073714c8ccb19",
+          "member": "package/icons/outline/toggle-right.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U29",
+      "kind": "U",
+      "slug": "mail",
+      "name": "待处理",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/mail",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/mail.svg",
+          "bytes": 450,
+          "sha256": "9a4b0aa0ebf5959b9b097a9290412c53e6327bfc953ba49a515cf31b664a48ab",
+          "member": "package/icons/outline/mail.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U30",
+      "kind": "U",
+      "slug": "alert-triangle",
+      "name": "风险",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/alert-triangle",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/alert-triangle.svg",
+          "bytes": 538,
+          "sha256": "92a951d8e90c1b1d986449e74a8b2e1c52982dc3dbe09b141ac11990420408f4",
+          "member": "package/icons/outline/alert-triangle.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U31",
+      "kind": "U",
+      "slug": "bell",
+      "name": "提醒",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/bell",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/bell.svg",
+          "bytes": 469,
+          "sha256": "789a6c831d146674d2cd6c75623988bc57ff0f3af85e718cb01b6b963ff01c58",
+          "member": "package/icons/outline/bell.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U32",
+      "kind": "U",
+      "slug": "calendar",
+      "name": "日期",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/calendar",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/calendar.svg",
+          "bytes": 494,
+          "sha256": "15f82786ddd7df6dcf1a5ea83934a67d477f7a1f36783113d4de3767c4c1ec9f",
+          "member": "package/icons/outline/calendar.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U33",
+      "kind": "U",
+      "slug": "hourglass",
+      "name": "合同期限",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/hourglass",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/hourglass.svg",
+          "bytes": 534,
+          "sha256": "c7451e52ed16c9bb182db6e97da06721841637ca2bfafe9bd12e95d150c6864d",
+          "member": "package/icons/outline/hourglass.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U34",
+      "kind": "U",
+      "slug": "snowflake",
+      "name": "冬季",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/snowflake",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/snowflake.svg",
+          "bytes": 869,
+          "sha256": "7e2af29f6d91e4dbb0328dd76f547bb2345d61e4b6a66647b5b27d24b7bc2f7a",
+          "member": "package/icons/outline/snowflake.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U35",
+      "kind": "U",
+      "slug": "check",
+      "name": "确认",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/check",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/check.svg",
+          "bytes": 360,
+          "sha256": "012d69548a769f4287e0af4c535b2cdf6e40457651de8078c4e588f0488952d6",
+          "member": "package/icons/outline/check.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U36",
+      "kind": "U",
+      "slug": "x",
+      "name": "关闭",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/x",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/x.svg",
+          "bytes": 378,
+          "sha256": "445e1b53563ad7e089f94dee923c2ef3444c63d45294a733687471a76a3c3b8d",
+          "member": "package/icons/outline/x.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U37",
+      "kind": "U",
+      "slug": "info-circle",
+      "name": "说明",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/info-circle",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/info-circle.svg",
+          "bytes": 439,
+          "sha256": "bf4377dff0aaaddf1676a4bb7292f90f1102f19daaca7021331ba6a191317c1c",
+          "member": "package/icons/outline/info-circle.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U38",
+      "kind": "U",
+      "slug": "ban",
+      "name": "不可用",
+      "use": "消息",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/ban",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/ban.svg",
+          "bytes": 412,
+          "sha256": "6397bee6c13fc647fa58eb4767318d695cc15c96dcadb978e99446b1cd5ac06c",
+          "member": "package/icons/outline/ban.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U39",
+      "kind": "U",
+      "slug": "sword",
+      "name": "进攻",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/sword",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/sword.svg",
+          "bytes": 410,
+          "sha256": "1e021c7ee4263f287f1f4f0a195a1dea4a35fe25b7ac07760f35f47c949e74d4",
+          "member": "package/icons/outline/sword.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U40",
+      "kind": "U",
+      "slug": "shield",
+      "name": "防守",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/shield",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/shield.svg",
+          "bytes": 428,
+          "sha256": "8f144d67b902fd2084d4a8dc2f8fd1f6264180ed65fa5d1537b0b6a0019ccbb8",
+          "member": "package/icons/outline/shield.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U41",
+      "kind": "U",
+      "slug": "arrow-fork",
+      "name": "奇招",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/arrow-fork",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/arrow-fork.svg",
+          "bytes": 503,
+          "sha256": "eda0b3c0cf8340101febd30f6163419eb6ec486bc10f311f5a2681d2a2d31a28",
+          "member": "package/icons/outline/arrow-fork.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U42",
+      "kind": "U",
+      "slug": "bow",
+      "name": "齐射",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/bow",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/bow.svg",
+          "bytes": 530,
+          "sha256": "ca8ae38d28a4c5c516e37fba0af7aabd2db678aac0700010a1dd81c84e4e8bd2",
+          "member": "package/icons/outline/bow.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U43",
+      "kind": "U",
+      "slug": "exchange",
+      "name": "贸易",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/exchange",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/exchange.svg",
+          "bytes": 543,
+          "sha256": "cf4d186fbc10c09cbfa9d58017abaec888f95675290c89ae1f99c37278864142",
+          "member": "package/icons/outline/exchange.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U44",
+      "kind": "U",
+      "slug": "scale",
+      "name": "索取",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/scale",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/scale.svg",
+          "bytes": 502,
+          "sha256": "6f37bfb0358036ea914066675c455ffe6d181f7d5d4d942aa54db525fc6ecabc",
+          "member": "package/icons/outline/scale.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U45",
+      "kind": "U",
+      "slug": "flag",
+      "name": "宣战",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/flag",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/flag.svg",
+          "bytes": 434,
+          "sha256": "eafc36e1306bc87d9ae65fd6a75c5aff61d0ceb5ff852dbf94a03fa2068a2f89",
+          "member": "package/icons/outline/flag.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U46",
+      "kind": "U",
+      "slug": "map",
+      "name": "世界地图",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/map",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/map.svg",
+          "bytes": 430,
+          "sha256": "9906d1550ddd40ec75d282869966c0c5dfa5776f5f17bd99ef486a2f6b2f7329",
+          "member": "package/icons/outline/map.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U47",
+      "kind": "U",
+      "slug": "zoom-in",
+      "name": "放大",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/zoom-in",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/zoom-in.svg",
+          "bytes": 460,
+          "sha256": "4926dec8d4d4f6b35b38ebcfe862d04fc608d583671050c208deb7a85e330ba9",
+          "member": "package/icons/outline/zoom-in.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "U48",
+      "kind": "U",
+      "slug": "zoom-out",
+      "name": "缩小",
+      "use": "军政",
+      "provider": "Tabler Icons",
+      "author": "Paweł Kuna",
+      "source": "https://tabler.io/icons/icon/zoom-out",
+      "license": "MIT",
+      "version": "3.62.0",
+      "packageKey": "MIT",
+      "files": [
+        {
+          "path": "Icons/Tabler/zoom-out.svg",
+          "bytes": 436,
+          "sha256": "a2c4969a99707b42fe81d603930172fe2ab1277c0f4dd06ba750d3b96ae677aa",
+          "member": "package/icons/outline/zoom-out.svg",
+          "viewBox": "0 0 24 24"
+        }
+      ]
+    },
+    {
+      "id": "G01",
+      "kind": "G",
+      "slug": "wheat",
+      "name": "粮食",
+      "use": "顶栏",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/wheat.html",
+      "license": "CC-BY-3.0",
+      "title": "Wheat",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/wheat.svg",
+          "bytes": 3010,
+          "sha256": "8ef5b58e120aadb2c112a3d888902779463dbabf683c10c91dc0ee782b58331c",
+          "member": "icons/ffffff/transparent/1x1/lorc/wheat.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "kind": "G",
+      "slug": "crown-coin",
+      "name": "金币",
+      "use": "顶栏",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/crown-coin.html",
+      "license": "CC-BY-3.0",
+      "title": "Crown coin",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/crown-coin.svg",
+          "bytes": 3837,
+          "sha256": "355660a1397fe377e3689beae318e2ff9f31e149f2517c517271e235e70203a3",
+          "member": "icons/ffffff/transparent/1x1/lorc/crown-coin.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G03",
+      "kind": "G",
+      "slug": "open-book",
+      "name": "科技点",
+      "use": "顶栏",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/open-book.html",
+      "license": "CC-BY-3.0",
+      "title": "Open book",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/open-book.svg",
+          "bytes": 1143,
+          "sha256": "a2b596c3cba72781e14ebe76b6bf86f14a6900f8179aaaa013db50d8bc47a107",
+          "member": "icons/ffffff/transparent/1x1/lorc/open-book.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G04",
+      "kind": "G",
+      "slug": "person",
+      "name": "人口",
+      "use": "顶栏",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/person.html",
+      "license": "CC-BY-3.0",
+      "title": "Person",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/person.svg",
+          "bytes": 630,
+          "sha256": "35caa15d527d32193a1344d73afc976a28373953370f4658ddb244986338064e",
+          "member": "icons/ffffff/transparent/1x1/delapouite/person.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G05",
+      "kind": "G",
+      "slug": "laurel-crown",
+      "name": "威望",
+      "use": "顶栏",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/laurel-crown.html",
+      "license": "CC-BY-3.0",
+      "title": "Laurel crown",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/laurel-crown.svg",
+          "bytes": 5646,
+          "sha256": "2dd78db973f2aecfbf2f127e86402412fb386b061c14d8b1d40728d024344b50",
+          "member": "icons/ffffff/transparent/1x1/lorc/laurel-crown.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G06",
+      "kind": "G",
+      "slug": "crossed-swords",
+      "name": "兵力",
+      "use": "顶栏",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/crossed-swords.html",
+      "license": "CC-BY-3.0",
+      "title": "Crossed swords",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/crossed-swords.svg",
+          "bytes": 1225,
+          "sha256": "89f5e94a664f13c2784268ac1c5012df7d7d3b6e2a1a6bcfc509afe4057b41f5",
+          "member": "icons/ffffff/transparent/1x1/lorc/crossed-swords.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G07",
+      "kind": "G",
+      "slug": "castle",
+      "name": "主堡",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/castle.html",
+      "license": "CC-BY-3.0",
+      "title": "Castle",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/castle.svg",
+          "bytes": 904,
+          "sha256": "f21143779dfcd61732df10e26ba8f90f1884a24323775cfc2c847980e411d448",
+          "member": "icons/ffffff/transparent/1x1/lorc/castle.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G08",
+      "kind": "G",
+      "slug": "house",
+      "name": "住宅",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/house.html",
+      "license": "CC-BY-3.0",
+      "title": "House",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/house.svg",
+          "bytes": 309,
+          "sha256": "4f0cfef8e18ac599bb74e83369d6e66bab2fe694fbb008d757efd164b002640d",
+          "member": "icons/ffffff/transparent/1x1/delapouite/house.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G09",
+      "kind": "G",
+      "slug": "grain-bundle",
+      "name": "农田",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/grain-bundle.html",
+      "license": "CC-BY-3.0",
+      "title": "Grain bundle",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/grain-bundle.svg",
+          "bytes": 4917,
+          "sha256": "c2f6f0d7d9380f563e6799e94fedfd2c3300a59419cb207496358f3ed4444ff3",
+          "member": "icons/ffffff/transparent/1x1/delapouite/grain-bundle.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G10",
+      "kind": "G",
+      "slug": "shop",
+      "name": "交易所",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/shop.html",
+      "license": "CC-BY-3.0",
+      "title": "Shop",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/shop.svg",
+          "bytes": 1645,
+          "sha256": "255224fbdcb911c400a3b376443721e035296f3ac0d71b2b00414651f3521374",
+          "member": "icons/ffffff/transparent/1x1/delapouite/shop.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G11",
+      "kind": "G",
+      "slug": "telescope",
+      "name": "天文台",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/telescope.html",
+      "license": "CC-BY-3.0",
+      "title": "Telescope",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/telescope.svg",
+          "bytes": 1999,
+          "sha256": "eceda7746ff1bf17bb180482f0023c49c861709215221560036b6ccb5401bf24",
+          "member": "icons/ffffff/transparent/1x1/delapouite/telescope.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G12",
+      "kind": "G",
+      "slug": "medieval-barracks",
+      "name": "兵营",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/medieval-barracks.html",
+      "license": "CC-BY-3.0",
+      "title": "Medieval barracks",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/medieval-barracks.svg",
+          "bytes": 1807,
+          "sha256": "2dedb20decd43780db5f6979ad0b34af65c16d6f07ea3200f0e1aa852a8b17f9",
+          "member": "icons/ffffff/transparent/1x1/delapouite/medieval-barracks.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G13",
+      "kind": "G",
+      "slug": "camping-tent",
+      "name": "暂住帐篷",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/camping-tent.html",
+      "license": "CC-BY-3.0",
+      "title": "Camping tent",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/camping-tent.svg",
+          "bytes": 925,
+          "sha256": "cc0d06ed5b4d69fe1b7827d3fcf674b770755e8a994c2a74c82985888c6f86ab",
+          "member": "icons/ffffff/transparent/1x1/delapouite/camping-tent.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G14",
+      "kind": "G",
+      "slug": "wooden-sign",
+      "name": "外出路牌",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/wooden-sign.html",
+      "license": "CC-BY-3.0",
+      "title": "Wooden sign",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/wooden-sign.svg",
+          "bytes": 627,
+          "sha256": "4bd33eab488bfd66e90d015b51994303777ef08c5f5005aa7ae3f725c3e8c84f",
+          "member": "icons/ffffff/transparent/1x1/lorc/wooden-sign.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G15",
+      "kind": "G",
+      "slug": "hammer-nails",
+      "name": "建造",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/hammer-nails.html",
+      "license": "CC-BY-3.0",
+      "title": "Hammer nails",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/hammer-nails.svg",
+          "bytes": 1601,
+          "sha256": "9d0393b9f12410d4124a340152f1c106980c0deeacebf9fd512731c5efa0b669",
+          "member": "icons/ffffff/transparent/1x1/lorc/hammer-nails.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G16",
+      "kind": "G",
+      "slug": "axe-in-stump",
+      "name": "开垦",
+      "use": "庄园",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/axe-in-stump.html",
+      "license": "CC-BY-3.0",
+      "title": "Axe in stump",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/axe-in-stump.svg",
+          "bytes": 1675,
+          "sha256": "d8c5bc330ee78319b01b0db0d9dfd20068de238319e758904d2254cfe1f1dfd3",
+          "member": "icons/ffffff/transparent/1x1/lorc/axe-in-stump.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G17",
+      "kind": "G",
+      "slug": "farmer",
+      "name": "农奴",
+      "use": "阶层与军务",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/farmer.html",
+      "license": "CC-BY-3.0",
+      "title": "Farmer",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/farmer.svg",
+          "bytes": 1003,
+          "sha256": "c5e0aef4fe04112765c6d2bf38828981dd77637076e1e0e39f40a6600629dd90",
+          "member": "icons/ffffff/transparent/1x1/delapouite/farmer.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G18",
+      "kind": "G",
+      "slug": "scales",
+      "name": "自由民辨识候选",
+      "use": "阶层与军务",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/scales.html",
+      "license": "CC-BY-3.0",
+      "title": "Scales",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/scales.svg",
+          "bytes": 1159,
+          "sha256": "2486764cd3e86b44e7adebfd410241bed921645172e56378ea42be58f910e8c4",
+          "member": "icons/ffffff/transparent/1x1/lorc/scales.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G19",
+      "kind": "G",
+      "slug": "visored-helm",
+      "name": "贵族骑士",
+      "use": "阶层与军务",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/visored-helm.html",
+      "license": "CC-BY-3.0",
+      "title": "Visored helm",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/visored-helm.svg",
+          "bytes": 1308,
+          "sha256": "3883c9157295d4fb8ae94652e2c0443f8488ac485d6e04dd18e779f20542e320",
+          "member": "icons/ffffff/transparent/1x1/lorc/visored-helm.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G20",
+      "kind": "G",
+      "slug": "contract",
+      "name": "佣兵合约",
+      "use": "阶层与军务",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/contract.html",
+      "license": "CC-BY-3.0",
+      "title": "Contract",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/contract.svg",
+          "bytes": 273,
+          "sha256": "12e6596094cbd9c737138fb39a59229a0437c65edb46c9bbffbed65f570cdf15",
+          "member": "icons/ffffff/transparent/1x1/delapouite/contract.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G21",
+      "kind": "G",
+      "slug": "hourglass",
+      "name": "期限",
+      "use": "阶层与军务",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/hourglass.html",
+      "license": "CC-BY-3.0",
+      "title": "Hourglass",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/hourglass.svg",
+          "bytes": 612,
+          "sha256": "775ad3ed96331d4257c73c887f79a96b11357ce93444ef47b66f598e6eb4f4b5",
+          "member": "icons/ffffff/transparent/1x1/lorc/hourglass.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G22",
+      "kind": "G",
+      "slug": "archery-target",
+      "name": "训练",
+      "use": "阶层与军务",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/archery-target.html",
+      "license": "CC-BY-3.0",
+      "title": "Archery target",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/archery-target.svg",
+          "bytes": 1218,
+          "sha256": "16b2650527d05edeba165f687e59484fba592671d52d62380580770be87584db",
+          "member": "icons/ffffff/transparent/1x1/lorc/archery-target.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G23",
+      "kind": "G",
+      "slug": "broadsword",
+      "name": "进攻",
+      "use": "战斗",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/broadsword.html",
+      "license": "CC-BY-3.0",
+      "title": "Broadsword",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/broadsword.svg",
+          "bytes": 1254,
+          "sha256": "cdc7e9388edc4e626bbbc904ba76aaf013ad329cc9e6c38ec762240a35d82cfc",
+          "member": "icons/ffffff/transparent/1x1/lorc/broadsword.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G24",
+      "kind": "G",
+      "slug": "bordered-shield",
+      "name": "防守",
+      "use": "战斗",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/bordered-shield.html",
+      "license": "CC-BY-3.0",
+      "title": "Bordered shield",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/bordered-shield.svg",
+          "bytes": 1568,
+          "sha256": "3d7e667c5e6497d60da405cc8dc3960d245355866cf79777b378091a252a3b56",
+          "member": "icons/ffffff/transparent/1x1/lorc/bordered-shield.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G25",
+      "kind": "G",
+      "slug": "cloak-dagger",
+      "name": "奇招",
+      "use": "战斗",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/cloak-dagger.html",
+      "license": "CC-BY-3.0",
+      "title": "Cloak dagger",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/cloak-dagger.svg",
+          "bytes": 1564,
+          "sha256": "5ebf333f87f8b030608c18cd50e15e3f9662d07c9f7712e3c423dd9c91886de6",
+          "member": "icons/ffffff/transparent/1x1/lorc/cloak-dagger.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G26",
+      "kind": "G",
+      "slug": "arrow-cluster",
+      "name": "齐射",
+      "use": "战斗",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/arrow-cluster.html",
+      "license": "CC-BY-3.0",
+      "title": "Arrow cluster",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/arrow-cluster.svg",
+          "bytes": 1480,
+          "sha256": "9d5e6a539551151553d403d2b63d1ef911cd9fac6c8d7b78e1b51657471ea257",
+          "member": "icons/ffffff/transparent/1x1/lorc/arrow-cluster.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G27",
+      "kind": "G",
+      "slug": "broken-shield",
+      "name": "溃退",
+      "use": "战斗",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/broken-shield.html",
+      "license": "CC-BY-3.0",
+      "title": "Broken shield",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/broken-shield.svg",
+          "bytes": 1245,
+          "sha256": "a999ec3f7ef160bdd60ec81b6d535228fa92e133d9f85be817e51bad5af062ed",
+          "member": "icons/ffffff/transparent/1x1/lorc/broken-shield.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G28",
+      "kind": "G",
+      "slug": "mountains",
+      "name": "地形",
+      "use": "战斗",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/mountains.html",
+      "license": "CC-BY-3.0",
+      "title": "Mountains",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/mountains.svg",
+          "bytes": 1297,
+          "sha256": "8c6a506e939caed6411757e319f2b0cfe4a576fbfe3163e71ae67497c20dcf4e",
+          "member": "icons/ffffff/transparent/1x1/lorc/mountains.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G29",
+      "kind": "G",
+      "slug": "forest-camp",
+      "name": "近处武装",
+      "use": "战斗",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/forest-camp.html",
+      "license": "CC-BY-3.0",
+      "title": "Forest camp",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/forest-camp.svg",
+          "bytes": 892,
+          "sha256": "d574c3937bf94a7cd84df519b058ba78e04221d9b12d885216e1aa893525a5ae",
+          "member": "icons/ffffff/transparent/1x1/delapouite/forest-camp.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G30",
+      "kind": "G",
+      "slug": "watchtower",
+      "name": "外围领主",
+      "use": "战斗",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/watchtower.html",
+      "license": "CC-BY-3.0",
+      "title": "Watchtower",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/watchtower.svg",
+          "bytes": 1016,
+          "sha256": "734a1c9a80406246dd244d78227faa6c0a07e78ad94513bf536d5f92c827d7ec",
+          "member": "icons/ffffff/transparent/1x1/delapouite/watchtower.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G31",
+      "kind": "G",
+      "slug": "compass",
+      "name": "绘卷方位",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/compass.html",
+      "license": "CC-BY-3.0",
+      "title": "Compass",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/compass.svg",
+          "bytes": 1478,
+          "sha256": "e04633ef6823514f405c4bc29a99b9281dc6914877aa66fdc2846783f61e0613",
+          "member": "icons/ffffff/transparent/1x1/lorc/compass.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G32",
+      "kind": "G",
+      "slug": "trade",
+      "name": "贸易",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/trade.html",
+      "license": "CC-BY-3.0",
+      "title": "Trade",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/trade.svg",
+          "bytes": 829,
+          "sha256": "62aadf43e02eaf1139b8ad33e4a5ff7770b3539e37dbbb07ae788d041fd9673d",
+          "member": "icons/ffffff/transparent/1x1/lorc/trade.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G33",
+      "kind": "G",
+      "slug": "mailed-fist",
+      "name": "索取",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/mailed-fist.html",
+      "license": "CC-BY-3.0",
+      "title": "Mailed fist",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/mailed-fist.svg",
+          "bytes": 3362,
+          "sha256": "078d78d3ae49943b3d459f43bf686cfe240170a99c6a1969ff5bd947afcd04e8",
+          "member": "icons/ffffff/transparent/1x1/lorc/mailed-fist.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G34",
+      "kind": "G",
+      "slug": "flying-flag",
+      "name": "宣战",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/flying-flag.html",
+      "license": "CC-BY-3.0",
+      "title": "Flying flag",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/flying-flag.svg",
+          "bytes": 872,
+          "sha256": "45be3b0dae6d54a0dfc7772b6a00051164329b0ec3d7d5bd37d00f74c68c3054",
+          "member": "icons/ffffff/transparent/1x1/lorc/flying-flag.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G35",
+      "kind": "G",
+      "slug": "tied-scroll",
+      "name": "未决文书",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/tied-scroll.html",
+      "license": "CC-BY-3.0",
+      "title": "Tied scroll",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/tied-scroll.svg",
+          "bytes": 2579,
+          "sha256": "4863b5f3aca4165f22ef85f7cf5458a20c2ed32f1887290d8a5a27fffe686f9d",
+          "member": "icons/ffffff/transparent/1x1/lorc/tied-scroll.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G36",
+      "kind": "G",
+      "slug": "scroll-quill",
+      "name": "契约与账本",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/scroll-quill.html",
+      "license": "CC-BY-3.0",
+      "title": "Scroll quill",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/scroll-quill.svg",
+          "bytes": 2056,
+          "sha256": "a5b704c23968e48009aa836a3254aee8f130f9cda84e7fd63de9459ef776ca73",
+          "member": "icons/ffffff/transparent/1x1/delapouite/scroll-quill.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G37",
+      "kind": "G",
+      "slug": "quill-ink",
+      "name": "研究",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/quill-ink.html",
+      "license": "CC-BY-3.0",
+      "title": "Quill ink",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/quill-ink.svg",
+          "bytes": 715,
+          "sha256": "11a94667f009675b698ca85307244cf3fa78dd883636b9845684ce0f2bc4542f",
+          "member": "icons/ffffff/transparent/1x1/lorc/quill-ink.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G38",
+      "kind": "G",
+      "slug": "snowflake-1",
+      "name": "冬季",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/snowflake-1.html",
+      "license": "CC-BY-3.0",
+      "title": "Snowflake 1",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/snowflake-1.svg",
+          "bytes": 954,
+          "sha256": "733c008f98b845948a400f058e4eeeb3dae2a16dc680284c93fd5e49161917b5",
+          "member": "icons/ffffff/transparent/1x1/lorc/snowflake-1.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G39",
+      "kind": "G",
+      "slug": "guarded-tower",
+      "name": "世界节点",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Lorc",
+      "source": "https://game-icons.net/1x1/lorc/guarded-tower.html",
+      "license": "CC-BY-3.0",
+      "title": "Guarded tower",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/lorc/guarded-tower.svg",
+          "bytes": 733,
+          "sha256": "17c7bf3ace9fb550f01d48595734a492b3fbaa378e0948e0bef97b59abd22c05",
+          "member": "icons/ffffff/transparent/1x1/lorc/guarded-tower.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    },
+    {
+      "id": "G40",
+      "kind": "G",
+      "slug": "knight-banner",
+      "name": "隶属",
+      "use": "绘卷与事件",
+      "provider": "Game-icons.net",
+      "author": "Delapouite",
+      "source": "https://game-icons.net/1x1/delapouite/knight-banner.html",
+      "license": "CC-BY-3.0",
+      "title": "Knight banner",
+      "terms": "https://game-icons.net/about.html",
+      "packageKey": "Game-icons",
+      "files": [
+        {
+          "path": "Icons/Game-icons/delapouite/knight-banner.svg",
+          "bytes": 278,
+          "sha256": "86eaf344ae9381767e54ca8562831a352155da0062dfef63a063886dfdafc763",
+          "member": "icons/ffffff/transparent/1x1/delapouite/knight-banner.svg",
+          "viewBox": "0 0 512 512"
+        }
+      ]
+    }
+  ]
+}
