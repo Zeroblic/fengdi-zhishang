@@ -1,0 +1,8 @@
+[Fief] First close (no construction), food: declined 6, accepted -1.
+[Fief] With auto-fill off: 4 farmers, 1 locked; regular/river 0/4, yield 16->20, stock 4.
+[Fief] After six months: residents 11->13, food 84, gold 35, troops 58.
+[Fief] PASS: 254 domain checks.
+[Fief] PASS: 229 chapter checks.
+FIEF_WINDOWS Succeeded: 106227747 bytes
+Exiting batchmode successfully now!
+[ExitDontLaunchBugReporter] Exiting without the bug reporter. Application will exit with return code 0

@@ -1,0 +1,48 @@
+Initialize engine version: 6000.7.1f1 (d6f3d73be958)
+d3d12: failed to query info queue interface (0x80004002).
+[Fief] Riverbend ready 1366x768 / Microsoft YaHei, KaiTi
+[Fief:tap] 245,581 -> Decision, month 3, food 4 gold 12
+[Fief:tap] 337,633 -> None, month 3, food 4 gold 12
+[Fief:tap] 464,467 -> Site, month 3, food 4 gold 12
+[Fief:tap] 793,623 -> None, month 3, food 4 gold 6
+[Fief:tap] 1425,627 -> Site, month 3, food 4 gold 6
+[Fief:tap] 1076,721 -> None, month 3, food 4 gold 0
+[Fief:tap] 898,45 -> People, month 3, food 4 gold 0
+[Fief:tap] 884,732 -> People, month 3, food 4 gold 0
+[Fief:tap] 1100,732 -> None, month 3, food 4 gold 0
+[Fief:tap] 445,178 -> Ledger, month 3, food 4 gold 0
+[Fief:tap] 1038,724 -> None, month 4, food 18 gold 7
+[Fief:tap] 933,156 -> Study, month 4, food 18 gold 7
+[Fief:tap] 1117,203 -> None, month 4, food 18 gold 7
+[Fief:tap] 1258,47 -> Army, month 4, food 18 gold 7
+[Fief:tap] 1074,227 -> None, month 4, food 18 gold 7
+[Fief:tap] 1444,846 -> Danger, month 5, food 32 gold 13
+[Fief:tap] 626,603 -> None, month 5, food 32 gold 7
+[Fief:tap] 1444,846 -> None, month 6, food 45 gold 13
+[Fief:tap] 1444,846 -> None, month 7, food 58 gold 19
+[Fief:tap] 1444,846 -> Decision, month 8, food 71 gold 24
+[Fief:tap] 642,628 -> None, month 8, food 71 gold 24
+[Fief:tap] 1444,846 -> None, month 9, food 84 gold 29
+[Fief:tap] 1444,846 -> None, month 10, food 96 gold 34
+[Fief:tap] 1444,846 -> Danger, month 11, food 107 gold 38
+[Fief:tap] 626,603 -> None, month 11, food 77 gold 38
+[Fief:tap] 1444,846 -> None, month 12, food 86 gold 42
+[Fief:tap] 1444,846 -> Report, month 1, food 95 gold 45
+[Fief:tap] 972,719 -> None, month 1, food 95 gold 45
+[Fief:tap] 1536,39 -> Pause, month 1, food 95 gold 45
+[Fief:tap] 793,470 -> Reset, month 1, food 95 gold 45
+[Fief:tap] 903,539 -> Decision, month 3, food 4 gold 12
+[Fief:tap] 598,631 -> None, month 3, food 4 gold 12
+[Fief:tap] 915,39 -> People, month 3, food 4 gold 12
+[Fief:tap] 619,409 -> People, month 3, food 4 gold 12
+[Fief:tap] 752,494 -> People, month 3, food 4 gold 12
+[Fief:tap] 1100,732 -> None, month 3, food 4 gold 12
+[Fief:tap] 1444,846 -> None, month 4, food 6 gold 14
+[Fief:tap] 1444,846 -> Danger, month 5, food 8 gold 15
+[Fief:tap] 808,671 -> None, month 5, food 8 gold 15
+[Fief:tap] 933,156 -> Study, month 5, food 8 gold 15
+[Fief:tap] 1009,423 -> Study, month 5, food 8 gold 15
+[Fief:tap] 1117,203 -> None, month 5, food 8 gold 15
+[Fief:tap] 1255,735 -> Site, month 5, food 8 gold 15
+[Fief:tap] 906,628 -> Site, month 5, food 8 gold 7
+[Fief:review] pass=True built=True first=True report=True free=True restart=True upgrade=True
