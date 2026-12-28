@@ -1,0 +1,26 @@
+封地之上 / 河灣莊園 · 2026-12-28 · 素材候選，未匯入 Unity
+範圍：只處理 Kenney 介面與擬音。6 首配樂和 2 段環境聲只有來源頁，無音檔、無接縫或遊戲內聽測。
+比對：鏡像 ZIP 通過 CRC。所選原檔保留在 Sources/，與 ZIP 成員逐項比對。處理版 WAV 與 HTML 內嵌位元組相同。個別雜湊見 manifest.json。
+工具：Python 3.14.6、FFmpeg 8.1.2。由鏡像取得原始音效，使用 FFmpeg 解碼至浮點 PCM，重採樣及單聲道化後調整尾音與增益，輸出 WAV。
+原型依據：Fief/Assets/Scripts 內 Riverbend、Riverbend.Ink、Riverbend.Manage 和 Domain/Chapter 等。未修改執行檔或遊戲腳本。
+
+離線頁測試（Edge 無頭、靜音；不代表喇叭聽感或遊戲內音量）：
+offline | browser: 159.0.4402.78 | clips: 16
+viewport 1320 actual 1320
+viewport 820 actual 820
+viewport 390 actual 390
+viewport 320 actual 320
+filter 16 / 4 / 16, gain 0 / 100 / 0: OK
+decoded by Web Audio: 16/16
+single WAV download: SHA256 matches
+5-sound sequence completed
+Stop/Esc: OK; page errors: []
+
+檔案檢查：
+PASS | 16 unique Kenney CC0 cues: source SHA-256 + WAV SHA-256 + exact embedded bytes
+PASS | 16 WAVs: PCM s16le mono, 44100 Hz, nonempty, frame count matches
+PASS | 3 licenses: CC0, commercial, credit optional, matching SHA-256
+PASS | local links in README/license notes; 6 BGM + 2 ambience titles and URL references (not audio)
+
+複核：PowerShell 下在本包根目錄執行以下唯讀命令，逐檔比對（清單不含 SHA256.txt 本身）。
+Get-Content -Encoding UTF8 -LiteralPath .\SHA256.txt | ForEach-Object { $expected,$p = $_ -split '  ',2; if ((Get-FileHash -LiteralPath $p -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) { throw $p } }; 'OK'
