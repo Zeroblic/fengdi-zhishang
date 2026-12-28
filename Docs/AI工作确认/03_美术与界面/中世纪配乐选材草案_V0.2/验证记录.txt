@@ -1,0 +1,25 @@
+《封地之上》中世纪配乐 V0.2｜2026-12-28
+
+验证结论
+A、B、C：逐首打开演绎版本的公有领域声明；核查古曲手稿目录。仅取这三份 PD-self 版本，OGG 原始字节不变。
+FFmpeg 完整解码 3/3 通过；抽听开头和中段，不是逐秒审听。未测无缝循环，未接入 Unity。
+36 秒 MP3：3 × 12 秒，44100 Hz 立体声；起点、试听增益和原文件标识详见 manifest.json。仅供试选，不是建议的游戏内曲序。
+核实 V0.1 所有 16 份 WAV 与原哈希相符。试听页的 5 个音效、3 首完整古曲和 1 段串听与对应文件逐字节一致。
+Kevin MacLeod 另选仅有作者链接，不含其录音。
+
+离线交互（静音浏览器）：
+Edge offline muted: 159.0.4402.78
+Layout: 1320 px
+Layout: 920 px
+Layout: 390 px
+Layout: 320 px
+Play + exclusion: 0 36
+Play + exclusion: 1 156.76
+Play + exclusion: 2 92.853696
+Play + exclusion: 3 289.490612
+MP3 jump: 0 / 12 / 24 OK
+Simultaneous SFX: 5/5 OK
+Escape stops all. OGG downloads 3/3 exact SHA-256. Errors: []
+
+核验本包：解压后进入目录，在 PowerShell 运行（仅检查本目录内的散列；清单自身除外）：
+Get-Content -LiteralPath .\SHA256.txt -Encoding UTF8 | ForEach-Object { $expected,$f = $_ -split '  ',2; if ((Get-FileHash -LiteralPath $f -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) { throw $f } }; 'OK'

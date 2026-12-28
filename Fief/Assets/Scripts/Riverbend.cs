@@ -41,6 +41,7 @@ namespace Fief
             valley = Resources.Load<Texture2D>("Valley");
             manor = Resources.Load<Texture2D>("Manor");
             InitInk();
+            InitAudio();
             chapter = new Chapter();
             Debug.Log($"[Fief] Riverbend ready {Screen.width}x{Screen.height} / {body.name}, {display.name}");
             StartReview();
@@ -66,6 +67,8 @@ namespace Fief
             if (next == Page.People) tab = index;
             if (next == Page.Army) discharge = Math.Min(5, M.Troops);
             edit = slide = -1;
+            if (next == Page.Site) pending = Cue.Site;
+            else if (next == Page.Ledger) pending = Cue.Ledger;
             page = next;
         }
         void Close()
@@ -99,13 +102,14 @@ namespace Fief
             else if (chapter.EventId > 0) Show(Page.Decision);
             else if (chapter.Crisis > 0 && chapter.Left == 2) Show(Page.Danger);
             else Show(Page.None);
+            pending = chapter.IsReport ? Cue.Year : page == Page.Danger ? Cue.Urgent : Cue.Settle;
         }
         void Keys()
         {
             var e = Event.current;
-            if (e.type == EventType.MouseDown && e.button == 1) { Close(); e.Use(); return; }
+            if (e.type == EventType.MouseDown && e.button == 1) { pending = Cue.Click; Close(); e.Use(); return; }
             if (e.type != EventType.KeyDown) return;
-            if (e.keyCode == KeyCode.Escape) { if (edit >= 0) edit = -1; else Close(); e.Use(); return; }
+            if (e.keyCode == KeyCode.Escape) { pending = Cue.Click; if (edit >= 0) edit = -1; else Close(); e.Use(); return; }
             if (edit >= 0) { EditNumber(e); return; }
             if (cover || Modal) return;
             switch (e.keyCode)
@@ -113,10 +117,11 @@ namespace Fief
                 case KeyCode.P: Show(Page.People); break;
                 case KeyCode.B: Show(Page.Ledger); break;
                 case KeyCode.T: Show(Page.Study); break;
-                case KeyCode.Home: ResetMap(); overview = false; break;
+                case KeyCode.Home: pending = Cue.Map; ResetMap(); overview = false; break;
                 case KeyCode.Return: RequestClose(); break;
                 default: return;
             }
+            if (pending == Cue.None) pending = Cue.Click;
             e.Use();
         }
 
@@ -171,6 +176,7 @@ namespace Fief
                 if (edit >= 0) edit = -1;
                 if (page == Page.Site && !floating.Contains(mouse) && Event.current.clickCount > 1) Show(Page.None);
             }
+            PlayFeedback();
             GUI.matrix = before;
             GUI.color = Color.white;
         }

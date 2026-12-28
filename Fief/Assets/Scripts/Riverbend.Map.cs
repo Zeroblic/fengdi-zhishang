@@ -30,6 +30,7 @@ namespace Fief
             if(Button(R(111,553,297,67),"接 掌 庄 园",true,true,"",25,-2)) naming = true;
             if(Button(R(111,638,174,49),"玩法说明")) Show(Page.Help);
             if(Button(R(298,638,110,49),"退出")) Quit();
+            AudioButtons(111,709,297);
             Label(R(110,797,720,48),"三月到岁末     /     领地经营试玩     ·     0.1",17,C(0xded9ba));
             Label(R(1020,797,500,48),"河湾封地     ·     西岸",18,ivory,Right,true,true);
         }
@@ -83,7 +84,7 @@ namespace Fief
                 Rect returnArea=R(651,300,265,57);
                 int returnAlpha=Over(returnArea) ? 255 : (int)(205+20*Mathf.Sin(Time.unscaledTime*1.2f));
                 Label(returnArea, "返回" + manorName, Mathf.Min(28, 255 / Mathf.Max(1, manorName.Length + 2)), C(0xfff4da, returnAlpha), Center, false, true);
-                if(Hit(returnArea)) { overview=false; ResetMap(); }
+                if(Hit(returnArea)) { pending=Cue.Map; overview=false; ResetMap(); }
             }
             else for(int i=0;i<points.Length;i++) Marker(i);
             if(!overview && !block && !pointerUsed && e.type==EventType.MouseDown && e.button==0 && mouse.y>90
@@ -220,7 +221,7 @@ namespace Fief
         void Footer()
         {
             if(Button(R(1437,105,132,43),overview?"回到庄园":"封地全景",false,true,"切换远景与近景",18))
-            { overview=!overview; ResetMap(); Show(Page.None); }
+            { overview=!overview; pending=Cue.Map; ResetMap(); Show(Page.None); }
             if(zoom>1 && Button(R(1437,158,132,41),"复位视野",false,true,"Home",18)) ResetMap();
             Rect r=R(1319,782,250,99);
             Fill(r,C(0x0d1d1b,236)); Stroke(r,brass,1.6f);

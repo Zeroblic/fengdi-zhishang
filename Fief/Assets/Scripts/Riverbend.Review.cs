@@ -44,11 +44,21 @@ namespace Fief
             File.WriteAllBytes(Path.Combine(evidence,name+".png"),tex.EncodeToPNG());
             Destroy(tex);
         }
+        IEnumerator AdvanceIntro()
+        {
+            yield return Tap(1030,550);
+            yield return Tap(1390,600);
+            yield return Tap(1415,741);
+            yield return Tap(505,400);
+            yield return Tap(1300,522);
+        }
         IEnumerator Review()
         {
             yield return new WaitForSecondsRealtime(1.1f);
             yield return Shot("01-title");
             yield return Tap(245,581);
+            yield return Tap(630,520);
+            yield return AdvanceIntro();
             yield return Shot("02-letter");
             yield return Tap(337,633);
             yield return Shot("03-manor");
@@ -89,6 +99,7 @@ namespace Fief
             yield return Tap(1536,39);
             yield return Tap(793,470);
             yield return Tap(903,539);
+            yield return AdvanceIntro();
             bool reset=page==Page.Decision && chapter.Turn==0 && M.Food==4 && M.Gold==12;
             yield return Tap(598,631); // decline, move the knight from trade to research
             yield return Tap(915,39);

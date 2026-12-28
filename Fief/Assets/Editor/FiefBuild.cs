@@ -9,32 +9,6 @@ public static class FiefBuild
 {
     const string ScenePath = "Assets/Scenes/Riverbend.unity";
 
-    // This project owns only its .codex/config.toml, not the user's other MCP clients.
-    [InitializeOnLoadMethod]
-    static void KeepClientConfigsLocal()
-    {
-        SessionState.SetBool(MCPForUnity.Editor.Services.StartupConfigRewrite.SESSION_GUARD_KEY, true);
-    }
-
-    [MenuItem("Tools/Fief/Connect local Codex (stdio)")]
-    public static void Connect()
-    {
-        MCPForUnity.Editor.McpCiBoot.StartStdioForCi();
-        Debug.Log("FIEF_MCP_READY");
-    }
-
-    // Only the headless verification process uses this lifetime guard.
-    public static void Probe()
-    {
-        if (!Application.isBatchMode) throw new InvalidOperationException("Batch only");
-        Connect();
-        double until = EditorApplication.timeSinceStartup + 360;
-        EditorApplication.update += () => {
-            if (File.Exists("Temp/EndFiefProbe")) EditorApplication.Exit(0);
-            else if (EditorApplication.timeSinceStartup > until) EditorApplication.Exit(2);
-        };
-    }
-
     public static void Prepare()
     {
         if (!File.Exists(ScenePath))

@@ -7,7 +7,16 @@ namespace Fief
     {
         int edit = -1, slide=-1, discharge;
         string number = "";
-        void SetJob(int j,int target) { edit=-1; M.Assign(j,target); Feedback(); }
+        void SetJob(int j,int target)
+        {
+            edit = -1;
+            int before = M.Workers(j);
+            M.Assign(j,target);
+            int after = M.Workers(j);
+            if (after != before) pending = after > before ? Cue.More : Cue.Less;
+            else if (target != before) pending = Cue.Unavailable;
+            Feedback();
+        }
         void EditNumber(Event e)
         {
             if(e.keyCode==KeyCode.Backspace && number.Length>0) number=number.Substring(0,number.Length-1);
@@ -95,9 +104,9 @@ namespace Fief
                 if(Button(R(1100,y+17,108,43),"解锁 "+M.Locked(j),false,M.Locked(j)>0,"解除手动锁，不改变当前工作",17)) {M.Unlock(j); Feedback();}
             }
             Label(R(380,643,841,43),$"手动撤下的 {M.Held} 人保留闲置；一键分配会重新安排。手动上岗锁定资源，不锁定建筑。",17,muted);
-            if(Button(R(380,704,211,54),"自动填岗："+(M.Auto?"开":"关"),M.Auto)) { M.SetAuto(!M.Auto); Feedback(); }
+            if(Button(R(380,704,211,54),"自动填岗："+(M.Auto?"开":"关"),M.Auto)) { M.SetAuto(!M.Auto); pending=Cue.Auto; Feedback(); }
             if(Button(R(603,704,173,54),"全部解锁")){M.Unlock();Feedback();}
-            if(Button(R(788,704,211,54),"一键分配",true)){M.Fill();Feedback();}
+            if(Button(R(788,704,211,54),"一键分配",true)){M.Fill(); pending=Cue.Auto; Feedback();}
             if(Button(R(1011,704,209,54),"返回庄园")) Close();
         }
         void OpenSite(int id) { overview=false;ResetMap();Show(Page.Site,id); }
@@ -122,7 +131,7 @@ namespace Fief
                 Label(R(x,y+184,391,92),effect,19,ivory);
                 Label(R(x,y+270,391,68),id==9?"河岸肥沃：每岗多产 1 粮。住宅无加成。":"该地块无额外加成。建成后可拆，不退金币。",17,gold);
                 if(Button(R(x,y+350,391,61),M.CanBuild(id)?$"建造{(choice==0?"住宅":"农田")}   ·   {M.Cost(id)} 金":M.BuildReason(id),true,M.CanBuild(id)))
-                { if(M.Build(id,choice==1)){changedSite=id; changedAt=Now;} Feedback(); Show(Page.None); }
+                { if(M.Build(id,choice==1)){pending=Cue.Build; changedSite=id; changedAt=Now;} Feedback(); Show(Page.None); }
                 return;
             }
             if(choice==2)
@@ -155,7 +164,7 @@ namespace Fief
                 if(Button(R(x,y+263,391,54),caption,M.CanBuild(id),M.CanBuild(id)||tech,"",19))
                 {
                     if(tech)Show(Page.Study);
-                    else {if(M.Build(id)){changedSite=id; changedAt=Now;} Feedback();}
+                    else {if(M.Build(id)){pending=Cue.Upgrade; changedSite=id; changedAt=Now;} Feedback();}
                 }
             }
             if(Button(R(x,y+348,id>=7?232:391,53),job>=0?"调配全庄岗位":"查看住房安置"))Show(Page.People,job<0?1:0);
@@ -174,7 +183,7 @@ namespace Fief
                 Label(R(552,y+13,369,45),i==0?"田垄改良":"木构工艺",26,ivory,Left,true);
                 Label(R(552,y+56,378,45),i==0?"解锁农田Ⅱ · 每岗多产 1 粮":"解锁住宅Ⅱ · 每栋多 6 空间",18,muted);
                 bool can=M.CanResearch(i);
-                if(Button(R(913,y+31,191,55),can?$"研究 · {M.TechCost(i)} 点":M.ResearchReason(i),can,can,"",18)){M.Research(i);Feedback();}
+                if(Button(R(913,y+31,191,55),can?$"研究 · {M.TechCost(i)} 点":M.ResearchReason(i),can,can,"",18)){if(M.Research(i)) pending=Cue.Research; Feedback();}
             }
             Label(R(475,639,650,58),"研究后，到相应建筑花金币升级。当月即可生效。",19,gold,Center);
         }

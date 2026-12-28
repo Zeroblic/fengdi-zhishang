@@ -69,7 +69,8 @@ namespace Fief
             {
                 if(Button(R(206+i*(w+(first?22:10)),601,w,59),options[i],i==0,chapter.CanChoose(i),chapter.CanChoose(i)?"":"现有库存不足",first?21:17))
                 {
-                    chapter.Choose(i); Note(chapter.News); Show(Page.None);return;
+                    if (chapter.Choose(i) && !first && i < 2) pending = i == 0 ? Cue.Expense : Cue.Income;
+                    Note(chapter.News); Show(Page.None);return;
                 }
             }
             if(Hit(R(208,676,531,51),"月底仍未答复，将从可行选项中随机代办"))Close();
@@ -87,11 +88,11 @@ namespace Fief
             if(flood)Bar(497,479,604,(chapter.Labor+M.Idle)/4f,mint);
             Label(R(496,497,609,54),flood?"到期不足 4 人月，会一次损失 12 粮。":"到期未能赈济，将损失 18 金。",19,coral);
             if(Button(R(496,577,295,58),flood?"花 6 金修堤":"交付 30 粮",true,chapter.CanPay(0),chapter.CanPay(0)?"":"库存不足"))
-            {chapter.Pay(0);Note(chapter.News); Show(Page.None);return;}
+            {if(chapter.Pay(0) && flood) pending=Cue.Expense; Note(chapter.News); Show(Page.None);return;}
             if(Button(R(808,577,295,58),flood?"调配闲人":"花 18 金外购",false,flood||chapter.CanPay(1),""))
             {
                 if(flood) Show(Page.People);
-                else {chapter.Pay(1);Note(chapter.News);Show(Page.None);}
+                else {if(chapter.Pay(1)) pending=Cue.Expense; Note(chapter.News);Show(Page.None);}
                 return;
             }
             if(Button(R(497,651,606,46),"先回庄园"))Close();
@@ -134,7 +135,8 @@ namespace Fief
             if(Button(R(585,445,430,59),"重新开始")) { returningToMenu = false; Show(Page.Reset); }
             if(Button(R(585,521,207,59),"返回主菜单")) { returningToMenu = true; Show(Page.Reset); }
             if(Button(R(808,521,207,59),"退出试玩")) Quit();
-            Label(R(585,603,430,96),"本版暂不存档，退出后进度不保留。\n试玩数值与事件不代表正式规则。",17,muted,Center);
+            AudioButtons(585,599,430);
+            Label(R(585,650,430,72),"本版暂不存档，退出后进度不保留。\n试玩数值与事件不代表正式规则。",17,muted,Center);
         }
         void ResetPrompt()
         {
