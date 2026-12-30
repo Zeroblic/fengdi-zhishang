@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-30T12:47:58.8354253+08:00",
+  "id": "B01",
+  "executable": "tripo",
+  "arguments": [
+    "make",
+    "Compact pale limestone square keep attached to one narrow great hall with a steep dark slate gable, small arched entry on the long side, slightly weathered. No courtyard, outer walls, banners or other towers. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--dry-run",
+    "--no-open",
+    "--json"
+  ],
+  "exit": 0,
+  "stdout": "{\"dry_run\":true,\"valid\":true,\"input\":\"Compact pale limestone square keep attached to one narrow great hall with a steep dark slate gable, small arched entry on the long side, slightly weathered. No courtyard, outer walls, banners or other towers. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.\",\"model\":\"P2-20260801\",\"model_reason\":\"explicit --model\",\"steps\":[{\"name\":\"text-to-model\",\"endpoint\":\"/v3/generation/text-to-model\",\"task_type\":\"text_to_model\",\"payload\":{\"prompt\":\"Compact pale limestone square keep attached to one narrow great hall with a steep dark slate gable, small arched entry on the long side, slightly weathered. No courtyard, outer walls, banners or other towers. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.\",\"texture\":true,\"pbr\":false,\"model\":\"P2-20260801\"}}],\"pending_uploads\":[],\"deliverables\":[\"GLB\"],\"candidates\":1,\"warnings\":[],\"errors\":[],\"generation_credits_estimate\":110,\"cost_notes\":[\"estimated generation cost: 110 credits (official list price)\"]}"
+}

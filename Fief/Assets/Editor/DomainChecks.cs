@@ -18,7 +18,7 @@ public static class DomainChecks
         Arrivals();
         Assignments();
         Construction();
-        Growth();
+        Purchases();
         Recovery();
         Season();
         Debug.Log($"[Fief] PASS: {checks} domain checks.");
@@ -36,7 +36,7 @@ public static class DomainChecks
         for (int j = Farm; j <= Drill; j++)
         {
             int n = m.Workers(j);
-            Expect(0 <= m.Locked(j) && m.Locked(j) <= n && n <= m.Slots(j), $"job capacity {j}");
+            Expect(0 <= n && n <= m.Slots(j), $"job capacity {j}");
             working += n;
         }
         Expect(m.Idle + working == m.Housed && m.Housed + m.Tents == m.Population, "resident accounting");
@@ -47,12 +47,12 @@ public static class DomainChecks
         Expect(space == m.HousingNeeded && space - waiting == m.HousingUsed
             && m.HousingUsed <= m.HousingCap, "shared housing by class");
         int harvest = 0;
-        foreach (int site in new[] { Field, NewField, Fertile })
+        foreach (int site in new[] { Field, NewHouse, NewField, Fertile, Manor.EastBank })
             harvest += m.SiteWorkers(site) * m.Yield(site);
         Expect(harvest == m.Harvest, "harvest from final sites only");
     }
 
-    // Read the preview twice, then settle. New arrivals at month end cannot eat retroactively.
+    // Read the preview twice, then settle. Purchases are already paid; idle workers and tents also consume rations.
     static void Settle(Manor m)
     {
         Invariants(m);
@@ -66,70 +66,64 @@ public static class DomainChecks
             $"month {month}: preview equals ledger, no double charges");
     }
 
+    // Four residents across four different buildings.
+    internal static Manor Staffed()
+    {
+        var m = new Manor();
+        Staff(m);
+        return m;
+    }
+
+    internal static void Staff(Manor m)
+    {
+        Expect(m.Move(-1, 0, Field) && m.Move(-1, 1, 2) && m.Move(-1, 1, 3) && m.Move(-1, 2, 1),
+            "manual opening jobs");
+    }
+
     static void Arrivals()
     {
-        var declined = new Manor();
-        var accepted = new Manor();
-        int residents = declined.Population;
-        accepted.Arrive(4);
-        Expect(accepted.Population == residents + 4 && accepted.Count(0) == declined.Count(0) + 4,
-            "refugees are serfs");
-        Expect(accepted.Tents > 0 && accepted.Idle > 0 && accepted.Harvest == declined.Harvest,
-            "acceptance is not a farm assignment");
-        Expect(accepted.Rations * residents == declined.Rations * accepted.Population,
-            "everyone eats, including tents");
-        Settle(declined);
-        Settle(accepted);
-        Expect(accepted.Food < declined.Food, "unassigned arrivals cost food");
-        Debug.Log($"[Fief] First close (no construction), food: declined {declined.Food}, accepted {accepted.Food}.");
-
-        // One free space: skip the noble and freeman. Seven new spaces: revisit both before the last serf.
-        var q = new Manor();
-        q.Arrive(2, 1, 1);
-        Expect(q.Waiting(2) == 1 && q.Waiting(1) == 1 && q.Waiting(0) == 1, "skip, do not evict");
-        Expect(q.Build(NewHouse) && q.Waiting(2) == 0 && q.Waiting(1) == 0 && q.Waiting(0) == 1,
-            "preserve mixed-batch order on rehousing");
-        Invariants(q);
+        var m = new Manor();
+        Expect(m.Population == 4 && m.Count(0) == 1 && m.Count(1) == 2 && m.Count(2) == 1 &&
+            m.Housed == 4 && m.Idle == 4 && m.HousingUsed == 10 && m.Troops == 0, "small unstaffed start");
+        Expect(m.Slots(Farm) == 1 && m.Slots(Trade) == 1 && m.Slots(Study) == 1 && m.Slots(Drill) == 1, "one each");
+        m.Arrive(2, 1, 1);
+        Expect(m.Idle == 7 && m.Waiting(2) == 1 && m.HousingUsed == 14 && m.Rations == 16,
+            "skip over a knight needing five units");
+        m.Arrive(1);
+        Expect(m.Tents == 2 && m.SiteWorkers(-1, 0) == 3, "no tent worker on card");
+        Expect(m.Build(NewHouse) && m.Tents == 0 && m.HousingUsed == 20 && m.Idle == 9,
+            "house the queue, leave jobs empty");
+        Settle(m);
     }
 
     static void Assignments()
     {
         var m = new Manor();
-        m.SetAuto(false);
-        int original = m.Workers(Farm);
-        m.Assign(Farm, original - 1);
-        m.Assign(Study, 1);
-        Expect(m.Workers(Study) == 0, "a serf cannot work in the observatory");
-        m.SetHigh(Farm, true);
-        m.SetAuto(true);
-        Expect(m.Workers(Farm) == original - 1 && m.Idle == 1, "manual withdrawal beats auto-fill");
+        Expect(!m.Move(-1, 0, 1) && !m.Move(-1, 0, 2) && !m.Move(-1, 0, 3) &&
+            !m.Move(-1, 2, Field) && !m.Move(-1, 1, 1), "eligibility");
+        Expect(!m.Move(-1, 3, Field) && !m.Move(-1, -1, Field) && !m.Move(-1, 0, 0) &&
+            !m.Move(-1, 0, 7) && !m.Move(-1, 0, 99) && !m.Move(9, 0, 4), "invalid targets or source");
+        Expect(m.Move(-1, 0, Field) && !m.Move(-1, 1, Field) && m.SiteWorkers(Field, 0) == 1, "no replacement");
+        Expect(m.Move(-1, 2, 3) && !m.Move(3, 2, Field) && m.Move(3, 2, 1) &&
+            m.SiteWorkers(3) == 0 && m.ScienceDelta == 3, "transfer knight");
+        Expect(m.Move(-1, 1, 3) && !m.Move(1, 2, 3) && m.SiteWorkers(1, 2) == 1, "failed drop keeps source");
+        Expect(m.Move(3, 1, -1) && !m.Move(3, 1, -1), "withdraw exactly once");
         Settle(m);
-        Expect(m.Held == 1 && m.Idle >= 1, "manual withdrawal survives a month");
-
-        m = new Manor();
-        m.Assign(Farm, original - 1);
-        m.Fill();
-        Expect(m.Workers(Farm) == original && m.Held == 0 && !m.Auto, "one-off fill can reuse withdrawn workers");
-        m.Assign(Trade, m.Workers(Trade) - 1);
-        m.Assign(Study, 1);
-        Expect(m.Workers(Study) == 1 && m.ScienceDelta > 0, "knight can leave trade for research");
+        Expect(m.Idle == 2 && m.Workers(Trade) == 0, "no refill");
+        m.Reward(0, 0, 6);
+        Expect(m.Research(0) && m.Build(Field) && m.SiteWorkers(Field, 0) == 1 && m.Capacity(Field) == 2,
+            "upgrade preserves worker and empty new slot");
+        Expect(m.Move(Field, 0, -1) && m.Move(-1, 0, Field, true) && m.SiteWorkers(Field) == 1,
+            "shift will not borrow a freeman");
+        Expect(m.Move(-1, 1, Field, true) && m.SiteWorkers(-1, 1) == 1, "fill until full");
+        Expect(m.Move(Field, 0, -1) && m.Move(Field, 1, -1) && m.Move(-1, 1, Field, true) &&
+            m.SiteWorkers(Field, 1) == 2 && m.Move(Field, 1, -1, true), "two in and two out");
         Settle(m);
-
-        m = new Manor();
-        Expect(m.Build(NewHouse) && m.Build(NewField), "create room for flexible workers");
-        m.Assign(Farm, m.Slots(Farm));
-        m.Assign(Trade, m.Workers(Trade) - 1);
-        m.Arrive(0, 1);
-        Expect(m.Workers(Farm) == original, "unmet manual requests do not turn into targets");
-        m.SetHigh(Trade, true);
-        m.SetAuto(true);
-        Expect(m.Workers(Trade) == m.Slots(Trade) && m.Workers(Farm) == original && m.Held == 1,
-            "new freeman takes priority trade vacancy, withdrawn knight remains idle");
     }
 
     static void Construction()
     {
-        var m = new Manor();
+        var m = Staffed();
         int cash = m.Gold, fee = m.TechCost(Farm);
         Expect(!m.Build(Field) && !m.Research(Farm) && m.Gold == cash, "no unpaid or locked upgrade");
         m.Reward(0, 0, fee);
@@ -137,7 +131,7 @@ public static class DomainChecks
             && m.Level(Field) == 1 && m.Gold == cash, "research only unlocks");
         int cost = m.Cost(Field), workers = m.Workers(Farm);
         Expect(m.Build(Field) && m.Gold == cash - cost && m.Level(Field) == 2
-            && m.Workers(Farm) == workers, "pay once and reassign on upgrade");
+            && m.Workers(Farm) == workers, "pay once and retain workers on upgrade");
         m.Reward(0, m.Cost(NewHouse) - 1 - m.Gold);
         int left = m.Gold;
         Expect(!m.Build(NewHouse) && m.Gold == left && m.Level(NewHouse) == 0, "no construction on credit");
@@ -145,7 +139,9 @@ public static class DomainChecks
         Expect(m.Build(NewHouse) && m.Gold == 0 && m.Level(House) == 1, "exact price is enough");
         Settle(m);
 
-        m = new Manor();
+        m = Staffed();
+        Expect(m.Troops == 0 && m.Upkeep == 0, "no opening garrison");
+        Settle(m);
         int troops = m.Troops, upkeep = m.Upkeep, people = m.Population;
         Expect(m.Dismiss(troops) && m.Troops == 0 && m.Upkeep == 0 && upkeep > 0 && m.Recruits > 0,
             "no fee on anticipated recruits");
@@ -153,25 +149,25 @@ public static class DomainChecks
         Settle(m);
     }
 
-    static void Growth()
+    static void Purchases()
     {
-        // Same seed and same housed population. Test a second village with extra tents:
-        // its new shortage must not cancel this month's growth or use the tents as a growth base.
-        int added = 0;
-        for (int seed = 1; seed <= 12; seed++)
+        var m = new Manor();
+        Expect(m.SerfPrice == 12 && m.Food == 12 && m.BuySerf() && m.Food == 0 && m.SerfPrice == 15 &&
+            m.Population == 5 && m.Idle == 5 && m.Count(0) == 2 && m.Rations == 10, "buy exactly, pay now, do not assign");
+        Expect(!m.BuySerf() && m.Food == 0 && m.Population == 5 && m.SerfPrice == 15, "no purchase on credit");
+        Expect(m.Move(-1, 0, Field) && !m.BuySerf(), "uncollected harvest cannot be spent");
+        m.Reward(100, 0);
+        Expect(m.BuySerf() && m.BuySerf() && m.BuySerf() && m.Food == 46 && m.Tents == 0, "15 + 18 + 21");
+        Expect(m.BuySerf() && m.Tents == 1 && m.Food == 22 && m.SerfPrice == 27 && m.Rations == 18,
+            "price includes tent residents");
+        Expect(m.SiteWorkers(-1, 0) == 4 && m.Build(NewHouse) && m.SiteWorkers(-1, 0) == 5, "only after housing");
+        m = Staffed();
+        for (int i = 0; i < 36; i++)
         {
-            var housed = new Manor(seed);
-            var crowded = new Manor(seed);
-            housed.Arrive(1);
-            crowded.Arrive(101);
-            int initial = housed.Population;
-            housed.EndMonth();
-            crowded.EndMonth();
-            Expect(!housed.FoodShort && crowded.FoodShort && crowded.Population == housed.Population + 100,
-                "identical growth despite tents and a new shortage");
-            added += housed.Population - initial;
+            Settle(m);
+            Expect(m.Population == 4 && m.Count(0) == 1 && m.Count(1) == 2 && m.Count(2) == 1 && m.Idle == 0,
+                "no births or automatic reallocation across years");
         }
-        Expect(added > 0, "seeded villages have some natural growth");
     }
 
     // Inject event adjustments to hit exact boundaries without depending on trial balance parameters.
@@ -184,7 +180,8 @@ public static class DomainChecks
 
     static void Recovery()
     {
-        var m = new Manor();
+        var m = Staffed();
+        Settle(m);
         CloseAt(m, -2, -2);
         Expect(m.FoodShort && m.GoldShort && m.Upkeep > 0, "both penalties, no free army");
         int people = m.Population, troops = m.Troops;
@@ -196,37 +193,18 @@ public static class DomainChecks
         CloseAt(m, 0, 0);
         Expect(m.FoodShort && !m.GoldShort, "gold recovers independently");
         CloseAt(m, 0, 0);
-        Expect(!m.FoodShort && !m.GoldShort && m.Population == people, "growth resumes only next month");
+        Expect(!m.FoodShort && !m.GoldShort && m.Population == people, "recovery does not change population");
     }
 
     static void Season()
     {
-        var m = new Manor(17);
-        m.SetAuto(false);
-        m.Arrive(4);
-        Expect(m.Build(NewHouse) && m.Tents == 0, "rehouse in the same turn");
-        int original = m.Workers(Farm);
-        m.Assign(Farm, original - 1);
-        m.Assign(Farm, original);
-        int locked = m.Locked(Farm), before = m.Harvest, stock = m.Food;
-        Expect(locked > 0 && m.Build(Fertile), "manually locked farm workers and a better site");
-        Expect(m.SiteWorkers(Fertile) > 0 && m.Workers(Farm) == original && m.Harvest > before
-            && m.Locked(Farm) == locked && m.Food == stock, "move to higher yield, preserve lock and stock");
-        Debug.Log($"[Fief] With auto-fill off: {original} farmers, {locked} locked; regular/river " +
-            $"{m.SiteWorkers(Field)}/{m.SiteWorkers(Fertile)}, yield {before}->{m.Harvest}, stock {m.Food}.");
-        m.Assign(Farm, m.Slots(Farm));
-        int employed = m.Workers(Farm), residents = m.Population;
-        Expect(employed > original, "newly housed workers can work today");
-        m.SetHigh(Trade, true);
-        m.SetAuto(true);
-        Settle(m);
-        Expect(m.Locked(Farm) > 0 && m.Workers(Farm) >= employed, "cross-month resource lock");
-        m.Unlock(Farm);
-        Expect(m.Locked(Farm) == 0 && m.Workers(Farm) >= employed, "unlock does not withdraw");
-        for (int i = 1; i < 6; i++) Settle(m);
-        Invariants(m);
-        Expect(m.Month == 9 && m.Population >= residents && !m.FoodShort && !m.GoldShort,
-            "play March through August without a shortage");
-        Debug.Log($"[Fief] After six months: residents {residents}->{m.Population}, food {m.Food}, gold {m.Gold}, troops {m.Troops}.");
+        var m = Staffed();
+        int before = m.Harvest, stock = m.Food;
+        Expect(m.Build(Fertile) && m.SiteWorkers(Fertile) == 0 && m.Harvest == before && m.Food == stock,
+            "no implicit improvement");
+        Expect(m.Move(Field, 0, Fertile) && m.Harvest == before + 1 && m.Food == stock,
+            "change yield only on explicit move");
+        for (int i = 0; i < 12; i++) Settle(m);
+        Expect(m.SiteWorkers(Fertile) == 1 && m.SiteWorkers(Field) == 0 && m.Population == 4, "stay in chosen field");
     }
 }

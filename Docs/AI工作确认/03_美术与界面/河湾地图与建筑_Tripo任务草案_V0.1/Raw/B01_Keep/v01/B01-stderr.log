@@ -1,0 +1,21 @@
+── Plan ──────────────────────────
+input: Compact pale limestone square keep attached to one narrow great hall with a steep dark slate gable, small arched entry on the long side, slightly weathered. No courtyard, outer walls, banners or other towers. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.
+model: P2-20260801 — explicit --model
+steps:
+  1. text-to-model  POST /v3/generation/text-to-model — generate a 3D model from text
+     texture=true pbr=false model="P2-20260801"
+deliverables: GLB
+cost impact:
+  · estimated generation cost: 110 credits (official list price)
+──────────────────────────────────
+model: P2-20260801 (explicit --model)
+task created ad7590ea-832c-4340-8d64-876d32bcd2b3 (@riverbend-b01-keep-v01)
+text_to_model · queued
+text_to_model · running 9% · ad7590ea
+text_to_model · running 16% · ad7590ea
+text_to_model · running 27% · ad7590ea
+text_to_model · running 40% · ad7590ea
+text_to_model · success 100% · ad7590ea
+✓ text_to_model · ad7590ea-832c-4340-8d64-876d32bcd2b3 · 110 credits
+downloading artifacts…
+✓ artifacts saved to work\B01\tripo-out\riverbend-b01-keep-v01-ad7590ea

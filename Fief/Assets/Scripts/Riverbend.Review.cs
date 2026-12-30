@@ -8,20 +8,37 @@ namespace Fief
     // Optional, local-only smoke pass. Uses the same hit targets and actions as the player.
     public sealed partial class Riverbend
     {
-        bool queued;
+        bool queued, holdPointer;
+        EventType? staffEvent;
+        bool shiftDrag;
+        int dragButton;
         Vector2 location;
         string evidence;
         partial void StartReview()
         {
-            if (!Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(),"-fief-review")>=0)
+            var args=Environment.GetCommandLineArgs();
+            bool readback=Array.IndexOf(args,"-fief-load-review")>=0;
+            bool frontier=Array.IndexOf(args,"-fief-frontier-review")>=0;
+            bool audioOnly=Array.IndexOf(args,"-fief-audio-review")>=0;
+            if (!Application.isEditor && (audioOnly || frontier || readback || Array.IndexOf(args,"-fief-review")>=0))
             {
                 evidence=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Logs/Review"));
+                if (frontier) evidence=Path.Combine(evidence,"Frontier");
+                if (audioOnly) evidence=Path.Combine(evidence,"Audio");
                 Directory.CreateDirectory(evidence);
-                StartCoroutine(Review());
+                StartCoroutine(audioOnly ? AudioReview() : frontier ? FrontierReview() : readback ? LoadReview() : Review());
             }
         }
         partial void ReviewInput()
         {
+            if (holdPointer) mouse=location;
+            if (staffEvent.HasValue)
+            {
+                mouse=location;
+                pointerUsed=StaffPointer(staffEvent.Value,dragButton,shiftDrag) && staffEvent.Value==EventType.MouseDown;
+                staffEvent=null;
+                return;
+            }
             if (!queued) return;
             mouse=location;
             reviewClick=true;
@@ -44,49 +61,466 @@ namespace Fief
             File.WriteAllBytes(Path.Combine(evidence,name+".png"),tex.EncodeToPNG());
             Destroy(tex);
         }
-        IEnumerator AdvanceIntro()
+        IEnumerator Point(EventType type, Vector2 at, bool shift=false, int button=0)
         {
-            yield return Tap(1030,550);
-            yield return Tap(1390,600);
-            yield return Tap(1415,741);
-            yield return Tap(505,400);
-            yield return Tap(1300,522);
+            location=at;
+            staffEvent=type;
+            shiftDrag=shift;
+            dragButton=button;
+            for(int i=0;staffEvent.HasValue && i<60;i++) yield return null;
+            Debug.Log($"[Fief:point] {type} button={button} shift={shift} at={at} held={heldRank} idle={M.Idle} farm={M.Workers(0)}");
         }
+        IEnumerator DragCard(Vector2 from, Vector2 to, bool shift=false, string shot=null)
+        {
+            holdPointer=true;
+            yield return Point(EventType.MouseDown,from,shift);
+            yield return Point(EventType.MouseDrag,(from+to)*.5f,shift);
+            if (shot!=null) yield return Shot(shot);
+            yield return Point(EventType.MouseDrag,to,shift);
+            yield return Point(EventType.MouseUp,to,shift);
+            holdPointer=false;
+        }
+        // Select the real map pins and orders. Advance the domain clock between
+        // taps for this long campaign; ordinary Review still tests real-time inputs.
+        IEnumerator FrontierReview()
+        {
+            yield return new WaitForSecondsRealtime(1);
+            yield return Tap(245,581);
+            yield return Tap(630,520);
+            yield return Tap(797,616);
+            bool ok=page==Page.None && !cover && M.Idle==4 && M.Troops==0 && !M.Unified;
+            yield return Shot("Map");
+            yield return Tap(180,259);
+            ok &= page==Page.Frontier;
+            yield return Shot("Routes");
+            yield return Tap(routes[9].x,routes[9].y);
+            yield return Tap(1020,640);
+            ok &= page==Page.Camp && campId==9 && chapter.Fight==null;
+            yield return Shot("Locked");
+            yield return Tap(550,640);
+            yield return Tap(1270,742);
+            ok &= page==Page.None && M.Move(-1,0,4) && M.Move(-1,1,2) && M.Move(-1,1,3) &&
+                M.Move(-1,2,1) && M.BuySerf() && M.Build(9,true) && M.Move(-1,0,9);
+            int n=0;
+            foreach(int id in new[]{2,7,8,6,5,1,4,3,9})
+            {
+                if(!ok) break;
+                var area=District.At(id);
+                while(M.Troops<area.Defenders && chapter.Turn<70)
+                {
+                    if(chapter.EventId==2) chapter.Choose(2);
+                    if(chapter.Crisis==1) chapter.Pay(0);
+                    if(chapter.Crisis==2) chapter.Pay(1);
+                    chapter.EndMonth();
+                }
+                if(id==8)
+                {
+                    yield return Tap(180,259);
+                    ok &= page==Page.Frontier && !M.Owns(3) && M.CanAttack(8) && !M.CanAttack(9);
+                    yield return Shot("Detour");
+                    yield return Tap(routes[id].x,routes[id].y);
+                }
+                else
+                {
+                    var p=BannerRect(area).center;
+                    yield return Tap(p.x,p.y);
+                }
+                ok &= page==Page.Camp && campId==id;
+                if(!ok) break;
+                if(id==9) yield return Shot("LastKeep");
+                yield return Tap(1020,640);
+                if(page!=Page.Battle || chapter.Target!=area) { ok=false; break; }
+                if(n==0)
+                {
+                    ok &= drillStep==0;
+                    yield return Tap(360,490);
+                    yield return Shot("SouthernDrill");
+                    yield return Tap(1150,720);
+                }
+                ok &= drillStep==-1 && chapter.BattleGuideSeen;
+                yield return Tap(360,490);
+                yield return Tap(1150,720);
+                chapter.AdvanceBattle(BattleTime+180);
+                yield return null;
+                n++;
+                ok &= chapter.Fight.Won && M.Owns(id) && M.LandCount==n && M.Unified==(n==9);
+                Debug.Log($"[Fief:campaign] area={id} turn={chapter.Turn} army={chapter.Fight.Army} enemy={chapter.Fight.Enemy} result={chapter.Fight.Result} held={M.LandCount} troops={M.Troops}");
+                if(M.Unified) yield return Shot("UnifiedReport");
+                yield return Tap(790,764);
+                ok &= page==(M.Unified?Page.Frontier:Page.None);
+            }
+            if(!ok || !M.Unified)
+            {
+                Debug.LogError($"[Fief:campaign] abort: {page} camp={campId} areas={M.LandCount} remaining={M.Troops}");
+                yield return Shot("Failed");
+                Application.Quit(5);
+                yield break;
+            }
+            yield return Shot("UnifiedRoutes");
+            yield return Tap(1270,742);
+            yield return Shot("UnifiedMap");
+            // Build on the final secondary plot, reassign a farmer at full-map scale.
+            yield return Tap(180,259);
+            yield return Tap(routes[9].x,routes[9].y);
+            yield return Shot("Owned");
+            yield return Tap(770,641);
+            ok &= page==Page.Site && selected==22;
+            yield return Tap(SiteRect().x+217,SiteRect().y+381);
+            yield return Tap(1500,125);
+            yield return DragCard(Anchor(4),DropLabel(22).center);
+            ok &= M.Level(22)==1 && M.SiteWorkers(22,0)==1 && M.SiteWorkers(4)==0;
+            yield return TapPlace(22);
+            yield return Shot("NewFarm");
+            saves.Write(2,chapter,manorName);
+            var read=saves.Read(2).Chapter;
+            ok &= read.M.Unified && read.BattleGuideSeen && read.M.SiteWorkers(22,0)==1 &&
+                JsonUtility.ToJson(chapter.Capture())==JsonUtility.ToJson(read.Capture());
+            Debug.Log($"[Fief:campaign] pass={ok} turns={read.Turn} held={read.TerritoryGain} prestige={read.Prestige} plot22={read.M.SiteWorkers(22,0)} guide={read.BattleGuideSeen}");
+            Application.Quit(ok?0:5);
+        }
+
+        // Standalone smoke test: measure the signal source, not the music mix.
+        IEnumerator AudioReview()
+        {
+            yield return new WaitForSecondsRealtime(.8f);
+            bool ok = true;
+            var block = new float[1024];
+            for (int i=(int)Cue.CampHorn; i<(int)Cue.Count; ++i)
+            {
+                Signal((Cue)i);
+                float peak = 0;
+                double until = BattleTime + .38;
+                while (BattleTime < until)
+                {
+                    yield return null;
+                    signals.GetOutputData(block,0);
+                    foreach (float v in block) peak = Mathf.Max(peak,Mathf.Abs(v));
+                }
+                bool valid = cues[i] && cues[i].length > 0 && peak > .0001f;
+                ok &= valid;
+                Debug.Log($"[Fief:audio] {(Cue)i} peak={peak:F5} pass={valid}");
+                signals.Stop();
+            }
+            yield return Tap(350,730); // high
+            Signal(Cue.StartHorn);
+            yield return Tap(350,730); // off, including a playing horn
+            Signal(Cue.Raid);
+            yield return null;
+            bool muted = fxLevel==0 && !signals.isPlaying && signals.volume==0 && effects.volume==0;
+            yield return Tap(350,730); // low
+            yield return Tap(350,730); // medium
+            ok &= muted && fxLevel==2 && Mathf.Approximately(signals.volume,.62f);
+            Debug.Log($"[Fief:audio] pass={ok} mute={muted} restored={signals.volume:F2}");
+            Application.Quit(ok?0:6);
+        }
+
+        IEnumerator LoadReview()
+        {
+            yield return new WaitForSecondsRealtime(.8f);
+            yield return Tap(529,585);
+            yield return Shot("LoadSlots");
+            var saved=slots[3]?.Chapter.M;
+            bool aides=saved!=null && saved.Aides(1)==1 && saved.Aides(2)==1 && saved.Aides(3)==1 &&
+                saved.AideLevel(3)==2 && saved.TradeIncome==11 && saved.ScienceDelta==4 && saved.Training==3;
+            Debug.Log($"[Fief:aide] readback={aides}");
+            yield return Tap(1120,392);
+            bool june=!cover && M.Month==6 && M.Reclaimed && M.Level(Manor.EastBank)==1 &&
+                M.Population==5 && M.SerfPrice==15 && M.SiteWorkers(4,0)==1 && M.SiteWorkers(9,0)==1 &&
+                M.SiteWorkers(2,1)==1 && M.SiteWorkers(3,1)==1 && M.SiteWorkers(1,2)==1 &&
+                slots[1]!=null && M.Troops==slots[1].Chapter.M.Troops && M.Food==20 && M.Gold==10 && chapter.RaidLoss==0;
+            yield return Shot("LoadedJune");
+            yield return Tap(1536,39);
+            yield return Tap(922,370);
+            yield return Tap(1120,275);
+            yield return Shot("ReplaceSession");
+            yield return Tap(625,568);
+            bool canceled=page==Page.Files && M.Month==6;
+            yield return Tap(1120,275);
+            yield return Tap(946,568);
+            bool may=page==Page.Danger && M.Month==5 && chapter.Crisis==1 && !M.Reclaimed;
+            yield return Shot("LoadedAuto");
+            Debug.Log($"[Fief:readback] june={june} canceled={canceled} autoMay={may} backup={useBackup[1]}");
+            Application.Quit(aides && june && canceled && may ? 0 : 4);
+        }
+        IEnumerator ManualSave()
+        {
+            yield return Tap(1536,39);
+            yield return Tap(680,370);
+            yield return Tap(1120,392);
+            if (page==Page.Files && confirmSlot==1)
+            {
+                yield return Shot("Overwrite");
+                yield return Tap(940,568);
+            }
+        }
+        IEnumerator TapPlace(int id)
+        {
+            Vector2 pos=NamesVisible?NamePosition(id):Anchor(id);
+            yield return Tap(pos.x,pos.y);
+        }
+
+        bool CheckMapGeometry()
+        {
+            // Exercise the same cursor zoom and edge constraints as the wheel/drag path.
+            Vector2 castle=Anchor(0);
+            ZoomAt(castle,MaxZoom);
+            bool stable=Vector2.Distance(castle,Anchor(0))<.01f;
+            MoveMap(new Vector2(-10000,10000));
+            Vector2 limit=mapArea.size*((MaxZoom-1)*.5f);
+            bool clamped=pan.x==-limit.x && pan.y==limit.y;
+            ZoomAt(mapArea.center,.1f);
+            return stable && clamped && pan==Vector2.zero && !NamesVisible && zoom==1;
+        }
+
+        bool rainRead, snowRead;
+        IEnumerator ReviewPrelude(Dispatch expected)
+        {
+            string before=JsonUtility.ToJson(chapter.Capture());
+            yield return Tap(156,154);
+            bool opened=page==Page.Prelude && CurrentPrelude==expected;
+            yield return Shot(expected==rain?"RainPrelude":"SnowPrelude");
+            yield return Tap(797,649);
+            bool ok=opened && page==Page.None && before==JsonUtility.ToJson(chapter.Capture());
+            if(expected==rain) rainRead=ok; else snowRead=ok;
+            Debug.Log($"[Fief:prelude] month={M.Month} title={expected.Title} readOnly={ok}");
+        }
+        bool aidesOK;
+        // 继续使用首年结余和刚升好的交易所，不注入人、钱或科技点。
+        IEnumerator ReviewAides()
+        {
+            for(int i=0;i<3;i++) yield return Tap(1175,832);
+            bool ok=M.SiteWorkers(-1,0)==3 && M.HousingUsed==14 && M.Food==13 && M.Gold==16;
+            yield return TapPlace(3);
+            yield return Shot("AideBuild");
+            yield return Tap(SiteRect().x+169,SiteRect().y+481);
+            yield return Tap(SiteRect().x+104,SiteRect().y+481);
+            ok &= M.AideLevel(3)==2 && M.Gold==0 && M.Aides(3)==0;
+            yield return DragCard(Card(0).center,NamePosition(3),true,"AideDrag");
+            ok &= M.Aides(3)==2 && M.MainWorkers(3)==1 && M.TradeIncome==14 && M.Idle==1;
+            yield return Point(EventType.MouseDown,NamePosition(3));
+            ok &= page==Page.Site && selected==3;
+            yield return Shot("AideMarket");
+            yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+            yield return Tap(1444,846);
+            ok &= M.Food==19 && M.Gold==12 && M.Science==9 && M.Troops==30;
+            yield return Tap(759,40);
+            yield return Tap(1100,723);
+            ok &= page==Page.Site && selected==1;
+            yield return Tap(SiteRect().x+169,SiteRect().y+481);
+            yield return Tap(SiteRect().x+256,SiteRect().y+481);
+            ok &= M.Aides(1)==1 && M.ScienceDelta==4 && M.Idle==0;
+            yield return Shot("AideStudy");
+            yield return Tap(SiteRect().x+111,SiteRect().y+184);
+            yield return Point(EventType.MouseDown,Card(2).center);
+            ok &= M.Aides(1)==1 && M.ScienceDelta==0 && M.Idle==1;
+            yield return Tap(762,42);
+            yield return Tap(1100,723);
+            yield return Shot("AideWaiting");
+            yield return DragCard(Card(2).center,NamePosition(1));
+            yield return Tap(1280,42);
+            yield return Tap(970,433);
+            ok &= page==Page.Site && selected==2;
+            yield return Tap(SiteRect().x+169,SiteRect().y+481);
+            yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+            yield return Point(EventType.MouseDown,NamePosition(3));
+            yield return Tap(SiteRect().x+357,SiteRect().y+481);
+            holdPointer=true;
+            location=NamePosition(2);
+            yield return Shot("AideSwitch");
+            Debug.Log($"[Fief:aide] preview={OutputPreview(3,-1)} / {OutputPreview(2,1)}");
+            ok &= origin==3 && heldRank==0 && WorkAt(true)==2 && M.TradeIncome==14 && M.Training==2;
+            holdPointer=false;
+            yield return Point(EventType.MouseDown,NamePosition(2));
+            ok &= M.Aides(3)==1 && M.Aides(2)==1 && M.TradeIncome==11 && M.ScienceDelta==4 &&
+                M.Training==3 && M.Recruits==4 && M.Gold==0 && M.Idle==0;
+            yield return Point(EventType.MouseDown,NamePosition(2));
+            yield return Shot("AideCamp");
+            yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+            yield return Tap(578,39);
+            yield return Shot("AideLedger");
+            yield return Tap(1156,159);
+            yield return Tap(1444,846);
+            ok &= M.Food==24 && M.Gold==9 && M.Science==13 && M.Troops==34;
+            saves.Write(3,chapter,manorName);
+            aidesOK=ok && JsonUtility.ToJson(chapter.Capture())==JsonUtility.ToJson(saves.Read(3).Chapter.Capture());
+            Debug.Log($"[Fief:aide] pass={aidesOK} wings={M.AideLevel(1)}/{M.AideLevel(2)}/{M.AideLevel(3)} workers={M.Aides(1)}/{M.Aides(2)}/{M.Aides(3)} food={M.Food} gold={M.Gold} science={M.Science} troops={M.Troops}");
+        }
+
         IEnumerator Review()
         {
             yield return new WaitForSecondsRealtime(1.1f);
             yield return Shot("01-title");
             yield return Tap(245,581);
             yield return Tap(630,520);
-            yield return AdvanceIntro();
-            yield return Shot("02-letter");
-            yield return Tap(337,633);
+            yield return Shot("02-guide");
+            yield return Tap(797,616);
             yield return Shot("03-manor");
-            yield return Tap(464,467);
+            bool map=CheckMapGeometry();
+            // The old valley also renders if an import is missing. A screenshot of
+            // that fallback must not count as a successful scenery integration.
+            bool imported=scenery!=null && scenery.Ground && scenery.Keep && scenery.House &&
+                scenery.Market && scenery.Observatory && scenery.Barracks && scenery.Shed &&
+                scenery.Tent && scenery.Tower && scenery.Bridge && scenery.Well && scenery.Oak && scenery.Fir;
+            map &= imported;
+            Debug.Log($"[Fief:scenery] complete={imported} plot20={SitePoint(20)}");
+            ZoomAt(mapArea.center,MaxZoom);
+            yield return Shot("TripoClose");
+            ResetMap();
+            yield return ManualSave();
+            yield return TapPlace(Manor.EastBank);
+            yield return Tap(1020,640);
+            bool empty=page==Page.Battle && M.Troops==0 && !M.Reclaimed;
+            yield return Shot("Empty");
+            yield return Tap(830,561);
+            yield return Tap(550,641);
+            bool idle=M.Idle==4 && M.Troops==0 && M.Population==4 && M.Food==12;
+            yield return DragCard(Card(3).center,Anchor(4));
+            yield return DragCard(Card(0).center,Anchor(1));
+            bool cards=M.Idle==4 && !Holding;
+            yield return DragCard(Card(0).center,Anchor(4),false,"StaffDrag");
+            cards &= M.SiteWorkers(4,0)==1 && M.Food==12;
+            yield return DragCard(Anchor(4),Anchor(3));
+            cards &= M.SiteWorkers(4,0)==1 && M.Workers(1)==0;
+            yield return Tap(1175,832);
+            cards &= M.Food==0 && M.SerfPrice==15 && M.Population==5 && M.SiteWorkers(-1,0)==1;
+            yield return Tap(1423,132);
+            map &= zoom==1.5f && !NamesVisible;
+            yield return Shot("HalfZoom");
+            yield return Tap(1423,132);
+            map &= zoom==2 && NamesVisible;
+            yield return Shot("BuildingNames");
+            yield return Tap(1288,132);
+            map &= !NamesVisible;
+            yield return Tap(1423,132);
+            yield return TapPlace(9);
             yield return Shot("04-build");
             yield return Tap(SiteRect().x+217,SiteRect().y+381);
-            yield return Tap(1425,627);
-            yield return Tap(SiteRect().x+217,SiteRect().y+381);
+            cards &= M.SiteWorkers(4)==1 && M.SiteWorkers(9)==0;
+            yield return DragCard(NamePosition(4),NamePosition(9));
+            cards &= M.SiteWorkers(4)==0 && M.SiteWorkers(9)==1;
+            yield return DragCard(NamePosition(9),Card(0).center);
+            cards &= M.Idle==5;
+            yield return DragCard(Card(0).center,NamePosition(9));
+            yield return DragCard(Card(0).center,NamePosition(4));
+            yield return DragCard(Card(1).center,NamePosition(3));
+            yield return DragCard(Card(2).center,NamePosition(1));
+            yield return Shot("SpringStaff");
             yield return Tap(898,45);
-            yield return Tap(884,732);
             yield return Shot("05-people");
-            bool plan=M.Gold==0 && M.Level(7)==1 && M.Level(9)==1 && M.Workers(0)==8 && M.Tents==0;
+            bool plan=M.Gold==6 && M.Level(9)==1 && M.Workers(0)==2 && M.Idle==1 && M.Harvest==21 && M.Workers(1)==1 && M.ScienceDelta==3;
             yield return Tap(1100,732);
-            yield return Tap(445,178);
+            yield return TapPlace(0);
             yield return Shot("06-ledger");
             yield return Tap(1038,724);
-            bool first=chapter.Turn==1 && M.Food==18 && M.Gold==7;
-            yield return Tap(933,156);
+            bool first=chapter.Turn==1 && M.Food==12 && M.Gold==12 && M.Population==5;
+            bool warning=page==Page.Camp && M.Troops==1;
+            yield return Shot("April");
+            yield return Tap(1020,640);
+            bool drill=drillStep==0 && !chapter.BattleGuideSeen;
+            yield return Shot("DrillAttack");
+            yield return Tap(800,490);
+            drill &= drillRetry && drillStep==0;
+            yield return Tap(360,490);
+            yield return Shot("DrillGuard");
+            yield return Tap(800,490);
+            yield return Shot("DrillTrick");
+            yield return Tap(1160,490);
+            drill &= chapter.BattleGuideSeen && drillStep==-1 && !openingOrder.HasValue &&
+                chapter.Fight.Result==Outcome.Preparing && chapter.Fight.Tick==0;
+            yield return Tap(650,720);
+            drill &= drillStep==0;
+            yield return Tap(1160,720);
+            drill &= drillStep==-1;
+            yield return Tap(360,490);
+            yield return Tap(1160,720);
+            holdPointer=true;
+            yield return Tap(1350,737);
+            yield return new WaitForSecondsRealtime(1.14f);
+            holdPointer=false;
+            bool withdrew=chapter.Fight.Result==Outcome.Withdrawn && chapter.Fight.Tick>=2 && M.Month==4;
+            yield return Shot("Retreat");
+            yield return Tap(1100,765);
+            drill &= drillStep==-1;
+            Debug.Log($"[Fief:drill] pass={drill}");
+            yield return Tap(360,490);
+            yield return Tap(1150,720);
+            yield return new WaitForSecondsRealtime(3.65f);
+            bool lost=page==Page.Battle && chapter.Fight.Result==Outcome.Defeat && !M.Reclaimed && chapter.Threat;
+            yield return Shot("Defeat");
+            yield return Tap(800,765);
+            yield return Tap(780,641);
+            yield return DragCard(Card(1).center,NamePosition(2),false,"StaffCamp");
+            cards &= M.SiteWorkers(2,1)==1 && M.Idle==0;
+            yield return TapPlace(1);
             yield return Shot("07-research");
-            yield return Tap(1117,203);
+            yield return Tap(1450,148);
             yield return Tap(1258,47);
             yield return Shot("08-army");
             yield return Tap(1074,227);
+            yield return ReviewPrelude(rain);
+            yield return Tap(422,34);
+            bool ledger=page==Page.Ledger && FoodNet==1 && GoldNet==5 && chapter.RaidLoss==10 && GrainDetails().Contains("贼寇劫走 10 粮");
+            yield return Shot("AprilLedger");
+            yield return Tap(1156,159);
             yield return Tap(1444,846);
+            ledger &= M.Month==5 && M.Food==13;
             yield return Shot("09-river");
             yield return Tap(626,603);
+            yield return Tap(1444,846);
+            yield return Tap(1500,125);
+            yield return Shot("East");
+            map &= zoom==1 && !NamesVisible;
+            yield return TapPlace(Manor.EastBank);
+            ledger &= M.Month==6 && M.Food==14 && chapter.RaidLoss==10;
+            Debug.Log($"[Fief:raid] ledgerAndSettlement={ledger} JuneStock={M.Food} raid={chapter.RaidLoss}");
+            yield return Shot("June");
+            yield return Tap(1020,640);
+            yield return Tap(360,490);
+            yield return Shot("Orders");
+            yield return Tap(1150,720);
+            double started=BattleTime;
+            yield return Shot("EventClash");
+            while(BattleTime-started<3.05) yield return null;
+            yield return Tap(610,740);
+            yield return Shot("Clash");
+            while(BattleTime-started<3.62) yield return null;
+            yield return Shot("EventVolley");
+            while(BattleTime-started<4.2) yield return null;
+            yield return Tap(970,740);
+            yield return Shot("Opening");
+            yield return new WaitForSecondsRealtime(.8f);
+            yield return Tap(250,740);
+            while(BattleTime-started<6.2) yield return null;
+            yield return Shot("EventPursuit");
+            double deadline=BattleTime+16;
+            while(!chapter.Fight.Finished && BattleTime<deadline) yield return null;
+            yield return Shot("Victory");
+            yield return Tap(500,765);
+            yield return Tap(1210,492);
+            yield return Shot("History");
+            var f=chapter.Fight;
+            bool tactics=detailOpen && detailPage==1 && f.Tick>8 && f.History[7].Used==Order.Guard && f.TrickRolls>0;
+            Debug.Log($"[Fief:tactics] {f.Result} tick={f.Tick} troops={f.Army} lost={f.Losses} enemyLost={f.EnemyLosses} survivors={M.Troops} trickRolls={f.TrickRolls}");
+            yield return Tap(500,765);
+            yield return Tap(1100,765);
+            yield return Shot("Reclaimed");
+            bool won=M.Month==6 && f.Army==7 && M.Troops==7-f.Losses && f.Losses>0 && M.Reclaimed && page==Page.Site && selected==Manor.EastBank;
+            yield return Tap(SiteRect().x+217,SiteRect().y+381);
+            won &= M.Level(Manor.EastBank)==1 && M.Food==20 && chapter.RaidLoss==0 && FoodNet==11;
+            map &= NamesVisible && Vector2.Distance(Anchor(Manor.EastBank),mapArea.center)<100;
+            yield return Tap(1500,125);
+            yield return Shot("EastOwned");
+            yield return TapPlace(Manor.EastBank);
+            map &= page==Page.Site && selected==Manor.EastBank && NamesVisible;
+            yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+            Debug.Log($"[Fief:map] singleMap={map} labelsAt={LabelZoom} zoom={zoom}");
+            yield return ManualSave();
+            bool saved=page==Page.None && saves.Read(1,true).Chapter.M.Month==3 &&
+                JsonUtility.ToJson(chapter.Capture())==JsonUtility.ToJson(saves.Read(1).Chapter.Capture());
+            Debug.Log($"[Fief:save] manualJune={saved} path={saves.PathFor(1)}");
             for(int i=0;i<15 && chapter.Turn<10;i++)
             {
+                if(chapter.Turn==7 && page==Page.None && !snowRead) yield return ReviewPrelude(snow);
                 if(page==Page.Decision)yield return Tap(642,628);
                 else if(page==Page.Confirm)yield return Tap(959,604);
                 else if(page==Page.Danger)yield return Tap(626,603);
@@ -96,27 +530,90 @@ namespace Fief
             bool report=page==Page.Report && chapter.Turn==10;
             yield return Tap(972,719);
             bool free=page==Page.None && M.Year==2;
+            // 在首年真实结余内走商业跨树路线。从建筑定位，不直接改研究状态。
+            yield return TapPlace(3);
+            yield return Tap(SiteRect().x+215,SiteRect().y+289);
+            bool tree=page==Page.Study && studyId==Tech.Market && M.Science==30;
+            yield return Tap(1244,602);
+            yield return Tap(1330,725);
+            yield return Tap(SiteRect().x+215,SiteRect().y+289);
+            tree &= M.Researched(Tech.Market) && M.Level(3)==2 && M.SiteWorkers(3)==1;
+            yield return Tap(SiteRect().x+215,SiteRect().y+289);
+            yield return Tap(1244,602);
+            tree &= page==Page.Study && studyId==Tech.Escort && !M.Researched(Tech.Escort) && M.Science==24;
+            yield return Shot("CrossTree");
+            yield return Tap(1345,458);
+            tree &= studyId==Tech.Scouts;
+            yield return Tap(1244,602);
+            yield return Shot("Military");
+            yield return Tap(1244,550);
+            tree &= studyId==Tech.Escort && M.Science==18 && M.CanResearch(Tech.Escort);
+            yield return Shot("Escort");
+            yield return Tap(1244,602);
+            yield return Tap(1244,602);
+            tree &= page==Page.Site && selected==3 && M.Level(3)==2 && M.Science==6;
+            yield return Tap(SiteRect().x+215,SiteRect().y+289);
+            tree &= M.Level(3)==3 && M.SiteWorkers(3)==1 && M.TradeIncome==8 && M.Gold==16;
+            yield return Shot("MarketIII");
+            yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+            free &= tree;
+            Debug.Log($"[Fief:tech] pass={tree} market={M.Level(3)} science={M.Science} gold={M.Gold} trade={M.TradeIncome}");
+            yield return ReviewAides();
+            free &= aidesOK;
             yield return Tap(1536,39);
-            yield return Tap(793,470);
+            yield return Tap(915,435);
             yield return Tap(903,539);
-            yield return AdvanceIntro();
-            bool reset=page==Page.Decision && chapter.Turn==0 && M.Food==4 && M.Gold==12;
-            yield return Tap(598,631); // decline, move the knight from trade to research
-            yield return Tap(915,39);
-            yield return Tap(619,409);
-            yield return Tap(752,494);
-            yield return Tap(1100,732);
+            bool reset=page==Page.Guide && chapter.Turn==0 && !M.Reclaimed && M.Troops==0 && M.Idle==4 && M.Food==12 && M.Gold==12;
+            yield return Tap(800,621);
+            yield return DragCard(Card(0).center,Anchor(4));
+            yield return DragCard(Card(2).center,Anchor(1));
             yield return Tap(1444,846);
+            yield return Tap(550,641);
             yield return Tap(1444,846);
             yield return Tap(808,671);
-            yield return Tap(933,156);
-            yield return Tap(1009,423);
-            yield return Tap(1117,203);
-            yield return Tap(1255,735);
+            yield return Tap(1423,132);
+            yield return Tap(1423,132);
+            yield return TapPlace(1);
+            yield return Shot("Economy");
+            yield return Tap(710,150);
+            yield return Tap(578,592);
+            bool militaryPath=studyId==Tech.Survey && M.PathCost(studyId)==54;
+            yield return Shot("Survey");
+            yield return Tap(286,453);
+            yield return Tap(1348,459);
+            militaryPath &= studyGoal==Tech.Supply && studyId==Tech.Fields && M.Science==6;
+            yield return Tap(1244,602);
+            yield return Tap(1244,551);
+            militaryPath &= studyId==Tech.Supply && M.PathCost(studyId)==18 && M.Science==0;
+            yield return Shot("Supply");
+            yield return Tap(1450,148);
+            yield return TapPlace(4);
             yield return Tap(SiteRect().x+217,SiteRect().y+288);
-            bool upgraded=M.Level(4)==2 && M.Researched(0) && M.Science==0;
-            bool pass=plan && first && report && free && reset && upgraded;
-            Debug.Log($"[Fief:review] pass={pass} built={plan} first={first} report={report} free={free} restart={reset} upgrade={upgraded}");
+            bool upgraded=militaryPath && M.Level(4)==2 && M.Researched(0) && M.Science==0 && M.Population==4 && M.SiteWorkers(4,0)==1 && M.SiteWorkers(4)==1;
+            yield return Shot("Upgraded");
+            yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+            yield return Point(EventType.MouseDown,NamePosition(4),false,1);
+            cards &= M.SiteWorkers(4)==0;
+            yield return DragCard(Card(1).center,NamePosition(4),true,"ShiftDrag");
+            bool batch=M.SiteWorkers(4,1)==2 && M.SiteWorkers(-1,1)==0;
+            cards &= batch;
+            yield return Shot("ShiftFilled");
+            yield return Point(EventType.MouseDown,NamePosition(4),false,1);
+            yield return Point(EventType.MouseDown,Card(0).center);
+            yield return Point(EventType.MouseUp,Card(0).center);
+            yield return Point(EventType.MouseDown,NamePosition(4));
+            cards &= M.SiteWorkers(4,0)==1 && M.SiteWorkers(4,1)==1;
+            yield return Point(EventType.MouseDown,NamePosition(4));
+            cards &= page==Page.Site;
+            yield return Shot("MixedStaff");
+            yield return Tap(SiteRect().x+112,SiteRect().y+184);
+            yield return Point(EventType.MouseDown,Card(0).center);
+            cards &= M.SiteWorkers(4,0)==0 && M.SiteWorkers(4,1)==1;
+            yield return DragCard(Card(1).center,new Vector2(1441,841));
+            cards &= M.Month==5 && M.Idle==2 && !Holding;
+            Debug.Log($"[Fief:cards] pass={cards} upgraded={upgraded} shiftFilled={batch} mixedWithdrawal={M.SiteWorkers(4,0)==0 && M.SiteWorkers(4,1)==1}");
+            bool pass=drill && cards && rainRead && snowRead && ledger && map && saved && empty && tactics && withdrew && lost && idle && warning && won && plan && first && report && free && reset && upgraded;
+            Debug.Log($"[Fief:review] pass={pass} rain={rainRead} snow={snowRead} ledger={ledger} empty={empty} retreat={withdrew} defeat={lost} tactics={tactics} idle={idle} warning={warning} won={won} built={plan} first={first} report={report} free={free} restart={reset} upgrade={upgraded}");
             Application.Quit(pass?0:3);
         }
     }

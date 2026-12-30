@@ -1,0 +1,25 @@
+{
+  "code": "L03",
+  "name": "riverbend-l03-oak-v01",
+  "label": "老橡树",
+  "start": "2026-12-30T13:02:55.1113793+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "Single mature European oak with a broad asymmetric olive green crown, sturdy visible forked trunk, irregular dense leaf clusters and high canopy clearance. Compact roots, no terrain or undergrowth. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-l03-oak-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/L03_Oak/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

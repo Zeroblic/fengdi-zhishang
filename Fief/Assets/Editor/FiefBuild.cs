@@ -50,6 +50,10 @@ public static class FiefBuild
     {
         DomainChecks.Run();
         ChapterChecks.Run();
+        FrontierChecks.Run();
+        ResearchChecks.Run();
+        AideChecks.Run();
+        SaveChecks.Run();
         Prepare();
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
             scenes = new[] {ScenePath}, target = BuildTarget.StandaloneWindows64,

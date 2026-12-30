@@ -5,10 +5,9 @@ using B = Fief.TrialBalance;
 
 namespace Fief
 {
-    /// <summary>单局经营。仅 EndMonth 推进月份、消耗随机数或兑现岗位产出。</summary>
+    /// <summary>单局经营。仅 EndMonth 推进月份或兑现岗位产出。</summary>
     public sealed partial class Manor
     {
-        readonly Random random;
         public int Year { get; private set; } = 1;
         public int Month { get; private set; } = 3;
         public int Food { get; private set; } = B.StartingFood;
@@ -17,18 +16,11 @@ namespace Fief
         public int Troops { get; private set; } = B.StartingTroops;
         public string Message { get; private set; } = "";
 
-        public Manor(int seed = 17)
+        public Manor()
         {
-            random = new Random(seed);
             AddPeople(B.Serfs, B.Freemen, B.Knights);
             HouseQueue();
-            // 初始安排不是一次手动指派；老骑士先在交易所，另一名自由民驻营。
-            foreach (var person in people)
-            {
-                if (person.Class == 0) person.Site = 4;
-                else if (SiteWorkers(3) < Capacity(3)) person.Site = 3;
-                else person.Site = 2;
-            }
+            // 只安排入住，首批岗位由玩家决定。
         }
 
         // 事件立即入账，负数代表支出/损失。主动花费在事件选项处另行校验。
@@ -45,17 +37,23 @@ namespace Fief
             get
             {
                 int grain = 0;
-                foreach (int id in Sites[0])
+                for (int id = 4; id <= District.LastSite; id++)
                     if (farms[id]) grain += SiteWorkers(id) * Yield(id);
                 return grain;
             }
         }
-        public int Rations => Population * B.Ration;
+        public int GrainSaved => Researched(Tech.Granary) ? Math.Min(6, Population / 10) : 0;
+        public int Rations => Population * B.Ration - GrainSaved;
+        int MarketBonus(int staff) => Researched(Tech.Weights) && staff >= 2 ? 1 : 0;
+        public int TradeBonus => MarketBonus(MainWorkers(3));
+        public int TradeIncome => FacilityOutput(3);
+        public int Training => FacilityOutput(2);
         public int FoodDelta => Harvest + Idle * B.IdleFood - Rations;
-        public int GoldDelta => B.Rent + SiteWorkers(3) * Yield(3) - Upkeep;
-        public int ScienceDelta => SiteWorkers(1) * Yield(1);
+        public int GoldDelta => B.Rent + TradeIncome - Upkeep;
+        public int ScienceDelta => FacilityOutput(1);
 
-        public int TroopCap => B.KeepCapacity + B.CampCapacity;
+        public int TroopCap => B.KeepCapacity + B.CampCapacity
+            + B.CapacityBonus * (Level(2) - 1 + (Researched(Tech.Camp) ? 1 : 0));
         public int Upkeep
         {
             get
@@ -68,10 +66,18 @@ namespace Fief
 
         // 超容量的补兵小数累存；停补月份既不补发、也不累积。
         double recruitRemainder;
-        double RecruitPool => recruitRemainder + (B.BaseRecruits + SiteWorkers(2) * Yield(2))
+        double RecruitPool => recruitRemainder + (B.BaseRecruits + Training)
             * (double)TroopCap / Math.Max(Troops, TroopCap);
         bool CanReinforce => Gold + GoldDelta >= 0 && (!GoldShort || GoldRecovery == 1);
-        public int Recruits => CanReinforce ? (int)RecruitPool : 0;
+        public int MusterBonus => CanReinforce && Researched(Tech.Muster) && Troops * 2 < TroopCap
+            ? Math.Clamp(TroopCap - Troops - (int)RecruitPool, 0, 2) : 0;
+        public int Recruits => CanReinforce ? (int)RecruitPool + MusterBonus : 0;
+
+        internal void ApplyLosses(int casualties)
+        {
+            if (casualties < 0 || casualties > Troops) throw new ArgumentOutOfRangeException(nameof(casualties));
+            Troops -= casualties;
+        }
 
         public bool Dismiss(int n)
         {
@@ -108,21 +114,25 @@ namespace Fief
         public int FoodRecovery => grain.Recovery;
         public int GoldRecovery => treasury.Recovery;
 
-        int Growth(int c)
+        public int SerfPrice => Population * B.GrainPerResident;
+        public bool CanBuySerf => Food >= SerfPrice;
+        public bool BuySerf()
         {
-            int housed = Count(c) - Waiting(c);
-            if (housed == 0 || FoodShort) return 0;
-            int amount = B.BaseGrowth[c] + B.GrowthRate[c] * housed;
-            return amount / 1000 + (amount % 1000 > 0 && random.Next(1000) < amount % 1000 ? 1 : 0);
+            int cost = SerfPrice;
+            if (!CanBuySerf) return Reject($"粮仓还差 {cost - Food} 粮，本月收成尚未入库");
+            Food -= cost;
+            int before = Housed;
+            Arrive(1);
+            Message = $"花费 {cost} 粮购入 1 名农奴，" + (Housed > before ? "已入住，等待派工" : "暂住帐篷，需先安置住房");
+            return true;
         }
 
         public string EndMonth()
         {
-            // 使用本月生效的增长条件；未来新成员与新兵不计入本月收支。
+            // 已购入的领民本月计粮；预计补充的新兵不计入本月军费。
             int food = FoodDelta, gold = GoldDelta, tech = ScienceDelta;
-            int serfs = Growth(0), free = Growth(1), nobles = Growth(2);
             int recruited = Recruits;
-            if (CanReinforce) recruitRemainder = RecruitPool - recruited;
+            if (CanReinforce) recruitRemainder = RecruitPool % 1;
 
             Food += food;
             Gold += gold;
@@ -130,10 +140,9 @@ namespace Fief
             grain.Settle(Food);
             treasury.Settle(Gold);
             Troops += recruited;
-            if (serfs + free + nobles > 0) Arrive(serfs, free, nobles);
 
             Message = $"{Month} 月结算  粮 {Signed(food)} · 金 {Signed(gold)} · 科技 +{tech}"
-                + $" · 新生 {serfs + free + nobles} 人 · 补兵 {recruited}";
+                + $" · 补兵 {recruited}";
             if (++Month > 12) { Month = 1; Year++; }
             return Message;
         }
@@ -150,14 +159,13 @@ namespace Fief
         {
             public int Class;
             public int Site = -1;
-            public bool Housed, Locked, Held;
+            public bool Housed;
         }
         readonly List<Person> people = new List<Person>();
         public int Population => people.Count;
         public int Housed => people.Count(p => p.Housed);
         public int Tents => Population - Housed;
         public int Idle => people.Count(p => p.Housed && p.Site < 0);
-        public int Held => people.Count(p => p.Housed && p.Held);
         public int Count(int c) => people.Count(p => p.Class == c);
         public int Waiting(int c) => people.Count(p => p.Class == c && !p.Housed);
         public int HousingUsed => SpaceNeeded(true);
@@ -167,7 +175,7 @@ namespace Fief
             get
             {
                 int space = 0;
-                for (int id = 5; id <= 9; id++)
+                for (int id = 5; id <= District.LastSite; id++)
                     if (!farms[id]) space += Capacity(id);
                 return space;
             }
@@ -205,7 +213,6 @@ namespace Fief
             int before = Housed;
             AddPeople(serfs, free, nobles);
             HouseQueue();
-            if (Auto) FillIdle();
             Message = $"新来 {serfs + free + nobles} 人，入住 {Housed - before} 人，现有 {Tents} 人等房";
         }
     }

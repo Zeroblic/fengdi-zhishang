@@ -1,0 +1,25 @@
+{
+  "code": "B03",
+  "name": "riverbend-b03-markethall-v01",
+  "label": "沿街交易所",
+  "start": "2026-12-30T12:58:46.6531450+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "Short open-front oak market hall on stone footings, two heavy timber bays, muted clay tile gable, deep shaded counter recess. Bare shop front with no goods, lamps, awnings or signs. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-b03-markethall-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/B03_MarketHall/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

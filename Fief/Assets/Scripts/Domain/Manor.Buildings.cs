@@ -4,18 +4,36 @@ namespace Fief
 {
     public sealed partial class Manor
     {
+        public const int EastBank = 10;
         static readonly string[] Names =
         {
-            "主堡", "天文台", "兵营", "交易所", "普通田", "西住宅", "东住宅", "新住宅", "南田", "肥沃田"
+            "主堡", "天文台", "兵营", "交易所", "普通田", "西住宅", "东住宅", "新住宅", "南田", "肥沃田", "东岸田"
         };
-        static readonly string[] Technologies = { "田垄改良", "木构工艺" };
-        readonly int[] levels = { 1, 1, 1, 1, 1, 1, 1, 0, 0, 0 };
-        readonly bool[] technologies = new bool[2];
-        // 7、8、9 是固定位置，空地上只记录界面默认推荐，不锁定建筑种类。
-        readonly bool[] farms = { false, false, false, false, true, false, false, false, true, true };
+        readonly int[] levels = InitialLevels();
+        readonly bool[] farms = InitialUse();
+        static int[] InitialLevels()
+        {
+            var result=new int[District.LastSite+1];
+            for(int i=0;i<=6;i++) result[i]=1;
+            return result;
+        }
+        static bool[] InitialUse()
+        {
+            var result=new bool[District.LastSite+1];
+            result[4]=true;
+            for(int i=8;i<result.Length;i++) result[i]=true;
+            return result;
+        }
 
+        string OutlyingName(int id)
+        {
+            District area=District.OfSite(id);
+            string suffix=area.Plots==1?"":id==area.Site?"甲":"乙";
+            return area.ShortName+(farms[id]?"田":"住宅")+suffix;
+        }
         public string SiteName(int id) => id switch
         {
+            >= EastBank => OutlyingName(id),
             7 when farms[id] => "新田",
             8 when !farms[id] => "南住宅",
             9 when !farms[id] => "河畔住宅",
@@ -23,24 +41,33 @@ namespace Fief
         };
         public int Level(int id) => levels[id];
         public int BuildCount { get; private set; }
-        public bool Researched(int j) => technologies[j];
-        public int TechCost(int j) => j == 0 ? B.FieldTech : B.HouseTech;
-        public string ResearchReason(int j)
+        public const int MaxLevel = 3;
+        public static string Grade(int level) => level switch { 1 => "Ⅰ", 2 => "Ⅱ", 3 => "Ⅲ", _ => "" };
+
+        // 研究只决定是否可以付费升下一级。同一张表用于读取存档。
+        static int RequiredTech(int id, bool farm, int target) => id switch
         {
-            if (j < 0 || j >= technologies.Length) return "没有这项研究";
-            if (Researched(j)) return "已完成研究";
-            if (Science < TechCost(j)) return $"还差 {TechCost(j) - Science} 科技点";
-            return "";
-        }
-        public bool CanResearch(int j) => ResearchReason(j).Length == 0;
-        public bool Research(int j)
+            2 => target == 2 ? Tech.Camp : Tech.Supply,
+            3 => target == 2 ? Tech.Market : Tech.Escort,
+            _ when farm => target == 2 ? Tech.Fields : Tech.Irrigation,
+            _ => target == 2 ? Tech.Timber : Tech.Stone
+        };
+
+        public int UpgradeTech(int id) => id > 0 && id < levels.Length && Level(id) > 0 && Level(id) < MaxLevel
+            ? RequiredTech(id, farms[id], Level(id) + 1) : -1;
+
+        // 先选能直接升级的建筑。若先学了Ⅲ级而尚无Ⅱ级建筑，仍须从Ⅰ级升起。
+        public int UpgradeDestination(int tech, int preferred)
         {
-            string reason = ResearchReason(j);
-            if (reason != "") return Reject(reason);
-            Science -= TechCost(j);
-            technologies[j] = true;
-            Message = Technologies[j] + "完成，可花金币升级" + (j == 0 ? "农田" : "住宅");
-            return true;
+            if (preferred>0 && UpgradeTech(preferred)==tech) return preferred;
+            int fallback=-1;
+            for (int site=1; site<levels.Length; site++)
+            {
+                if (UpgradeTech(site)==tech) return site;
+                if (Level(site)==1 && RequiredTech(site,farms[site],3)==tech && (fallback<0 || site==preferred))
+                    fallback=site;
+            }
+            return fallback;
         }
 
         // 住宅返回住房空间；生产设施返回可用岗位。主堡不提供工作岗位。
@@ -49,39 +76,50 @@ namespace Fief
             if (Level(id) == 0) return 0;
             return id switch
             {
-                1 or 2 => 1,
-                3 => B.MarketJobs,
-                4 or 5 or 6 or 7 or 8 or 9 => farms[id] ? B.FieldJobs : Level(id) == 1 ? B.House : B.LargeHouse,
+                1 or 2 => Level(id),
+                3 => B.MarketJobs + Level(id) - 1,
+                >= 4 when farms[id] => B.FieldJobs + Level(id) - 1,
+                >= 4 => Level(id) switch { 1 => B.House, 2 => B.LargeHouse, _ => B.ManorHouse },
                 _ => 0
             };
         }
 
         public int Yield(int id)
         {
-            if (Level(id) == 0) return 0;
+            int level = Level(id);
+            if (level == 0) return 0;
             return id switch
             {
-                1 => B.Study,
-                2 => B.Training,
-                3 => B.Market,
-                _ when farms[id] => (Level(id) == 1 ? B.Field : B.ImprovedField) + (id == 9 ? B.Fertility : 0),
+                1 => B.Study + level - 1,
+                2 => level == 3 ? 3 : B.Training,
+                3 => level switch { 1 => B.Market, 2 => 7, _ => 8 },
+                _ when farms[id] => (level == 1 ? B.Field : B.ImprovedField + level - 2) + FarmBonus(id),
                 _ => 0
             };
         }
 
         public int Cost(int id)
         {
-            if (id < 4 || Level(id) >= 2) return 0;
+            if (id <= 0 || id >= levels.Length || Level(id) >= MaxLevel) return 0;
             if (Level(id) == 0) return B.NewSiteCost;
-            return JobOf(id) == 0 ? B.FieldUpgrade : B.HouseUpgrade;
+            bool second = Level(id) == 1;
+            return id switch
+            {
+                1 => second ? B.StudySecond : B.StudyThird,
+                2 => second ? B.CampSecond : B.CampThird,
+                3 => second ? B.MarketSecond : B.MarketThird,
+                _ when farms[id] => second ? B.FieldUpgrade : B.FieldThird,
+                _ => second ? B.HouseUpgrade : B.HouseThird
+            };
         }
 
         public string BuildReason(int id)
         {
-            if (id < 4 || id >= levels.Length) return "本次试玩未开放此处升级";
-            if (Level(id) >= 2) return "已达试玩最高级";
-            int tech = JobOf(id) == 0 ? 0 : 1;
-            if (Level(id) == 1 && !Researched(tech)) return "先在天文台研究" + Technologies[tech];
+            if (id <= 0 || id >= levels.Length) return "本次试玩未开放此处升级";
+            if (!OpenLand(id)) return "先收复" + District.OfSite(id).Name;
+            if (Level(id) >= MaxLevel) return "已达试玩最高级";
+            int tech = UpgradeTech(id);
+            if (tech >= 0 && !Researched(tech)) return "先研究「" + Tech.At(tech).Name + "」";
             if (Gold < Cost(id)) return $"还差 {Cost(id) - Gold} 金";
             return "";
         }
@@ -89,7 +127,7 @@ namespace Fief
 
         public bool Build(int id, bool farm)
         {
-            if (id < 7 || id > 9 || Level(id) != 0) return Reject("只能在空地上选择建筑");
+            if (id < 7 || id > District.LastSite || Level(id) != 0) return Reject("只能在空地上选择建筑");
             string reason = BuildReason(id);
             if (reason != "") return Reject(reason);
             farms[id] = farm;
@@ -104,15 +142,8 @@ namespace Fief
             Gold -= cost;
             levels[id]++;
             BuildCount++;
-            Message = SiteName(id) + (Level(id) == 1 ? "建成" : "升至Ⅱ级") + $"，支付 {cost} 金";
-            if (JobOf(id) == 0)
-            {
-                if (Level(id) == 2) ReassignUpgraded(id);
-                int moved = Improve(0);
-                if (moved > 0) Message += $"，{moved} 人转入高产田";
-            }
-            else HouseQueue();
-            if (Auto) FillIdle();
+            Message = SiteName(id) + (Level(id) == 1 ? "建成" : $"升至{Grade(Level(id))}级") + $"，支付 {cost} 金";
+            if (JobOf(id) < 0) HouseQueue();
             if (Housed > housed) Message += $"，新入住 {Housed - housed} 人";
             if (Harvest != harvest) Message += $"，预计收成 {harvest} → {Harvest}";
             return true;
@@ -120,7 +151,7 @@ namespace Fief
 
         public int Displaced(int id)
         {
-            if (id < 7 || id > 9 || farms[id] || Level(id) == 0) return 0;
+            if (id < 7 || id > District.LastSite || farms[id] || Level(id) == 0) return 0;
             return KeepResidents(HousingCap - Capacity(id), false);
         }
 
@@ -142,14 +173,13 @@ namespace Fief
                     if (!apply) continue;
                     p.Housed = false;
                     p.Site = -1;
-                    p.Locked = false;
                 }
             return displaced;
         }
 
         public bool Demolish(int id)
         {
-            if (id < 7 || id > 9 || Level(id) == 0) return Reject("只能拆除本次试玩中新建的建筑");
+            if (id < 7 || id > District.LastSite || Level(id) == 0) return Reject("只能拆除本次试玩中新建的建筑");
             string name = SiteName(id);
             int displaced = 0;
             levels[id] = 0;
@@ -159,41 +189,17 @@ namespace Fief
                 {
                     if (p.Site != id) continue;
                     p.Site = -1;
-                    p.Locked = false;
                 }
             }
             else
             {
                 displaced = KeepResidents(HousingCap, true);
                 HouseQueue();
-                Improve(0);
             }
             farms[id] = id != 7;
-            if (Auto) FillIdle();
             Message = $"拆除{name}，不返还金币";
             if (displaced > 0) Message += $"，{displaced} 人移入帐篷";
             return true;
-        }
-
-        // 升级只重分本栋原工作人员，独立于自动补缺开关；其余在岗者只做同资源高产换岗。
-        void ReassignUpgraded(int id)
-        {
-            var original = people.FindAll(p => p.Site == id);
-            foreach (var p in original)
-            {
-                p.Site = -1;
-                p.Locked = false;
-            }
-            foreach (var p in original)
-            {
-                for (int pass = 0; pass < 2 && p.Site < 0; pass++)
-                    foreach (int j in TieOrder)
-                    {
-                        if (high[j] != (pass == 0) || !Qualified(j, p.Class)) continue;
-                        p.Site = BestSite(j);
-                        if (p.Site >= 0) break;
-                    }
-            }
         }
     }
 }

@@ -1,0 +1,25 @@
+{
+  "code": "B04",
+  "name": "riverbend-b04-observatory-v01",
+  "label": "铜顶天文台",
+  "start": "2026-12-30T12:59:11.9170356+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "Short circular pale masonry observatory with a small weathered verdigris copper dome, closed observation slit and a plain arched oak door. No attached instruments, spires or modern equipment. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-b04-observatory-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/B04_Observatory/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

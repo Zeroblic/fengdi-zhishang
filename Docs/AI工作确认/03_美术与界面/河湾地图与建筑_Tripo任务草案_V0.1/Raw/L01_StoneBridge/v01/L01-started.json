@@ -1,0 +1,25 @@
+{
+  "code": "L01",
+  "name": "riverbend-l01-stonebridge-v01",
+  "label": "低拱石桥",
+  "start": "2026-12-30T13:00:07.7087359+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "Short medieval masonry bridge with two shallow open arches, slightly humped cobbled deck, low stone parapets and level approach ends. Isolated bridge only, no banks, water or road extensions. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-l01-stonebridge-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/L01_StoneBridge/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

@@ -1,0 +1,29 @@
+{
+  "task_id": "ad7590ea-832c-4340-8d64-876d32bcd2b3",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Compact pale limestone square keep attached to one narrow great hall with a steep dark slate gable, small arched entry on the long side, slightly weathered. No courtyard, outer walls, banners or other towers. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "model_version": "P2-20260801",
+    "texture_version": "v3.5-20260815",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 110,
+  "created_at": "2026-12-30T04:51:07.594825Z",
+  "completed_at": "2026-12-30T04:51:42.301273Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

@@ -1,0 +1,10 @@
+# This trusted workspace only. The Unity side is started separately, on loopback.
+[mcp_servers.unityMCP]
+command = "uvx"
+args = ["--from", "mcpforunityserver==10.4.0", "mcp-for-unity", "--transport", "stdio", "--default-instance", "Fief"]
+startup_timeout_sec = 60
+tool_timeout_sec = 120
+
+[mcp_servers.unityMCP.env]
+UNITY_MCP_TELEMETRY_ENABLED = "false"
+UNITY_MCP_SKIP_STARTUP_CONNECT = "1"

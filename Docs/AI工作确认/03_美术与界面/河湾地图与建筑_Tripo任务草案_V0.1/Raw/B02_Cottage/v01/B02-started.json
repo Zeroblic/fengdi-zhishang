@@ -1,0 +1,25 @@
+{
+  "code": "B02",
+  "name": "riverbend-b02-cottage-v01",
+  "label": "木骨农舍",
+  "start": "2026-12-30T12:57:28.5085303+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "One modest single-storey peasant cottage, exposed dark oak frame, cream lime infill, thick weathered straw gable, low stone footings, one squat chimney. No annex, garden or fence. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-b02-cottage-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/B02_Cottage/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

@@ -1,0 +1,22 @@
+{
+  "time": "2026-12-30T12:51:05.2972536+08:00",
+  "args": [
+    "make",
+    "Compact pale limestone square keep attached to one narrow great hall with a steep dark slate gable, small arched entry on the long side, slightly weathered. No courtyard, outer walls, banners or other towers. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--no-open",
+    "--json",
+    "--name",
+    "Riverbend_B01_Keep_v01",
+    "--out",
+    "work\\B01",
+    "--timeout",
+    "900"
+  ],
+  "executable": "tripo"
+}

@@ -1,0 +1,24 @@
+── Plan ──────────────────────────
+input: Single slender European silver fir, muted dark green stepped foliage masses, tapering conical crown, visible rough brown trunk base. Dense branch clusters, no undergrowth, snow or terrain. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.
+model: P2-20260801 — explicit --model
+steps:
+  1. text-to-model  POST /v3/generation/text-to-model — generate a 3D model from text
+     texture=true pbr=false model="P2-20260801"
+deliverables: GLB
+cost impact:
+  · estimated generation cost: 110 credits (official list price)
+──────────────────────────────────
+model: P2-20260801 (explicit --model)
+task created 7d2ea393-0fe2-4669-bbfb-c78b65bedd2e (@riverbend-l04-fir-v01)
+text_to_model · queued
+text_to_model · running 6% · 7d2ea393
+text_to_model · running 13% · 7d2ea393
+text_to_model · running 20% · 7d2ea393
+text_to_model · running 32% · 7d2ea393
+text_to_model · running 49% · 7d2ea393
+text_to_model · running 75% · 7d2ea393
+text_to_model · running 99% · 7d2ea393
+text_to_model · success 100% · 7d2ea393
+✓ text_to_model · 7d2ea393-0fe2-4669-bbfb-c78b65bedd2e · 110 credits
+downloading artifacts…
+✓ artifacts saved to Fief\Builds\TripoQA\runs\L04_Fir\out\tripo-out\riverbend-l04-fir-v01-7d2ea393

@@ -1,0 +1,25 @@
+{
+  "code": "L02",
+  "name": "riverbend-l02-well-v01",
+  "label": "石井",
+  "start": "2026-12-30T13:02:00.1093768+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "Low circular weathered limestone village well with a simple two-post oak windlass and spindle. No roof, paving, rope coil, loose bucket or water surface. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-l02-well-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/L02_Well/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

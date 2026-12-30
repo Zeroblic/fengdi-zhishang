@@ -1,0 +1,25 @@
+{
+  "code": "B06",
+  "name": "riverbend-b06-fieldshed-v01",
+  "label": "田边工具棚",
+  "start": "2026-12-30T13:02:53.8666367+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "Small open-sided farm tool shelter, three rough split oak posts visible from the front, one low thatched lean-to roof, narrow footprint, empty interior. No field, crops, fence or stored goods. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-b06-fieldshed-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/B06_FieldShed/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

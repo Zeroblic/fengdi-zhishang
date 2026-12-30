@@ -1,0 +1,25 @@
+{
+  "code": "B05",
+  "name": "riverbend-b05-barracks-v01",
+  "label": "长屋兵营",
+  "start": "2026-12-30T13:01:00.9988446+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "Long low timber barracks with a continuous dark slate gable, stout stone end walls and a wide central double door, simple repeated bays. No flags, yard, targets, racks or weapons. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-b05-barracks-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/B05_Barracks/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

@@ -1,0 +1,25 @@
+{
+  "code": "L04",
+  "name": "riverbend-l04-fir-v01",
+  "label": "山地冷杉",
+  "start": "2026-12-30T13:03:51.0581964+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "Single slender European silver fir, muted dark green stepped foliage masses, tapering conical crown, visible rough brown trunk base. Dense branch clusters, no undergrowth, snow or terrain. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-l04-fir-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/L04_Fir/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

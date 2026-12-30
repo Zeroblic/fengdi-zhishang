@@ -7,11 +7,13 @@ namespace Fief
         // A single cue per IMGUI event: a committed action replaces the plain button click.
         enum Cue
         {
-            None, Click, Site, More, Less, Build, Upgrade, Auto, Unavailable,
-            Ledger, Research, Income, Expense, Settle, Urgent, Map, Year
+            None, Click, Site, More, Less, Build, Upgrade, Unavailable,
+            Ledger, Research, Income, Expense, Settle, Urgent, Map, Year,
+            CampHorn, Raid, StartHorn, WarDrum, Bow, Block, Arrows, Opening,
+            Victory, Withdraw, Defeat, Unify, Count
         }
 
-        readonly AudioClip[] cues = new AudioClip[(int)Cue.Year + 1];
+        readonly AudioClip[] cues = new AudioClip[(int)Cue.Count];
         readonly AudioSource[] score = new AudioSource[3];
         readonly float[] blend = new float[3];
         // Match the perceived levels of the three different public-domain recordings.
@@ -19,7 +21,8 @@ namespace Fief
         static readonly string[] Levels = { "关", "低", "中", "高" };
         static readonly float[] Gain = { 0f, .48f, 1f, 1.45f };
         int musicLevel = 2, fxLevel = 2;
-        AudioSource effects;
+        AudioSource effects, signals;
+        Chapter campHeard;
         Cue pending;
         float nextStepSound;
 
@@ -45,7 +48,8 @@ namespace Fief
                 score[i].clip = Resources.Load<AudioClip>("Audio/Music/" + names[i]);
             }
             effects = MakeSource();
-            effects.volume = .62f * Gain[fxLevel];
+            signals = MakeSource();
+            ApplyFxLevel();
             void Load(Cue id, string file) =>
                 cues[(int)id] = Resources.Load<AudioClip>("Audio/SFX/" + file);
             Load(Cue.Click, "ui_click");
@@ -54,7 +58,6 @@ namespace Fief
             Load(Cue.Less, "staff_minus");
             Load(Cue.Build, "build");
             Load(Cue.Upgrade, "upgrade");
-            Load(Cue.Auto, "auto_jobs");
             Load(Cue.Unavailable, "unavailable");
             Load(Cue.Ledger, "ledger_open");
             Load(Cue.Research, "research");
@@ -64,6 +67,18 @@ namespace Fief
             Load(Cue.Urgent, "urgent");
             Load(Cue.Map, "map");
             Load(Cue.Year, "year_review");
+            Load(Cue.CampHorn, "camp_distant");
+            Load(Cue.Raid, "raid_alarm");
+            Load(Cue.StartHorn, "start_horn");
+            Load(Cue.WarDrum, "warn_drum");
+            Load(Cue.Bow, "warn_bow");
+            Load(Cue.Block, "volley_guard");
+            Load(Cue.Arrows, "volley_hit");
+            Load(Cue.Opening, "opening");
+            Load(Cue.Victory, "victory");
+            Load(Cue.Withdraw, "withdraw");
+            Load(Cue.Defeat, "defeat");
+            Load(Cue.Unify, "start_long");
         }
 
         // No restart when opening panels. Resolve against the live state, including aid and resets.
@@ -91,15 +106,39 @@ namespace Fief
             if (Button(R(x+half+12,y,half,42), "音效：" + Levels[fxLevel], false, true, "点击切换音量", 18))
             {
                 fxLevel = (fxLevel + 1) % Levels.Length;
-                effects.volume = .62f * Gain[fxLevel];
-                if (fxLevel == 0) effects.Stop();
+                ApplyFxLevel();
             }
+        }
+
+        void ApplyFxLevel()
+        {
+            effects.volume = signals.volume = .62f * Gain[fxLevel];
+            if (fxLevel != 0) return;
+            effects.Stop();
+            signals.Stop();
+        }
+
+        // Keep combat independent of button feedback. A new fight or outcome
+        // replaces any previous horn; the opening may overlap an arrow tail.
+        void Signal(Cue sound)
+        {
+            var clip = cues[(int)sound];
+            if (fxLevel == 0 || !clip) return;
+            if (sound != Cue.Opening) signals.Stop();
+            signals.PlayOneShot(clip);
+            if (evidence != null)
+                Debug.Log($"[Fief:sound] {clip.name} tick={chapter.Fight?.Tick} playing={signals.isPlaying} gain={signals.volume:F2}");
         }
 
         void PlayFeedback()
         {
             Cue sound = pending;
             pending = Cue.None;
+            if (sound >= Cue.CampHorn)
+            {
+                Signal(sound);
+                return;
+            }
             if (sound == Cue.None && pointerUsed) sound = Cue.Click;
             var clip = cues[(int)sound];
             if (!clip || fxLevel == 0) return;

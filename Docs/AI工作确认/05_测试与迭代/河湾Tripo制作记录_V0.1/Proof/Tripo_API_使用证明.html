@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>《封地之上》河湾庄园 · Tripo API 使用记录</title>
+<style>
+:root{--pine:#143a32;--mint:#235e49;--brass:#985a1a;--sand:#f6f2e8;--line:#d7d5c7;--slate:#53665c}
+*{box-sizing:border-box} body{margin:0;background:var(--sand);color:#1d382f;font:17px/1.55 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+h1,h2,h3,p{margin:0}a{color:var(--mint);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8aa994}a:hover{color:var(--brass)}
+code,pre,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-variant-numeric:tabular-nums} main{max-width:1540px;padding:32px 38px;margin:0 auto}
+header{padding:26px 34px 25px; background:var(--pine);color:#fff6e1;border-top:4px solid #bb9252;display:flex;align-items:center;justify-content:space-between;gap:24px}
+h1{font-family:SimSun,serif;font-size:39px;line-height:1.22;letter-spacing:.03em}
+h1 span{font:600 28px/1.3 "Microsoft YaHei",sans-serif;margin-left:18px;color:#d8c391}
+.kicker{font:600 15px/1.6 Consolas,"Microsoft YaHei UI",sans-serif;letter-spacing:.08em;color:#d0dfd4;margin-bottom:7px}
+.stats{text-align:right}.total{font-size:25px;line-height:1.38;font-weight:600;color:#fff7e4;white-space:nowrap}
+.total strong{font-family:Consolas,monospace;font-size:34px;color:#ffdc93}.stats p{font-size:16px;color:#e1e7d9}
+.explain{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#e5eadf;color:#244133;padding:12px 22px;font-size:16px}
+.explain b{font-weight:600;color:#23543d}.sheet{overflow:auto}table{border-collapse:collapse;min-width:1260px;width:100%;background:#fffefa}
+th,td{white-space:nowrap;text-align:left;border-bottom:1px solid var(--line);padding:6px 13px}
+th{font-size:15px;padding-top:12px;padding-bottom:12px;color:#465d4f;font-weight:500;background:#ece9dd}
+td{font-size:18px}td:first-child,th:first-child{padding-left:20px} td:last-child,th:last-child{padding-right:20px}
+tr:nth-child(even) td{background:#fbfaf4}
+.asset a{display:flex;align-items:center;gap:16px;color:var(--pine);text-decoration:none}
+.asset img{width:76px;height:76px;object-fit:contain;background:#ebeee7;border-radius:4px}
+.asset strong{display:block;font-size:20px;line-height:1.4;font-weight:600}
+.asset small{display:block;font:16px/1.4 Consolas,monospace;color:#6c634b}
+.id code{font:19px/1.2 Consolas,monospace}
+.task a,.bin a{color:#233d35}
+.task code{font-size:19px;line-height:1.18}
+.mono{font-size:19px}.secondary{display:block;color:#697269;font-size:15px;line-height:1.5}.bin code{letter-spacing:.02em;font-size:18px}
+.status{font-weight:600;font-size:18px;color:#276245}.status::before{content:'●';font:14px/1 sans-serif;margin-right:7px;color:#398664}
+.rowCost{text-align:right;font:600 21px/1.3 Consolas,monospace;color:#7d511e} th:nth-child(5){text-align:right}
+footer{padding:16px 22px 0;border-top:2px solid #ab9461;color:#41574b;font-size:16px;line-height:1.8}
+nav{display:flex;align-items:center;gap:24px;flex-wrap:wrap;font-weight:600;margin:5px 0 0}
+.chunk{background:#fffefa;margin-bottom:32px;break-inside:avoid}
+.chunk h2{font-size:26px;font-weight:600}
+.chunk .kicker{margin:0 0 3px} .chunk header{padding:18px 24px}
+.chunk header p:last-child{color:#eff4eb;font-size:16px}
+.entry{border-bottom:1px solid #cfcfc0;padding:14px 24px 16px}
+.entry h3{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:17px;font-weight:600}
+.entry h3 a{color:var(--pine)}.entry h3 small{font-weight:400;color:#697269}
+.entry:target{background:#fffae7}
+pre{font-size:18px;line-height:1.44;white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere;color:#172d27;margin:8px 0 0}
+.chunk footer{font-size:15px;padding:10px 24px;line-height:1.6}
+@media(max-width:1100px){main{padding:12px}header,.explain,.entry h3{flex-wrap:wrap}.stats{text-align:left}.explain{justify-content:flex-start}}
+@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{padding:0} .chunk{break-after:page}.chunk:last-child{break-after:auto}}
+</style></head>
+<body><main>
+<header>
+<div><div class="kicker">河湾庄园　/　2026-12-30 · UTC+08:00</div><h1>封地之上<span>Tripo API 使用记录</span></h1></div>
+<div class="stats"><div class="total"><strong>12</strong> 件成功　·　合计 <strong>1,320</strong> 积分</div>
+<p>B01 前期试样 110 积分　/　本批 11 件 1,210 积分</p></div>
+</header>
+<div class="explain"><span><b>本地回执汇编</b>　依据 Tripo CLI 的任务记录与下载文件生成，非 Tripo 官方后台页面。</span><span>文生三维　·　GLB 2.0　·　带纹理</span></div>
+<div class="sheet"><table>
+<thead><tr><th>生成预览与素材</th><th>Tripo 任务号 / 类型与模型版本</th><th>完成时间</th><th>状态</th><th>实耗积分</th><th>GLB SHA-256 前 16 位</th><th>回执</th></tr></thead>
+<tbody><tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B01_Keep/v01/rendered_image.webp"><img alt="小型主堡 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B01_Keep/v01/rendered_image.webp"><span><strong>小型主堡</strong><small>B01　Keep</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B01_Keep/v01/task.json" title="原始任务信息"><code>ad7590ea-832c-4340-8d64-876d32bcd2b3</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">12:51:42</span><span class="secondary">前期试样</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B01_Keep/v01/B01_Keep.glb" title="GLB SHA-256: E65E30E015D3892589F4DF5ECAD052693D31C63105BD687E7432F7CEF4E9D899"><code>E65E30E015D38925</code></a><span class="secondary mono">893,540 bytes</span></td>
+<td><a href="CLI_原始回执.html#B01">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B01_Keep/v01/B01-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B02_Cottage/v01/rendered_image.webp"><img alt="木骨农舍 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B02_Cottage/v01/rendered_image.webp"><span><strong>木骨农舍</strong><small>B02　Cottage</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B02_Cottage/v01/task.json" title="原始任务信息"><code>3a1b4caf-bad6-4e82-b67f-37f57dd80f94</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">12:58:26</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B02_Cottage/v01/B02_Cottage.glb" title="GLB SHA-256: 86A48CD1465BDBFED5D7DED30CB560F9FBA2552BF4385F6D8D60C0930A9AEC2D"><code>86A48CD1465BDBFE</code></a><span class="secondary mono">1,223,148 bytes</span></td>
+<td><a href="CLI_原始回执.html#B02">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B02_Cottage/v01/B02-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B03_MarketHall/v01/rendered_image.webp"><img alt="沿街交易所 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B03_MarketHall/v01/rendered_image.webp"><span><strong>沿街交易所</strong><small>B03　MarketHall</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B03_MarketHall/v01/task.json" title="原始任务信息"><code>6eaf2b6d-1ec3-42c6-ae97-b276cb55575c</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">12:59:35</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B03_MarketHall/v01/B03_MarketHall.glb" title="GLB SHA-256: F8CC8F671ED752978D2A62D882B1F49F8F392B47734A0922607F3ADB01334B0E"><code>F8CC8F671ED75297</code></a><span class="secondary mono">862,608 bytes</span></td>
+<td><a href="CLI_原始回执.html#B03">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B03_MarketHall/v01/B03-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B04_Observatory/v01/rendered_image.webp"><img alt="铜顶天文台 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B04_Observatory/v01/rendered_image.webp"><span><strong>铜顶天文台</strong><small>B04　Observatory</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B04_Observatory/v01/task.json" title="原始任务信息"><code>88b3488e-c6fc-47be-a75e-f3141f554377</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">13:00:33</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B04_Observatory/v01/B04_Observatory.glb" title="GLB SHA-256: F30ED15D9A582FCF61753E09D3FC92B0F8A9E34D01C42E5A304AE9A1FFCBD21F"><code>F30ED15D9A582FCF</code></a><span class="secondary mono">1,069,184 bytes</span></td>
+<td><a href="CLI_原始回执.html#B04">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B04_Observatory/v01/B04-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B05_Barracks/v01/rendered_image.webp"><img alt="长屋兵营 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B05_Barracks/v01/rendered_image.webp"><span><strong>长屋兵营</strong><small>B05　Barracks</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B05_Barracks/v01/task.json" title="原始任务信息"><code>31ba689a-5dea-49b9-82ed-4293bbc9012d</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">13:02:33</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B05_Barracks/v01/B05_Barracks.glb" title="GLB SHA-256: 0C4D6446FDA59A3EE658D3F8FE370AD915B20E1F331CCD903FEE38B5F52D1784"><code>0C4D6446FDA59A3E</code></a><span class="secondary mono">1,008,468 bytes</span></td>
+<td><a href="CLI_原始回执.html#B05">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B05_Barracks/v01/B05-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B06_FieldShed/v01/rendered_image.webp"><img alt="田边工具棚 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B06_FieldShed/v01/rendered_image.webp"><span><strong>田边工具棚</strong><small>B06　FieldShed</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B06_FieldShed/v01/task.json" title="原始任务信息"><code>60454339-e971-48a9-9797-49b4bb398f28</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">13:03:28</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B06_FieldShed/v01/B06_FieldShed.glb" title="GLB SHA-256: 7B3262E9BC563C79C567267EA1F606EFDBC1BC9489A21F19C164B6520002BCF8"><code>7B3262E9BC563C79</code></a><span class="secondary mono">1,010,364 bytes</span></td>
+<td><a href="CLI_原始回执.html#B06">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B06_FieldShed/v01/B06-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O01_RaiderTent/v01/rendered_image.webp"><img alt="近敌营帐 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O01_RaiderTent/v01/rendered_image.webp"><span><strong>近敌营帐</strong><small>O01　RaiderTent</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O01_RaiderTent/v01/task.json" title="原始任务信息"><code>04c94fc9-d5c9-4c9d-beb9-5e5199876c0e</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">13:05:13</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O01_RaiderTent/v01/O01_RaiderTent.glb" title="GLB SHA-256: C41C6901E329FCFFC3A1821D26B4258E104B3B2680ECE5B01B1FE56CC53F7E11"><code>C41C6901E329FCFF</code></a><span class="secondary mono">930,084 bytes</span></td>
+<td><a href="CLI_原始回执.html#O01">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O01_RaiderTent/v01/O01-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O02_Watchtower/v01/rendered_image.webp"><img alt="领主石哨塔 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O02_Watchtower/v01/rendered_image.webp"><span><strong>领主石哨塔</strong><small>O02　Watchtower</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O02_Watchtower/v01/task.json" title="原始任务信息"><code>a0ad77cd-9057-4ba1-b3fd-27e466c4b68d</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">13:06:34</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O02_Watchtower/v01/O02_Watchtower.glb" title="GLB SHA-256: 7AF23DEAEE308F41FFE1AC7DB6197814BF1B8FCE9F3009DD1D81869AA34C90AA"><code>7AF23DEAEE308F41</code></a><span class="secondary mono">960,932 bytes</span></td>
+<td><a href="CLI_原始回执.html#O02">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O02_Watchtower/v01/O02-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L01_StoneBridge/v01/rendered_image.webp"><img alt="低拱石桥 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L01_StoneBridge/v01/rendered_image.webp"><span><strong>低拱石桥</strong><small>L01　StoneBridge</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L01_StoneBridge/v01/task.json" title="原始任务信息"><code>8472241e-1780-42ac-bf22-df05ae879ef1</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">13:01:28</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L01_StoneBridge/v01/L01_StoneBridge.glb" title="GLB SHA-256: C5679951448D07C15B27929AD275A2CB7814C7C9BC563E2EAF5CDEF9B5BCE474"><code>C5679951448D07C1</code></a><span class="secondary mono">1,352,540 bytes</span></td>
+<td><a href="CLI_原始回执.html#L01">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L01_StoneBridge/v01/L01-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L02_Well/v01/rendered_image.webp"><img alt="石井 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L02_Well/v01/rendered_image.webp"><span><strong>石井</strong><small>L02　Well</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L02_Well/v01/task.json" title="原始任务信息"><code>a1523cf3-1f72-4b1f-b34a-e6b81b86dfb8</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">13:02:35</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L02_Well/v01/L02_Well.glb" title="GLB SHA-256: 29386DCC805FA7D561FFA3CBB6E5DF81A24B911C826B303AE9781B7995384E9A"><code>29386DCC805FA7D5</code></a><span class="secondary mono">1,084,660 bytes</span></td>
+<td><a href="CLI_原始回执.html#L02">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L02_Well/v01/L02-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L03_Oak/v01/rendered_image.webp"><img alt="老橡树 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L03_Oak/v01/rendered_image.webp"><span><strong>老橡树</strong><small>L03　Oak</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L03_Oak/v01/task.json" title="原始任务信息"><code>822bff79-c3e0-4b8c-b5aa-eee9721dbbc5</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">13:03:32</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L03_Oak/v01/L03_Oak.glb" title="GLB SHA-256: AC88D42ED2C049C498657CA89894D111AFE1A475FBECC6F23B3EC3E395557689"><code>AC88D42ED2C049C4</code></a><span class="secondary mono">1,304,740 bytes</span></td>
+<td><a href="CLI_原始回执.html#L03">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L03_Oak/v01/L03-result.json">JSON</a></span></td>
+</tr>
+<tr>
+<td class="asset"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L04_Fir/v01/rendered_image.webp"><img alt="山地冷杉 · Tripo 预览" src="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L04_Fir/v01/rendered_image.webp"><span><strong>山地冷杉</strong><small>L04　Fir</small></span></a></td>
+<td class="task"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L04_Fir/v01/task.json" title="原始任务信息"><code>7d2ea393-0fe2-4669-bbfb-c78b65bedd2e</code></a><span class="secondary mono">text_to_model　/　P2-20260801</span></td>
+<td><span class="mono">13:05:40</span><span class="secondary">本批生成</span></td>
+<td><span class="status mono">success</span></td>
+<td class="rowCost">110</td>
+<td class="bin"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L04_Fir/v01/L04_Fir.glb" title="GLB SHA-256: 989CB27C845574ADF6689BED168C3E808136ECBCBBF7EB22575E6C22D42115CB"><code>989CB27C845574AD</code></a><span class="secondary mono">590,920 bytes</span></td>
+<td><a href="CLI_原始回执.html#L04">原文</a><span class="secondary"><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L04_Fir/v01/L04-result.json">JSON</a></span></td>
+</tr></tbody>
+</table></div>
+<footer>
+<p><b>核对方法：</b>点击预览看原图，点击任务号查 <code>task.json</code>，点击指纹取 GLB。每条记录的任务号、状态与耗点均与 CLI 回执一致。</p>
+<p>预览来自任务随附的 <code>rendered_image.webp</code>。成功表示 API 已产出模型，不代表通过造型验收或最终采用；游戏内使用情况请看开发日志。</p>
+<nav><a href="CLI_原始回执.html">逐条查看 CLI 原文</a><a href="证据核验.md">核验说明</a><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/任务清单.md">原素材清单</a></nav>
+</footer></main></body></html>

@@ -1,0 +1,29 @@
+{
+  "task_id": "6eaf2b6d-1ec3-42c6-ae97-b276cb55575c",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Short open-front oak market hall on stone footings, two heavy timber bays, muted clay tile gable, deep shaded counter recess. Bare shop front with no goods, lamps, awnings or signs. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "model_version": "P2-20260801",
+    "texture_version": "v3.5-20260815",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 110,
+  "created_at": "2026-12-30T04:58:48.998595Z",
+  "completed_at": "2026-12-30T04:59:35.157933Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

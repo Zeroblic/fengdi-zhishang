@@ -1,0 +1,25 @@
+{
+  "code": "O02",
+  "name": "riverbend-o02-watchtower-v01",
+  "label": "领主石哨塔",
+  "start": "2026-12-30T13:05:38.5666809+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "One modest square stone frontier watchtower, squat rough grey rubble shaft, narrow slit windows and a projecting timber lookout under a dark hipped shingle roof. No flagpole, flag, crest, keep or curtain walls. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-o02-watchtower-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/O02_Watchtower/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

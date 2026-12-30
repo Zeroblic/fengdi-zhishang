@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:; base-uri 'none'; form-action 'none'">
+<title>《封地之上》河湾庄园 · Tripo API 使用记录</title>
+<style>
+:root{--pine:#143a32;--mint:#235e49;--brass:#985a1a;--sand:#f6f2e8;--line:#d7d5c7;--slate:#53665c}
+*{box-sizing:border-box} body{margin:0;background:var(--sand);color:#1d382f;font:17px/1.55 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+h1,h2,h3,p{margin:0}a{color:var(--mint);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8aa994}a:hover{color:var(--brass)}
+code,pre,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-variant-numeric:tabular-nums} main{max-width:1540px;padding:32px 38px;margin:0 auto}
+header{padding:26px 34px 25px; background:var(--pine);color:#fff6e1;border-top:4px solid #bb9252;display:flex;align-items:center;justify-content:space-between;gap:24px}
+h1{font-family:SimSun,serif;font-size:39px;line-height:1.22;letter-spacing:.03em}
+h1 span{font:600 28px/1.3 "Microsoft YaHei",sans-serif;margin-left:18px;color:#d8c391}
+.kicker{font:600 15px/1.6 Consolas,"Microsoft YaHei UI",sans-serif;letter-spacing:.08em;color:#d0dfd4;margin-bottom:7px}
+.stats{text-align:right}.total{font-size:25px;line-height:1.38;font-weight:600;color:#fff7e4;white-space:nowrap}
+.total strong{font-family:Consolas,monospace;font-size:34px;color:#ffdc93}.stats p{font-size:16px;color:#e1e7d9}
+.explain{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#e5eadf;color:#244133;padding:12px 22px;font-size:16px}
+.explain b{font-weight:600;color:#23543d}.sheet{overflow:auto}table{border-collapse:collapse;min-width:1260px;width:100%;background:#fffefa}
+th,td{white-space:nowrap;text-align:left;border-bottom:1px solid var(--line);padding:6px 13px}
+th{font-size:15px;padding-top:12px;padding-bottom:12px;color:#465d4f;font-weight:500;background:#ece9dd}
+td{font-size:18px}td:first-child,th:first-child{padding-left:20px} td:last-child,th:last-child{padding-right:20px}
+tr:nth-child(even) td{background:#fbfaf4}
+.asset a{display:flex;align-items:center;gap:16px;color:var(--pine);text-decoration:none}
+.asset img{width:76px;height:76px;object-fit:contain;background:#ebeee7;border-radius:4px}
+.asset strong{display:block;font-size:20px;line-height:1.4;font-weight:600}
+.asset small{display:block;font:16px/1.4 Consolas,monospace;color:#6c634b}
+.id code{font:19px/1.2 Consolas,monospace}
+.task a,.bin a{color:#233d35}
+.task code{font-size:19px;line-height:1.18}
+.mono{font-size:19px}.secondary{display:block;color:#697269;font-size:15px;line-height:1.5}.bin code{letter-spacing:.02em;font-size:18px}
+.status{font-weight:600;font-size:18px;color:#276245}.status::before{content:'●';font:14px/1 sans-serif;margin-right:7px;color:#398664}
+.rowCost{text-align:right;font:600 21px/1.3 Consolas,monospace;color:#7d511e} th:nth-child(5){text-align:right}
+footer{padding:16px 22px 0;border-top:2px solid #ab9461;color:#41574b;font-size:16px;line-height:1.8}
+nav{display:flex;align-items:center;gap:24px;flex-wrap:wrap;font-weight:600;margin:5px 0 0}
+.chunk{background:#fffefa;margin-bottom:32px;break-inside:avoid}
+.chunk h2{font-size:26px;font-weight:600}
+.chunk .kicker{margin:0 0 3px} .chunk header{padding:18px 24px}
+.chunk header p:last-child{color:#eff4eb;font-size:16px}
+.entry{border-bottom:1px solid #cfcfc0;padding:14px 24px 16px}
+.entry h3{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:17px;font-weight:600}
+.entry h3 a{color:var(--pine)}.entry h3 small{font-weight:400;color:#697269}
+.entry:target{background:#fffae7}
+pre{font-size:18px;line-height:1.44;white-space:pre-wrap;word-break:break-all;overflow-wrap:anywhere;color:#172d27;margin:8px 0 0}
+.chunk footer{font-size:15px;padding:10px 24px;line-height:1.6}
+@media(max-width:1100px){main{padding:12px}header,.explain,.entry h3{flex-wrap:wrap}.stats{text-align:left}.explain{justify-content:flex-start}}
+@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{padding:0} .chunk{break-after:page}.chunk:last-child{break-after:auto}}
+</style></head>
+<body><main>
+<section class="chunk">
+<header><div><div class="kicker">《封地之上》河湾庄园　/　2026-12-30</div>
+<h2>Tripo API · CLI 原始回执　01 / 03</h2></div>
+<p>本地文件原文视图 · 非官方后台　/　仅按窗口宽度折行</p></header>
+<article class="entry" id="B01"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B01_Keep/v01/B01-result.json">B01　小型主堡　/　B01_Keep/v01/B01-result.json</a><small><code>JSON SHA-256: 2D5E1B966F623F4FBB8AF664…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;ad7590ea-832c-4340-8d64-876d32bcd2b3&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;work\\B01\\tripo-out\\riverbend-b01-keep-v01-ad7590ea&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;work\\B01\\tripo-out\\riverbend-b01-keep-v01-ad7590ea\\model.glb&quot;,&quot;preview&quot;:&quot;work\\B01\\tripo-out\\riverbend-b01-keep-v01-ad7590ea\\preview.png&quot;}
+</pre></article>
+<article class="entry" id="B02"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B02_Cottage/v01/B02-result.json">B02　木骨农舍　/　B02_Cottage/v01/B02-result.json</a><small><code>JSON SHA-256: F2791785C36BE5EEFF8467FB…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;3a1b4caf-bad6-4e82-b67f-37f57dd80f94&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B02_Cottage\\out\\tripo-out\\riverbend-b02-cottage-v01-3a1b4caf&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B02_Cottage\\out\\tripo-out\\riverbend-b02-cottage-v01-3a1b4caf\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B02_Cottage\\out\\tripo-out\\riverbend-b02-cottage-v01-3a1b4caf\\preview.png&quot;}
+</pre></article>
+<article class="entry" id="B03"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B03_MarketHall/v01/B03-result.json">B03　沿街交易所　/　B03_MarketHall/v01/B03-result.json</a><small><code>JSON SHA-256: 57BBA9E8F7B76A2C1D1DA96C…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;6eaf2b6d-1ec3-42c6-ae97-b276cb55575c&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B03_MarketHall\\out\\tripo-out\\riverbend-b03-markethall-v01-6eaf2b6d&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B03_MarketHall\\out\\tripo-out\\riverbend-b03-markethall-v01-6eaf2b6d\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B03_MarketHall\\out\\tripo-out\\riverbend-b03-markethall-v01-6eaf2b6d\\preview.png&quot;}
+</pre></article>
+<article class="entry" id="B04"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B04_Observatory/v01/B04-result.json">B04　铜顶天文台　/　B04_Observatory/v01/B04-result.json</a><small><code>JSON SHA-256: 9C4FBDAF60BE2EE99F683A06…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;88b3488e-c6fc-47be-a75e-f3141f554377&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B04_Observatory\\out\\tripo-out\\riverbend-b04-observatory-v01-88b3488e&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B04_Observatory\\out\\tripo-out\\riverbend-b04-observatory-v01-88b3488e\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B04_Observatory\\out\\tripo-out\\riverbend-b04-observatory-v01-88b3488e\\preview.png&quot;}
+</pre></article>
+<footer>以上为 Tripo CLI 的 <code>*-result.json</code> 原文。路径指向生成时的临时目录；归档模型及任务元数据可由 <a href="Tripo_API_使用证明.html">任务汇总页</a> 核对。</footer></section>
+<section class="chunk">
+<header><div><div class="kicker">《封地之上》河湾庄园　/　2026-12-30</div>
+<h2>Tripo API · CLI 原始回执　02 / 03</h2></div>
+<p>本地文件原文视图 · 非官方后台　/　仅按窗口宽度折行</p></header>
+<article class="entry" id="B05"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B05_Barracks/v01/B05-result.json">B05　长屋兵营　/　B05_Barracks/v01/B05-result.json</a><small><code>JSON SHA-256: 98C0B4223542B491638F2352…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;31ba689a-5dea-49b9-82ed-4293bbc9012d&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B05_Barracks\\out\\tripo-out\\riverbend-b05-barracks-v01-31ba689a&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B05_Barracks\\out\\tripo-out\\riverbend-b05-barracks-v01-31ba689a\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B05_Barracks\\out\\tripo-out\\riverbend-b05-barracks-v01-31ba689a\\preview.png&quot;}
+</pre></article>
+<article class="entry" id="B06"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/B06_FieldShed/v01/B06-result.json">B06　田边工具棚　/　B06_FieldShed/v01/B06-result.json</a><small><code>JSON SHA-256: 2D3603A230C46B60ABB4F106…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;60454339-e971-48a9-9797-49b4bb398f28&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B06_FieldShed\\out\\tripo-out\\riverbend-b06-fieldshed-v01-60454339&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B06_FieldShed\\out\\tripo-out\\riverbend-b06-fieldshed-v01-60454339\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\B06_FieldShed\\out\\tripo-out\\riverbend-b06-fieldshed-v01-60454339\\preview.png&quot;}
+</pre></article>
+<article class="entry" id="O01"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O01_RaiderTent/v01/O01-result.json">O01　近敌营帐　/　O01_RaiderTent/v01/O01-result.json</a><small><code>JSON SHA-256: 906D929FB77D2E797972CD3C…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;04c94fc9-d5c9-4c9d-beb9-5e5199876c0e&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\O01_RaiderTent\\out\\tripo-out\\riverbend-o01-raidertent-v01-04c94fc9&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\O01_RaiderTent\\out\\tripo-out\\riverbend-o01-raidertent-v01-04c94fc9\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\O01_RaiderTent\\out\\tripo-out\\riverbend-o01-raidertent-v01-04c94fc9\\preview.png&quot;}
+</pre></article>
+<article class="entry" id="O02"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/O02_Watchtower/v01/O02-result.json">O02　领主石哨塔　/　O02_Watchtower/v01/O02-result.json</a><small><code>JSON SHA-256: 062C5956E01C02D58AEBBA5E…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;a0ad77cd-9057-4ba1-b3fd-27e466c4b68d&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\O02_Watchtower\\out\\tripo-out\\riverbend-o02-watchtower-v01-a0ad77cd&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\O02_Watchtower\\out\\tripo-out\\riverbend-o02-watchtower-v01-a0ad77cd\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\O02_Watchtower\\out\\tripo-out\\riverbend-o02-watchtower-v01-a0ad77cd\\preview.png&quot;}
+</pre></article>
+<footer>以上为 Tripo CLI 的 <code>*-result.json</code> 原文。路径指向生成时的临时目录；归档模型及任务元数据可由 <a href="Tripo_API_使用证明.html">任务汇总页</a> 核对。</footer></section>
+<section class="chunk">
+<header><div><div class="kicker">《封地之上》河湾庄园　/　2026-12-30</div>
+<h2>Tripo API · CLI 原始回执　03 / 03</h2></div>
+<p>本地文件原文视图 · 非官方后台　/　仅按窗口宽度折行</p></header>
+<article class="entry" id="L01"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L01_StoneBridge/v01/L01-result.json">L01　低拱石桥　/　L01_StoneBridge/v01/L01-result.json</a><small><code>JSON SHA-256: 940A7B69616ADD99BF614402…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;8472241e-1780-42ac-bf22-df05ae879ef1&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L01_StoneBridge\\out\\tripo-out\\riverbend-l01-stonebridge-v01-8472241e&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L01_StoneBridge\\out\\tripo-out\\riverbend-l01-stonebridge-v01-8472241e\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L01_StoneBridge\\out\\tripo-out\\riverbend-l01-stonebridge-v01-8472241e\\preview.png&quot;}
+</pre></article>
+<article class="entry" id="L02"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L02_Well/v01/L02-result.json">L02　石井　/　L02_Well/v01/L02-result.json</a><small><code>JSON SHA-256: 4065E35A55FB5712E45A628A…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;a1523cf3-1f72-4b1f-b34a-e6b81b86dfb8&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L02_Well\\out\\tripo-out\\riverbend-l02-well-v01-a1523cf3&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L02_Well\\out\\tripo-out\\riverbend-l02-well-v01-a1523cf3\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L02_Well\\out\\tripo-out\\riverbend-l02-well-v01-a1523cf3\\preview.png&quot;}
+</pre></article>
+<article class="entry" id="L03"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L03_Oak/v01/L03-result.json">L03　老橡树　/　L03_Oak/v01/L03-result.json</a><small><code>JSON SHA-256: 519A0108F11A699178C626BD…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;822bff79-c3e0-4b8c-b5aa-eee9721dbbc5&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L03_Oak\\out\\tripo-out\\riverbend-l03-oak-v01-822bff79&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L03_Oak\\out\\tripo-out\\riverbend-l03-oak-v01-822bff79\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L03_Oak\\out\\tripo-out\\riverbend-l03-oak-v01-822bff79\\preview.png&quot;}
+</pre></article>
+<article class="entry" id="L04"><h3><a href="../../../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Raw/L04_Fir/v01/L04-result.json">L04　山地冷杉　/　L04_Fir/v01/L04-result.json</a><small><code>JSON SHA-256: 1809D9F360265269744C718D…</code></small></h3>
+<pre>{&quot;task_id&quot;:&quot;7d2ea393-0fe2-4669-bbfb-c78b65bedd2e&quot;,&quot;type&quot;:&quot;text_to_model&quot;,&quot;status&quot;:&quot;success&quot;,&quot;credits_consumed&quot;:110,&quot;output_dir&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L04_Fir\\out\\tripo-out\\riverbend-l04-fir-v01-7d2ea393&quot;,&quot;files&quot;:[&quot;model.glb&quot;,&quot;rendered_image.webp&quot;,&quot;generated_image.jpeg&quot;,&quot;preview.png&quot;],&quot;model_file&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L04_Fir\\out\\tripo-out\\riverbend-l04-fir-v01-7d2ea393\\model.glb&quot;,&quot;preview&quot;:&quot;Fief\\Builds\\TripoQA\\runs\\L04_Fir\\out\\tripo-out\\riverbend-l04-fir-v01-7d2ea393\\preview.png&quot;}
+</pre></article>
+<footer>以上为 Tripo CLI 的 <code>*-result.json</code> 原文。路径指向生成时的临时目录；归档模型及任务元数据可由 <a href="Tripo_API_使用证明.html">任务汇总页</a> 核对。</footer></section>
+</main></body></html>

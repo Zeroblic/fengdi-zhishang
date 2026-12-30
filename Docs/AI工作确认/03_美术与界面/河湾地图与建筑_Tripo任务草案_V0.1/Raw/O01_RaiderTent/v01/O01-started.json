@@ -1,0 +1,25 @@
+{
+  "code": "O01",
+  "name": "riverbend-o01-raidertent-v01",
+  "label": "近敌营帐",
+  "start": "2026-12-30T13:03:50.0239630+08:00",
+  "command": "tripo",
+  "args": [
+    "make",
+    "One squat ridge tent of patched unbleached flax canvas, two short oak poles, rolled entry flap, dirty lower hem, rugged irregular silhouette. No emblems, guy ropes, campfire, poles for flags or camp scene. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "--model",
+    "tripo-p2",
+    "-p",
+    "texture=true",
+    "-n",
+    "1",
+    "--name",
+    "riverbend-o01-raidertent-v01",
+    "--no-open",
+    "--json",
+    "--out",
+    "Fief/Builds/TripoQA/runs/O01_RaiderTent/out"
+  ],
+  "version": "0.11.6",
+  "region": "ov"
+}

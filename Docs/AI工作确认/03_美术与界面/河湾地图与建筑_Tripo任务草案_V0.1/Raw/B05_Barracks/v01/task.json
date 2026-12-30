@@ -1,0 +1,29 @@
+{
+  "task_id": "31ba689a-5dea-49b9-82ed-4293bbc9012d",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "Long low timber barracks with a continuous dark slate gable, stout stone end walls and a wide central double door, simple repeated bays. No flags, yard, targets, racks or weapons. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.",
+    "delight": false,
+    "texture": true,
+    "export_uv": true,
+    "model_version": "P2-20260801",
+    "texture_version": "v3.5-20260815",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 110,
+  "created_at": "2026-12-30T05:01:03.826223Z",
+  "completed_at": "2026-12-30T05:02:33.735593Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

@@ -1,0 +1,14 @@
+start_horn 0.96s peak -10.0 rms -19.1 maxHz 178.1 <250Hz 90%
+start_long 2.99s peak -11.0 rms -22.3 maxHz 165.9 <250Hz 86%
+camp_distant 2.66s peak -13.0 rms -24.0 maxHz 63.5 <250Hz 97%
+raid_alarm 1.86s peak -9.0 rms -21.6 maxHz 51.1 <250Hz 80%
+warn_drum 0.69s peak -8.0 rms -22.3 maxHz 66.7 <250Hz 97%
+warn_bow 0.87s peak -9.0 rms -26.2 maxHz 81.4 <250Hz 74%
+volley_guard 0.53s peak -8.0 rms -26.2 maxHz 71.7 <250Hz 47%
+volley_hit 0.84s peak -8.0 rms -22.0 maxHz 57.1 <250Hz 58%
+opening 0.49s peak -11.0 rms -28.4 maxHz 3236.4 <250Hz 0%
+victory 1.28s peak -9.0 rms -25.1 maxHz 243.0 <250Hz 84%
+withdraw 1.57s peak -11.0 rms -21.0 maxHz 225.5 <250Hz 94%
+defeat 0.98s peak -9.0 rms -22.8 maxHz 51.0 <250Hz 95%
+combo True 4.73s peak -8.0 rms -23.7 maxHz 177.8 <250Hz 84%
+combo False 4.84s peak -7.1 rms -23.0 maxHz 177.9 <250Hz 80%

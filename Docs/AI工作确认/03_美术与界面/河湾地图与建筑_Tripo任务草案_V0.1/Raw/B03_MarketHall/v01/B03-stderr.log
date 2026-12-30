@@ -1,0 +1,21 @@
+── Plan ──────────────────────────
+input: Short open-front oak market hall on stone footings, two heavy timber bays, muted clay tile gable, deep shaded counter recess. Bare shop front with no goods, lamps, awnings or signs. Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.
+model: P2-20260801 — explicit --model
+steps:
+  1. text-to-model  POST /v3/generation/text-to-model — generate a 3D model from text
+     texture=true pbr=false model="P2-20260801"
+deliverables: GLB
+cost impact:
+  · estimated generation cost: 110 credits (official list price)
+──────────────────────────────────
+model: P2-20260801 (explicit --model)
+task created 6eaf2b6d-1ec3-42c6-ae97-b276cb55575c (@riverbend-b03-markethall-v01)
+text_to_model · queued
+text_to_model · running 9% · 6eaf2b6d
+text_to_model · running 18% · 6eaf2b6d
+text_to_model · running 29% · 6eaf2b6d
+text_to_model · running 45% · 6eaf2b6d
+text_to_model · success 100% · 6eaf2b6d
+✓ text_to_model · 6eaf2b6d-1ec3-42c6-ae97-b276cb55575c · 110 credits
+downloading artifacts…
+✓ artifacts saved to Fief\Builds\TripoQA\runs\B03_MarketHall\out\tripo-out\riverbend-b03-markethall-v01-6eaf2b6d

@@ -1,0 +1,256 @@
+using UnityEngine;
+
+namespace Fief
+{
+    public sealed partial class Riverbend
+    {
+        static readonly Rect deck = new Rect(28,782,1262,99);
+        static readonly Rect purchase = new Rect(1058,782,232,99);
+        static readonly string[] skills = { "耕种 · 助手", "耕种 · 经商 · 驻营", "经商 · 驻营 · 研究" };
+        static readonly Vector2[] workOffsets = {
+            default, new(16,-86), new(136,-58), new(210,9), new(97,90),
+            default, default, new(-121,-56), new(0,90), new(-127,35), new(28,-76)
+        };
+
+        int heldRank = -1, origin;
+        Vector2 pressAt;
+        bool moved, picked, bulk;
+        bool Holding => heldRank >= 0;
+        bool Placing => Holding && (origin == -1 || moved || picked);
+        Rect Card(int rank) => R(189+rank*221,782,rank==3?193:208,99);
+
+        void CancelCard()
+        {
+            heldRank = -1;
+            picked = moved = bulk = false;
+        }
+        void Pick(int from, int rank, bool shift, bool sticky = false)
+        {
+            Show(Page.None);
+            origin = from;
+            heldRank = rank;
+            pressAt = mouse;
+            picked = sticky;
+            bulk = shift;
+        }
+
+        void MoveWorker(int from, int rank, int to, bool fill)
+        {
+            bool ok = M.Move(from, rank, to, fill);
+            pending = !ok ? Cue.Unavailable : to < 0 ? Cue.Less : Cue.More;
+            Feedback();
+        }
+
+        // Labels are also real drop targets. Spread them out when the village is small.
+        Rect DropLabel(int id)
+        {
+            Vector2 at = NamePosition(id);
+            if (!NamesVisible)
+            {
+                if (id<Manor.EastBank) at=Anchor(id)+workOffsets[id];
+                else
+                {
+                    var area=District.OfSite(id);
+                    at=BannerRect(area).center;
+                    // Pair plots vertically, away from the top/bottom HUD.
+                    if (area.Extra==id) at.y+=at.y<H/2 ? 54 : -54;
+                }
+            }
+            return R(at.x-69,at.y-24,138,48);
+        }
+        bool VisibleLabel(Rect r) => mapArea.Contains(r.min) && mapArea.Contains(r.max) && !OverMapUI(r);
+        bool WorkSite(int id) => M.Level(id)>0 && M.JobOf(id)>=0 && mapArea.Contains(Anchor(id));
+
+        int WorkAt(bool drop)
+        {
+            if (!mapArea.Contains(mouse) || OverMapUI(R(mouse.x,mouse.y,1,1))) return -2;
+            int closest=-2;
+            float distance = drop ? 43 : NamesVisible ? 22 : 14;
+            for(int i=1;i<points.Length;i++)
+            {
+                if (!WorkSite(i)) continue;
+                Rect label = drop ? DropLabel(i) : MarkerRect(i,SiteTitle(i));
+                if ((drop || NamesVisible) && VisibleLabel(label) && label.Contains(mouse)) return i;
+                float d=Vector2.Distance(mouse,Anchor(i));
+                if (d<distance) { closest=i; distance=d; }
+            }
+            return closest;
+        }
+
+        void Drop()
+        {
+            int to = origin>=0 && deck.Contains(mouse) && mouse.x<Card(3).x ? -1 : WorkAt(true);
+            if (to == -2) Note("已取消派工，人员未变");
+            else MoveWorker(origin,heldRank,to,bulk);
+            CancelCard();
+        }
+
+        // Pressing a pin delays inspection until release, so dragging cannot also
+        // open a building, move the map, or press an unrelated button on drop.
+        bool StaffPointer(EventType type,int button,bool shift)
+        {
+            if (cover || Modal) return false;
+            bool down=type==EventType.MouseDown;
+            if (Holding)
+            {
+                bulk |= shift;
+                if (down && button==1) { CancelCard(); return true; }
+                if (picked && down && button==0) { Drop(); return true; }
+                if (type==EventType.MouseDrag || type==EventType.MouseUp)
+                    moved |= (mouse-pressAt).sqrMagnitude>36;
+                if (type==EventType.MouseUp && button==0 && !picked)
+                {
+                    if (moved) Drop();
+                    else if (origin>=0) { int site=origin; CancelCard(); InspectFromMap(site); }
+                    else picked=true;
+                }
+                return type==EventType.MouseUp || down || type==EventType.MouseDrag || type==EventType.ScrollWheel;
+            }
+            if (!down || button>1 || (page==Page.Site && SiteRect().Contains(mouse))) return false;
+            if (button==0 && deck.Contains(mouse) && !purchase.Contains(mouse))
+            {
+                for (int c=0;c<=3;c++)
+                {
+                    if (!Card(c).Contains(mouse)) continue;
+                    if (c==3) Note("帐篷人口不能工作，需要先安置住房");
+                    else if (M.SiteWorkers(-1,c)==0) Note("暂无闲置"+ranks[c]+"，可从建筑直接拖人换岗");
+                    else Pick(-1,c,shift);
+                    return true;
+                }
+                return true;
+            }
+            int id=WorkAt(false);
+            if (id<0 || M.SiteWorkers(id)==0) return false;
+            for (int c=0;c<3;c++)
+            {
+                int n=M.SiteWorkers(id,c);
+                if (n==0) continue;
+                if (n!=M.SiteWorkers(id))
+                {
+                    if (Manor.HasAideWing(id)) OpenSite(id);
+                    else InspectFromMap(id);
+                    Note("本栋有不同阶层，请选择要调动的领民");
+                }
+                else if (button==1) MoveWorker(id,c,-1,shift);
+                else Pick(id,c,shift);
+                return true;
+            }
+            return false;
+        }
+
+        void StaffInput()
+        {
+            var e=Event.current;
+            if (Holding && e.type==EventType.KeyDown)
+            {
+                if (e.keyCode==KeyCode.Escape) CancelCard();
+                else if (e.shift) bulk=true;
+                e.Use();
+            }
+            else if (StaffPointer(e.type,e.button,e.shift))
+            {
+                pointerUsed=e.type==EventType.MouseDown;
+                e.Use();
+            }
+        }
+
+        void Cards()
+        {
+            bool back=Placing && origin>=0;
+            Fill(R(deck.x,782,148,99),C(0x0d211e,235));
+            Stroke(R(deck.x,782,148,99),back?mint:rule);
+            Label(R(deck.x,792,148,40),back?"拖回闲置":"领民派工",23,back?mint:ivory,Center,true);
+            Label(R(deck.x,834,148,33),back?"松开撤回":"拖卡到建筑",17,gold,Center);
+            for (int c=0;c<=3;c++)
+            {
+                Rect a=Card(c);
+                bool tent=c==3;
+                int n=tent?M.Tents:M.SiteWorkers(-1,c);
+                bool active=heldRank==c || (!tent && n>0 && Over(a));
+                Color accent=tent?C(0xaab2b1):c==0?gold:c==1?mint:C(0xbaccef);
+                Fill(a,tent?C(0x252d30,244):active?C(0x325748):C(0x102721,245));
+                Stroke(a,active?ivory:tent?C(0x65716e):accent,active?2:1);
+                Fill(R(a.x+1,a.y+1,4,97),accent);
+                Icon(tent?5:c==0?0:c==1?4:6,a.x+27,a.y+31,.83f,accent);
+                Label(R(a.x+47,a.y+9,79,42),tent?"帐篷":ranks[c],23,accent,Left,true);
+                int total=tent?n:M.Count(c)-M.Waiting(c);
+                Label(R(a.x+111,a.y+10,a.width-125,41),tent?$"{n} 人":$"闲 {n}/{total}",total>9?16:19,n>0&&!tent?ivory:muted,Right);
+                Label(R(a.x+17,a.y+54,a.width-23,33),tent?"待安置 · 不可派工":skills[c],17,muted);
+                if (Over(a) && !Holding)
+                    tooltip=tent?"等房者仍消耗口粮，入住后才能工作":
+                        $"{ranks[c]}共 {M.Count(c)} 人 · 在岗 {M.Count(c)-M.Waiting(c)-n} · 拖 1 人，Shift 填满本栋";
+            }
+            bool can=M.CanBuySerf, room=M.HousingUsed<M.HousingCap;
+            Fill(purchase,can?(Over(purchase)?C(0x654c2c):C(0x44331f,250)):C(0x1a2825,247));
+            Stroke(purchase,can?gold:rule,1.5f);
+            Icon(0,1087,813,.89f,can?gold:muted);
+            Label(R(1108,790,174,45),$"买农奴   {M.SerfPrice} 粮",21,can?gold:muted);
+            Label(R(1060,835,228,33),!can?$"还差 {M.SerfPrice-M.Food} 粮":room?"购入 1 人 · 等候派工":"住房已满 · 将住帐篷",17,!can?muted:room?ivory:coral,Center);
+            if (Hit(purchase,$"每有 1 人，粮价增加 {TrialBalance.GrainPerResident} 粮。每人每月消耗 {TrialBalance.Ration} 粮。",can))
+            {
+                if (M.BuySerf()) pending=Cue.Expense;
+                Show(Page.None);
+                Feedback();
+            }
+        }
+
+        static string OutputUnit(int id) => id switch { 1=>"科技点", 2=>"训练", 3=>"金", _=>"粮" };
+
+        // 只预览本次换岗直接影响的产出，不挪人、不预支月结。
+        string OutputPreview(int id,int change)
+        {
+            if (id<0) return $"闲人自给 {Signed(change*TrialBalance.IdleFood)} 粮";
+            if (!Manor.HasAideWing(id))
+                return $"{M.SiteName(id)} {Signed(change*(M.Yield(id)-(chapter.Crisis==2?1:0)))} 粮";
+            bool aide=Manor.IsAide(id,heldRank);
+            if (aide && M.MainWorkers(id)==0) return $"{M.SiteName(id)}主岗空缺，暂无加成";
+            int after=M.FacilityOutput(id,aide?0:change,aide?change:0);
+            return $"{M.SiteName(id)} {M.FacilityOutput(id)} → {after} {OutputUnit(id)}";
+        }
+
+        void WorkTargets()
+        {
+            int hover=WorkAt(true);
+            int amount=bulk ? M.SiteWorkers(origin,heldRank) : 1;
+            for(int i=1;i<points.Length;i++)
+            {
+                if (!WorkSite(i)) continue;
+                Vector2 pin=Anchor(i);
+                Rect a=DropLabel(i);
+                bool allowed=M.MoveReason(origin,heldRank,i)=="";
+                bool hot=hover==i;
+                Color tint=allowed?(hot?ivory:mint):hot?coral:muted;
+                if (VisibleLabel(a))
+                {
+                    Line(pin.x,pin.y,a.center.x,a.center.y,deep,4);
+                    Line(pin.x,pin.y,a.center.x,a.center.y,tint,1.6f);
+                    Fill(a,allowed?(hot?C(0x276046):C(0x15392d)):C(0x1c2625,245));
+                    Stroke(a,tint,hot?3:1.4f);
+                    bool aide=Manor.IsAide(i,heldRank);
+                    string state=allowed?(aide?"助手 ":"空 ")+M.Vacancies(i,heldRank):origin==i?"原岗":
+                        aide?(M.AideLevel(i)==0?"无助手所":"助手已满"):M.Vacancies(i,heldRank)==0?"满岗":"不符";
+                    Label(a,M.SiteName(i)+"  "+state,aide?16:18,tint,Center);
+                }
+                if (OverMapUI(R(pin.x-10,pin.y-10,20,20))) continue;
+                Jewel(pin.x,pin.y,allowed?28:18,deep);
+                Jewel(pin.x,pin.y,allowed?22:12,tint);
+            }
+            string action=origin<0?"拖到亮起的建筑":"拖到建筑换岗，拖回底部撤回";
+            string info=hover<0?action:M.MoveReason(origin,heldRank,hover);
+            bool preview=info=="";
+            if (preview) amount=Mathf.Min(amount,M.Vacancies(hover,heldRank));
+            Rect prompt=R(438,mouse.y<210?671:103,724,preview?82:52);
+            Fill(prompt,C(0x0b1d1c,246)); Stroke(prompt,brass);
+            if (preview)
+            {
+                string role=Manor.IsAide(hover,heldRank)?"助手":M.JobOf(hover)==0?"耕种":"主岗";
+                Label(R(prompt.x,prompt.y+5,724,32),$"{ranks[heldRank]} × {amount}   /   {role}     ·     月产变化     ·     Esc 取消",18,gold,Center);
+                Label(R(prompt.x,prompt.y+36,724,38),OutputPreview(origin,-amount)+"     /     "+OutputPreview(hover,amount),21,ivory,Center);
+            }
+            else Label(prompt,ranks[heldRank]+"   /   "+(bulk?"同阶填满":"1 人")+"     "+info+"     ·     Esc 取消",20,ivory,Center);
+            Rect token=R(Mathf.Clamp(mouse.x+19,4,W-117),Mathf.Clamp(mouse.y-57,80,H-50),110,41);
+            Fill(token,gold); Stroke(In(token,3),brass);
+            Label(token,ranks[heldRank]+" × "+amount,18,deep,Center);
+        }
+    }
+}

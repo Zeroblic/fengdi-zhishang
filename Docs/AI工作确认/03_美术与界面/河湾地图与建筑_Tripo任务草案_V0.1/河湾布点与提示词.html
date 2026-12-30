@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>河湾庄园 · Tripo 布点与提示词｜草案 V0.1</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#18382f;--soft:#587063;--cream:#f4f0e6;--line:#d4d0bd;--gold:#a45b23}
+body{margin:0;color:var(--ink);background:var(--cream);font:15px/1.6 'Microsoft YaHei UI','Microsoft YaHei',sans-serif}
+button{cursor:pointer;font:inherit;line-height:1.45;color:inherit;background:none;border:0;padding:0}
+button:focus-visible,a:focus-visible{outline:3px solid #d2832d;outline-offset:3px;z-index:6}
+a{color:inherit;text-underline-offset:4px}
+main,header>div{width:min(1450px,94%);margin:auto}
+header{background:#102e27;color:#fff6db;border-bottom:3px solid #c89d5e;padding:18px 0}
+header>div,.row,.bar,.switch,.copyrow{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:'SimSun','Songti SC',serif;font-weight:700;line-height:1.25}
+h1{font-size:clamp(23px,2.4vw,34px);letter-spacing:.06em}
+h1 small{font:12px 'Microsoft YaHei UI',sans-serif;color:#e3c28e;white-space:nowrap;letter-spacing:.1em}
+header p{font-size:14px;color:#d5dfca}header b{color:#f7d392}
+main{margin:22px auto}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,29%);gap:24px;align-items:start}
+.bar{margin-bottom:10px}
+.bar>span,.caption,footer,.quiet{font-size:13px;color:var(--soft)}
+.switch{gap:3px;background:#e4e2d4;padding:3px;border-radius:7px}
+.switch button{padding:5px 14px;border-radius:5px;font-weight:600;font-size:14px}
+.switch button[aria-pressed=true]{color:#fff8df;background:var(--ink)}
+#map{position:relative;isolation:isolate;width:100%;aspect-ratio:1672/941;background:#3f553d;overflow:hidden;border:1px solid #9f996f;border-radius:5px}
+#ground{position:absolute;display:block;max-width:none;z-index:-1;pointer-events:none;user-select:none}
+#pins{position:absolute;inset:0}
+.pin{position:absolute;transform:translate(-50%,-50%);background:#102e27ee;color:white;border:1px solid #fff1ce;border-radius:50%;width:27px;height:27px;line-height:25px;font-size:13px;font-weight:700;text-align:center;box-shadow:0 1px 4px #101508ac}
+.pin b{display:block;pointer-events:none;white-space:nowrap;position:absolute;top:50%;left:calc(100% + 4px);transform:translateY(-50%);padding:2px 6px;color:#fff8e3;border-radius:3px;font-size:13px;background:#112c25e8;font-weight:500;line-height:1.5}
+.left b{left:auto;right:calc(100% + 4px)}
+.top b{left:50%;top:auto;right:auto;bottom:calc(100% + 4px);transform:translateX(-50%)}
+.bottom b{left:50%;right:auto;top:calc(100% + 4px);transform:translateX(-50%)}
+.pin.empty{background:#f8ebc8;color:#5b371b;border:2px solid #ba8a40;line-height:23px}
+.pin.near{background:#873d2b}.pin.lord{background:#3f4361}.pin.land{background:#446234;border-radius:6px}
+.pin:hover,.pin.on{z-index:4;box-shadow:0 0 0 3px #f9d979,0 2px 5px #0f1911;color:#181c12;background:#ffe1a0;border-color:#4f3110}
+.pin.on b,.pin:hover b{background:#ffe1a0;color:#282513;font-weight:bold}
+.caption{margin-top:8px;display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+#spot{margin-top:12px;padding:10px 14px;background:#e9e7d8;border-left:3px solid #8f692b;font-size:14px}
+#spot strong{margin-right:12px}#spot p{margin-top:3px}
+#spot button{font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:4px;color:#834516;margin-right:14px}
+aside{border-top:4px solid #a2793d;background:#fffcf3;padding:16px 18px;box-shadow:0 1px 5px #4434161a;border-radius:3px;min-width:0}
+#meta{font:600 13px/1.5 Consolas,monospace;color:var(--gold);letter-spacing:.05em}
+h2{font-size:24px;margin:8px 0}#location{font-size:14px;font-weight:bold;color:#6a4824}
+#brief{margin:9px 0 14px}
+.copyrow{border-top:1px solid var(--line);padding-top:12px;font-size:14px;font-weight:600}
+#copy{color:#fff8df;background:#244a3c;border-radius:4px;font-size:13px;padding:5px 12px}
+textarea{width:100%;display:block;resize:vertical;min-height:135px;height:170px;background:#f3f0e6;border:1px solid #e1d9c3;padding:9px;font:14px/1.42 'Segoe UI',sans-serif;color:#34483e;margin:10px 0;border-radius:4px}
+#path{display:block;overflow-wrap:anywhere;font-size:13px;color:#52675e;margin:6px 0 2px}
+#lists{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+#lists section{border-top:1px solid #9f9d7c;padding-top:7px}
+h3{font-size:15px;margin-bottom:5px}
+h3 small{font-size:12px;font-weight:400;color:#6b6447;float:right}
+.pick{display:flex;align-items:center;text-align:left;border-bottom:1px solid #dedbcc;width:100%;font-size:14px;padding:7px 9px;border-radius:3px}
+.pick span{font:bold 13px Consolas,monospace;color:var(--gold);width:41px}
+.pick:hover{background:#e7e1cd}.pick[aria-pressed=true]{background:#1b4437;color:white}.pick[aria-pressed=true] span{color:#ffda92}
+.row{margin:16px 0 6px}.row h2{font-size:21px}
+footer{margin:20px 0;padding:12px 0;border-top:1px solid var(--line)}
+@media(max-width:1100px){.layout{gap:14px}.pin{width:23px;height:23px;line-height:21px;font-size:12px}.pin.empty{line-height:19px}.pin b{font-size:12px;padding:1px 3px}.pin.land:not(.on):not(:hover) b{display:none}#lists{gap:10px}}
+@media(max-width:950px){.layout{grid-template-columns:1fr}textarea{height:100px;min-height:90px}#lists{grid-template-columns:1fr 1fr}header{padding:12px 0}main{margin:14px auto}}
+@media(max-width:620px){.pin{width:18px;height:18px;line-height:16px;font-size:10px}.pin.empty{line-height:14px}.pin b{display:none}.switch button{padding:4px 9px}h3 small{display:none}#lists{gap:12px}.pick{padding:7px 3px}.pick span{width:32px}.pin.on{box-shadow:0 0 0 2px #f9d979}}
+@media(max-width:500px){.pin,.pin.empty{width:3.55vw;height:3.55vw;line-height:1;display:grid;place-items:center;font-size:clamp(8px,2.35vw,11px);border-width:1px}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>河湾庄园 · 素材布点 <small>TRIPO　/　草案 V0.1</small></h1>
+<p>建议先试 <b>小堡、农舍、交易所</b>　·　仅有计划，未生成模型</p>
+</div></header>
+<main>
+<div class="layout">
+<section aria-label="地图点位">
+<div class="bar"><div class="switch"><button id="core">堡院与村落</button><button id="full">九片外围</button><button id="clean">看原图</button></div>
+<span>点编号看布置，或从下方清单选素材</span></div>
+<div id="map"><img id="ground" src="../庄园_河湾封地大范围全景_概念草案_V0.4.png" alt="河湾封地 V0.4 旧底图，含原有建筑"><div id="pins"></div></div>
+<div class="caption"><span id="key"></span><span>原图 1672 × 941　·　左上为原点</span></div>
+<div id="spot" aria-live="polite"></div>
+</section>
+<aside aria-live="polite">
+<div id="meta"></div><h2 id="title"></h2><div id="location"></div><p id="brief"></p>
+<div class="copyrow"><label for="prompt">Tripo 单件提示词</label><button id="copy">复制提示词</button></div>
+<textarea readonly lang="en" id="prompt" spellcheck="false"></textarea>
+<p class="quiet">只复制文字，不调用服务。建议原件归档：</p>
+<code id="path"></code>
+</aside>
+</div>
+<div class="row"><h2>12 件母件 · 分批制作</h2><p class="quiet">每件 1 个候选，CLI 预估 110 积分。分组数字不是已扣费用。</p></div>
+<div id="lists"></div>
+<footer>现有概念图用于核对位置，不是重构后预览。编号是试玩点位，不是区域编号或施工顺序。✦ 为建议景物位置。<br>
+<a href="任务清单.md">任务清单与落盘路径</a>　·　<a href="../庄园_城堡与农庄_概念草案_V0.3.png">局部比例参考</a>　·　<a href="../商用美术资源草案_V0.1/选材册.html">查已有素材</a></footer>
+</main>
+<script>
+"use strict";
+const tasks = [["B01","小型主堡","Keep","中央高地 · #0","方塔与细长厅连为一体，城门朝下坡。低矮院墙、旗和东侧断墙基另做；空出台基与天文台之间的空隙。","Compact pale limestone square keep attached to one narrow great hall with a steep dark slate gable, small arched entry on the long side, slightly weathered. No courtyard, outer walls, banners or other towers."],
+["B02","木骨农舍","Cottage","井院西侧 · #5、6，另供 #7–22 选建","两户共用一栋单层母件，调朝向、屋顶和柴垛区分。Ⅱ加木阁楼，Ⅲ换石砌底层和双山墙。先试 #7 同地改田。","One modest single-storey peasant cottage, exposed dark oak frame, cream lime infill, thick weathered straw gable, low stone footings, one squat chimney. No annex, garden or fence."],
+["B03","沿街交易所","MarketHall","井院东侧 · #3","摊面朝院，长屋脊横排，北侧让开兵营。Ⅱ加侧棚，Ⅲ改双跨商廊。遮棚开合、灯和货物另挂，不把营业状态焊进建筑。","Short open-front oak market hall on stone footings, two heavy timber bays, muted clay tile gable, deep shaded counter recess. Bare shop front with no goods, lamps, awnings or signs."],
+["B04","铜顶天文台","Observatory","主堡东侧草台 · #1","低圆塔配铜绿穹顶，与方形主堡拉开距离。Ⅱ加木环廊，Ⅲ加石台与护栏。观测口和仪器独立，空岗时不要摆成开工状态。","Short circular pale masonry observatory with a small weathered verdigris copper dome, closed observation slit and a plain arched oak door. No attached instruments, spires or modern equipment."],
+["B05","长屋兵营","Barracks","交易所北侧 · #2","训练院向内，长屋向北退。Ⅱ加遮棚，Ⅲ加军需侧翼。用训练靶表达在岗，不用士兵人数暗示兵力。","Long low timber barracks with a continuous dark slate gable, stout stone end walls and a wide central double door, simple repeated bays. No flags, yard, targets, racks or weapons."],
+["B06","田边工具棚","FieldShed","普通田东缘 · #4，另供 #7–22 农田用","只做小棚，不做一整块麦田。Ⅰ田埂，Ⅱ分垄并加棚，Ⅲ加水渠；在岗作物单独铺。地力由点位决定，不另生成肥沃田。","Small open-sided farm tool shelter, three rough split oak posts visible from the front, one low thatched lean-to roof, narrow footprint, empty interior. No field, crops, fence or stored goods."],
+["O01","近敌营帐","RaiderTent","①西林 #11 · ②南原 #12 · ③东岸 #10","一顶旧麻布帐重复布置，西侧加原木、南侧加土垒、东侧加短栅。烟火另做；胜后整组撤走。去掉军饰、换浅布可试作村外安置帐。","One squat ridge tent of patched unbleached flax canvas, two short oak poles, rolled entry flap, dirty lower hem, rugged irregular silhouette. No emblems, guy ropes, campfire, poles for flags or camp scene."],
+["O02","领主石哨塔","Watchtower","④松岭至⑨暮湖 · 每区一座，避开建设面","用矮石塔搭配木栅、短墙或双塔轮廓。远低于主堡，不带固定旗。收复时塔留在原地，换旗后仍能在旁边选建住宅或农田。","One modest square stone frontier watchtower, squat rough grey rubble shaft, narrow slit windows and a projecting timber lookout under a dark hipped shingle roof. No flagpole, flag, crest, keep or curtain walls."],
+["L01","低拱石桥","StoneBridge","村西河湾 · 约 (655,505)","两端接西林与井院的土路，桥台按河宽修整。保留低矮桥栏；③东岸石桥是战场名称，不能据此挪走村西的桥。","Short medieval masonry bridge with two shallow open arches, slightly humped cobbled deck, low stone parapets and level approach ends. Isolated bridge only, no banks, water or road extensions."],
+["L02","石井","Well","三岔井院 · 约 (859,485)","放在住宅和摊位之间作比例参照。选低矮轮廓，不占点击区。若挤压东住宅，先去掉井架顶棚。","Low circular weathered limestone village well with a simple two-post oak windlass and spindle. No roof, paving, rope coil, loose bucket or water surface."],
+["L03","老橡树","Oak","堡门下坡弯道 · 约 (801,442)","保留树干下通路，树冠避开堡门和兵营。用作近景标志树，不拿同一株铺满西林。","Single mature European oak with a broad asymmetric olive green crown, sturdy visible forked trunk, irregular dense leaf clusters and high canopy clearance. Compact roots, no terrain or undergrowth."],
+["L04","山地冷杉","Fir","西林及北侧山脊 · 成组散布","做一株深绿冷杉试样，先看树冠缩小后是否连成黑块。与已有灌木、岩石混排，林边留出道路与松岭两块干地。","Single slender European silver fir, muted dark green stepped foliage masses, tapering conical crown, visible rough brown trunk base. Dense branch clusters, no undergrowth, snow or terrain."]];
+const suffix = " Realistic late medieval European river valley, subdued natural materials, clear silhouette from a high oblique strategy camera. One isolated game asset, no figures, text, ground slab or baked shadow.";
+const places = [[777,386,"主堡",0],
+[857,390,"天文台",3],
+[886,464,"兵营",4],
+[890,494,"交易所",2],
+[950,521,"普通田",5],
+[809,485,"西住宅",1],
+[837,502,"东住宅",1],
+[738,469,"西空地",1],
+[807,555,"南空地",5],
+[707,541,"肥沃地",5],
+[1295,490,"③ 东岸",6],
+[466,498,"① 西林",6],
+[818,695,"② 南原",6],
+[466,175,"④ 松岭甲",7],
+[243,411,"⑤ 赤原",7],
+[332,763,"⑥ 麦湾甲",7],
+[1450,786,"⑦ 蓝谷甲",7],
+[1525,436,"⑧ 白渡",7],
+[1467,186,"⑨ 暮湖甲",7],
+[390,225,"④ 松岭乙",7],
+[473,764,"⑥ 麦湾乙",7],
+[1276,746,"⑦ 蓝谷乙",7],
+[1325,217,"⑨ 暮湖乙",7],
+[655,505,"石桥",8],
+[859,485,"石井",9],
+[801,442,"橡树",10],
+[369,327,"林带",11]];
+const notes = ["东侧林边的短栅与破帐一起撤，不占村西石桥。","西侧林缘的栈道旁放旧帐与倒木。","南原路旁用旧帐和土垒，不让营地挡住向南的路。","西北山口清出两块林间台地；旧蓝旗偏西，不能用作甲点。","靠西侧狭道放短木栅，塔退到地块后。","留出临浅滩的甲地，塔和堤岸分开。","在岩壁背侧放哨塔，甲地留出通向乙的缺口。","哨塔靠后，河堤顺岸线布置；只留一块可建地。","东北湖岸留出塔与短城垛的位置，避开湖水和甲点。","西北乙地靠近陡坡，先整平再检查两栋能否同时放下。","乙点落在旧图河道附近，先校正河岸和高差，不让房子悬在河上。","谷口乙地单独接路，不从甲地的院子穿行。","湖西乙地与甲地之间留出岸线，塔不能压住任一点击点。"];
+const byId = id => document.getElementById(id);
+const batches = ["首轮试样","补齐建筑","营地与据点","选做景物"];
+const groups = [[0,1,2],[3,4,5],[6,7],[8,9,10,11]];
+const mainSite = [0,5,3,1,2,4,10,13,23,24,25,26];
+const offset = ["top","top","top","","","left","bottom","left","bottom","left",
+"","left","bottom","","left","left","bottom","left","top","left","","left","left","left","top","left",""];
+let selected=0, site=0, overview=false, clean=false;
+function button(label,fn,css=""){
+ const b=document.createElement("button");b.className=css;b.textContent=label;b.onclick=fn;return b;
+}
+function choose(i,n=mainSite[i]){
+ selected=i;site=n;overview=(n>=10&&n<=22)||n===26;clean=false;render();
+}
+function view(all){if(all!==overview)choose(all?6:0);else{clean=false;render()}}
+byId("full").onclick=()=>view(true);byId("core").onclick=()=>view(false);
+byId("clean").onclick=()=>{clean=!clean;render()};
+const choices=[];
+groups.forEach((items,g)=>{
+ const s=document.createElement("section");
+ const h=document.createElement("h3");h.innerHTML="<small>"+(items.length*110)+" 积分</small>P"+g+"　"+batches[g];s.append(h);
+ for(const i of items){
+  const b=button(tasks[i][1],()=>choose(i),"pick");
+  const k=document.createElement("span");k.textContent=tasks[i][0];b.prepend(k);s.append(b);choices[i]=b;
+ }
+ byId("lists").append(s);
+});
+function draw(){
+ const [x,y,w]=overview?[0,0,1672]:[566,302,535],h=w*941/1672;
+ const pct=n=>n*100+"%";
+ Object.assign(byId("ground").style,{width:pct(1672/w),height:pct(941/h),left:pct(-x/w),top:pct(-y/h)});
+ const pins=byId("pins");pins.replaceChildren();pins.hidden=clean;
+ byId("key").textContent=clean?"原图对照 · 旧屋、旧塔与营地均已画入背景":overview?"红色 3 营地 · 靛色 6 据点，共 13 个建设点":"深绿 7 座开局建筑 · 米白 3 块空地 · ✦ 景物";
+ const pin=(a,b,num,label,css,fn,tip)=>{
+  const p=button(num,fn,"pin "+css);p.style.left=pct((a-x)/w);p.style.top=pct((b-y)/h);
+  const c=document.createElement("b");c.textContent=label;p.append(c);p.title=tip;p.setAttribute("aria-label",tip);pins.append(p);
+ };
+ if(overview)pin(817,446,"⌂","中央庄园","top",()=>choose(0),"查看中央庄园");
+ places.forEach(([a,b,label,i],n)=>{
+  if(overview!==((n>=10&&n<=22)||n===26))return;
+  let css=n>22?"land":n>=13?"lord":n>=10?"near":n>=7?"empty":"";
+  const num=n>22?"✦":String(n);
+  pin(a,b,num,label,css+" "+offset[n]+(site===n?" on":""),()=>choose(i,n),num+" "+label+" · "+a+", "+b);
+ });
+}
+function render(){
+ const [id,title,slug,loc,brief,text]=tasks[selected],batch=groups.findIndex(g=>g.includes(selected));
+ byId("title").textContent=title;byId("location").textContent=loc;byId("brief").textContent=brief;
+ byId("meta").textContent=id+"   /   P"+batch+"   /   "+slug;
+ byId("prompt").value=text+suffix;byId("copy").textContent="复制提示词";
+ byId("path").textContent="Raw/"+id+"_"+slug+"/v01/";
+ for(const name of ["core","full","clean"])byId(name).setAttribute("aria-pressed",name==="clean"?clean:(name==="full")===overview);
+ choices.forEach((b,i)=>b.setAttribute("aria-pressed",i===selected));
+ draw();
+ const [x,y,label]=places[site],box=byId("spot");
+ const t=document.createElement("strong");t.textContent=(site>22?"✦ ":"#"+site+"　")+label;
+ box.replaceChildren(t,(site>22?"约 ":"")+"("+x+", "+y+")");
+ const p=document.createElement("p");
+ if(site<7)p.textContent=site===4?"开局普通田Ⅰ：田埂和裸土即可。升至Ⅱ再用工具棚，派工才出现作物。":"开局已建。"+(site===0?"主堡当前只做Ⅰ级，不提前摆出终局大城。":site===5||site===6?"两栋共用同一母件，住房不套用岗位状态。":"开局空岗。实际付费升级才换外观，单纯研究不变。");
+ else if(site<10)p.textContent=(site===9?"肥沃地只改变农田收益。":"开局是空地，不预摆建筑。")+" 木桩标出落点，住宅和农田都能建。";
+ else if(site<=22)p.textContent=notes[site-10]+(site<=12?" 收复后撤营显地，可建田或房。":" 收复后留塔换旗，靠旁的地可以另建田或房。");
+ else p.textContent="景观参照，不是可建点，不增加入口、产出或通行关系。";
+ box.append(p);
+ if(site>=7&&site<=22){
+  const links=site>=10?[places[site][3],1,5]:[1,5];
+  for(const j of links)box.append(button(j===1?"住宅方案":j===5?"农田方案":"占领前",()=>choose(j,site)));
+ }
+}
+byId("copy").onclick=async()=>{
+ const field=byId("prompt"),value=field.value;let ok=false;
+ try{await navigator.clipboard.writeText(value);ok=true}catch{
+ field.select();try{ok=document.execCommand("copy")}catch{}
+ }
+ if(field.value===value)byId("copy").textContent=ok?"已复制":"已选中，请按 Ctrl+C";
+};
+render();
+</script>
+</body>
+</html>
