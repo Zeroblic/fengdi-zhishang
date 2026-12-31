@@ -6,7 +6,7 @@ namespace Fief
     // One controller, three partials for drawing. Only Chapter owns the calendar.
     public sealed partial class Riverbend : MonoBehaviour
     {
-        enum Page { None, Site, People, Ledger, Prelude, Study, Army, Camp, Frontier, Battle, Guide, Decision, Danger, Confirm, Report, Help, Pause, Reset, Files, QuitCheck }
+        enum Page { None, Site, People, Ledger, Prelude, Study, Army, Camp, Frontier, Battle, Guide, Decision, Danger, Confirm, Report, Help, Pause, Reset, Files, QuitCheck, Prologue }
         Chapter chapter;
         Manor M => chapter.M;
         Page page, returnPage;
@@ -27,7 +27,8 @@ namespace Fief
         static string Signed(int n) => n.ToString("+0;-0;0");
         int FoodNet => chapter.ProjectedFood - M.Food;
         int GoldNet => chapter.ProjectedGold - M.Gold;
-        int NextTroops => chapter.ProjectedGold < 0 ? 0 : M.Recruits;
+        int ExpectedRecruits => chapter.ProjectedGold < 0 ? 0 : M.Recruits;
+        string ReinforcementForecast => $"下月归队 {M.Wounded} 人    /    预计新兵 {ExpectedRecruits} 人";
         string Season => M.Month is 12 or 1 or 2 ? "冬" : M.Month <= 5 ? "春" : M.Month <= 8 ? "夏" : "秋";
         string Date => $"第 {M.Year} 年   ·   {M.Month} 月   /   {Season}";
         bool Modal => page != Page.None && page != Page.Site;
@@ -46,20 +47,97 @@ namespace Fief
             // Never write the player's saves from a review run.
             saves = new SaveStore(System.IO.Path.Combine(evidence ?? Application.persistentDataPath, "Saves"));
         }
-        void StartGame()
+        void StartGame(bool withStory = false)
         {
             saveWarning = "";
             cover = dragging = false;
-            chapter = new Chapter();
+            // New campaigns vary. Saved chapters restore their own seed and draw counts.
+            chapter = evidence == null ? new Chapter(Guid.NewGuid().GetHashCode()) : new Chapter();
             noteTime = seasonTime = -5;
             notice = "";
             changedSite = -1;
             raised = 0;
             choice = 0;
             ResetMap();
-            Show(Page.Guide);
+            if (withStory) BeginStory(StoryExit.Guide);
+            else Show(Page.Guide);
         }
-        void ResetMap() { dragging=false; pan=Vector2.zero; zoom=1; }
+        readonly string[][] story = {
+            new[] { "老国王去世了。", "为了争夺王位，诸侯们发动了一场旷日持久的战争。", "多年以后，他们所争夺的王国，已不复存在。" },
+            new[] { "我的父亲曾是河湾庄园的主人。", "在那场战争中，他遭到了盟友的背叛。", "他的军队在行军途中遇伏，昔日的盟友趁机侵占了我们家族的土地。" },
+            new[] { "如今，我继承了父亲的爵位。", "一座破败的城堡，几名不愿离去的领民。", "这便是我的全部家业。" },
+            new[] { "但总有一天，", "我会让家族的旗帜，", "再次飘扬在这片土地之上。" },
+            new[] { "封地之上" }
+        };
+        readonly float[] storySeconds = { 8, 10, 7, 6, 3.5f };
+        readonly string[][] borderStory = {
+            new[] { "老骑士", "“大人，最后一面旗也升起来了。", "从这里一直到界碑，都是咱们家的旗。”" },
+            new[] { "我", "“父亲若是能亲眼看见这一切，该有多好。”" },
+            new[] { "老骑士", "“他一定会为您感到骄傲的，大人。", "只是……当年背叛您父亲的人，如今仍在这片大陆上享受着他的荣华富贵。”" },
+            new[] { "我", "“这些年，我们一直忙着夺回失去的东西。", "也是时候看看，外面的世界变成什么模样了。”" },
+            new[] { "我", "“去吧，把王国的地图拿来。”" },
+            new[] { "界碑之外" }
+        };
+        readonly float[] borderSeconds = { 6, 5, 10, 8, 4, 3.5f };
+        enum StoryExit { Guide, Routes, Plot }
+        StoryExit storyExit;
+        void BeginStory(StoryExit destination)
+        {
+            storyExit = destination;
+            storyIndex = 0;
+            storySince = Now;
+            Show(Page.Prologue);
+        }
+        int storyIndex;
+        float storySince;
+        void Prologue()
+        {
+            bool border = storyExit != StoryExit.Guide;
+            var pages = border ? borderStory : story;
+            var durations = border ? borderSeconds : storySeconds;
+            var e = Event.current;
+            var skipArea = R(1370,799,186,64);
+            bool click = reviewClick || (e.type == EventType.MouseDown && e.button == 0);
+            bool key = e.type == EventType.KeyDown;
+            bool skip = (click && skipArea.Contains(mouse)) || (key && e.keyCode == KeyCode.Escape);
+            bool next = click || (key && e.keyCode == KeyCode.Space);
+            if ((click && !reviewClick) || key) e.Use();
+            float elapsed = Now - storySince;
+            if (skip || next || elapsed >= durations[storyIndex])
+            {
+                if (skip || ++storyIndex == pages.Length)
+                {
+                    if (border) ShowVictoryDestination(storyExit == StoryExit.Plot);
+                    else Show(Page.Guide);
+                    return;
+                }
+                storySince = Now;
+                elapsed = 0;
+            }
+            if (e.type != EventType.Repaint) return;
+            var matrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.identity;
+            Fill(R(0,0,Screen.width,Screen.height), Color.black);
+            GUI.matrix = matrix;
+            float edge = Mathf.Min(elapsed, durations[storyIndex]-elapsed);
+            var white = new Color(1,1,1,Mathf.SmoothStep(0,1,edge/.8f));
+            var lines = pages[storyIndex];
+            if (lines.Length == 1) Label(R(0,350,W,200),lines[0],112,white,Center,true);
+            else
+            {
+                float offsetY = border ? (3-lines.Length)*40 : 0;
+                if (border)
+                    Label(R(0,306+offsetY,W,68),lines[0],28,new Color(.75f,.75f,.75f,white.a),Center,true);
+                for (int i=border?1:0;i<lines.Length;i++)
+                    Label(R(60,326+offsetY+i*80,W-120,80),lines[i],37,white,Center,true);
+                Label(R(0,799,W,64),"点击或按空格继续",20,C(0x999999),Center);
+                Label(skipArea,"跳过   Esc",21,skipArea.Contains(mouse)?Color.white:C(0xaaaaaa),Center);
+            }
+        }
+        public ManorStudy grove;
+        bool InGrove => grove && grove.integrated;
+        void AlignMap() { if(InGrove) grove.Survey(mapArea,zoom,pan); }
+        void ResetMap() { dragging=false; pan=Vector2.zero; zoom=1; AlignMap(); }
         void Show(Page next, int index = 0)
         {
             dragging = false;
@@ -77,7 +155,7 @@ namespace Fief
             }
             if (next == Page.People) { tab = index; housePage=0; }
             if (next == Page.Frontier) pending=Cue.Map;
-            if (next == Page.Army) discharge = Math.Min(5, M.Troops);
+            if (next == Page.Army) discharge = Math.Min(5, M.Roster);
             CancelCard();
             if (next == Page.Site) pending = Cue.Site;
             else if (next == Page.Ledger) pending = Cue.Ledger;
@@ -171,12 +249,32 @@ namespace Fief
             pointerUsed = false; tooltip = "";
             bool painting = Event.current.type == EventType.Repaint;
             reviewClick = false;
+            if (painting && InGrove)
+            {
+                // A partial camera viewport must not leave uncleared pixels on
+                // ultrawide or tall displays outside the 16:9 interface.
+                float dx=offset.x/factor,dy=offset.y/factor;
+                if(dx>0){Fill(R(-dx,0,dx,H),deep); Fill(R(W,0,dx,H),deep);}
+                if(dy>0){Fill(R(0,-dy,W,dy),deep); Fill(R(0,H,W,dy),deep);}
+            }
             if (painting) ReviewInput();
+            if (page == Page.Prologue)
+            {
+                Prologue();
+                GUI.matrix = before;
+                return;
+            }
             StaffInput();
             Keys();
             block = Holding || (Modal && page != Page.Battle);
             if (page == Page.Battle) Battlefield();
             else if (cover) Cover();
+            else if (page == Page.Study)
+            {
+                // 3D 相机不覆盖顶栏，不能让上一帧的资源数字透出来。
+                Fill(R(0,0,W,78),deep);
+                Fill(R(0,78,W,H-78),C(0x071613,114));
+            }
             else
             {
                 floating = page == Page.Site ? SiteRect() : default;
@@ -191,7 +289,7 @@ namespace Fief
             if (page == Page.Site) SitePanel();
             else if (Modal && page != Page.Battle)
             {
-                float top = cover ? 0 : 78;
+                float top = cover || page == Page.Study ? 0 : 78;
                 float end = page == Page.Guide ? 772 : H;
                 Fill(R(0,top,W,end-top), C(0x071613,155));
                 switch (page)

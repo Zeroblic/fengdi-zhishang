@@ -1,0 +1,85 @@
+build-b.log
+[Fief] PASS: 744 domain checks.
+[Fief] East 6v6 at 8s (ours/enemy): guard 57.16/43.99, attack 46.20/49.85
+[Fief] Lake attack only: 28v28 39.5s, 40v28 18s
+[Fief] PASS: 598 chapter checks.
+[Fief:frontier] natural detour complete: months=16, troops=11, size=9, prestige=19
+[Fief] PASS: 293 frontier checks.
+[Fief] PASS: research paths, upgrades, income, combat and recruitment.
+[Fief] PASS: 66 aide checks.
+[Fief:legacy] residents=12 idle=8 troops=6 food=50
+[Fief:v5] read June ready=6 wounded=0 rewritten=6
+[Fief] PASS: 89 save checks.
+FIEF_WINDOWS Succeeded: 706472348 bytes
+
+review-b.log
+[Fief] Riverbend ready 1366x768 / Microsoft YaHei, KaiTi
+[Fief:drill] pass=True
+[Fief:response] Opening -> Rout (RaidWon); intent=Bulwark -> Bulwark vs Trick; second volley -> Brace
+[Fief:tactics] Victory tick=33 troops=6 lost=4 enemyLost=6 survivors=2 trickRolls=6
+[Fief:tech] pass=True market=3 science=6 gold=18 trade=8
+[Fief:aide] preview=交易所 14 → 11 金 / 兵营 2 → 3 训练
+[Fief:aide] pass=True wings=1/1/2 workers=1/1/1 food=24 gold=11 science=13 troops=33
+[Fief:review] pass=True rain=True snow=True ledger=True empty=True retreat=True defeat=True tactics=True idle=True warning=True won=True built=True first=True report=True free=True restart=True upgrade=True
+
+frontier-review-b.log
+[Fief] Riverbend ready 1366x768 / Microsoft YaHei, KaiTi
+[Fief:field] area=2 trait=士气高涨 first=Rush approach=Standoff volley=Volley ticks=42
+[Fief:incident] area=2 beat=9 event=Reserves order=Attack
+[Fief:incident] area=2 beat=25 event=EnemyReserves order=Attack
+[Fief:incident] area=2 beat=41 event=OurLeaderLost order=Attack
+[Fief:campaign] area=2 turn=4 army=12 enemy=10 result=Victory held=1 troops=5
+[Fief:field] area=7 trait=容易冒进 first=Clash approach=Breakthrough volley=Volley ticks=92
+[Fief:incident] area=7 beat=9 event=Brace order=Attack
+[Fief:incident] area=7 beat=25 event=EnemyReserves order=Attack
+[Fief:incident] area=7 beat=41 event=Brace order=Attack
+[Fief:incident] area=7 beat=57 event=Fog order=Attack
+[Fief:incident] area=7 beat=73 event=Brace order=Attack
+[Fief:incident] area=7 beat=89 event=OurLeaderLost order=Attack
+[Fief:campaign] area=7 turn=8 army=22 enemy=21 result=Victory held=2 troops=1
+[Fief:field] area=8 trait=箭术精湛 first=Clash approach=Standoff volley=Barrage ticks=35
+[Fief:incident] area=8 beat=9 event=Reserves order=Attack
+[Fief:incident] area=8 beat=25 event=Flank order=Attack
+[Fief:campaign] area=8 turn=9 army=20 enemy=15 result=Victory held=3 troops=14
+[Fief:field] area=6 trait=行事谨慎 first=Clash approach=Bulwark volley=Volley ticks=55
+[Fief:incident] area=6 beat=9 event=Brace order=Attack
+[Fief:incident] area=6 beat=25 event=Flank order=Attack
+[Fief:incident] area=6 beat=41 event=OurLeaderLost order=Attack
+[Fief:campaign] area=6 turn=10 army=22 enemy=18 result=Victory held=4 troops=11
+[Fief:field] area=5 trait=擅长包抄 first=Clash approach=Encircle volley=Volley ticks=28
+[Fief:incident] area=5 beat=9 event=Feint order=Attack
+[Fief:incident] area=5 beat=25 event=EnemyReserves order=Attack
+[Fief:campaign] area=5 turn=11 army=22 enemy=13 result=Victory held=5 troops=17
+[Fief:field] area=1 trait=善于偷袭 first=Clash approach=Ambush volley=Volley ticks=20
+[Fief:incident] area=1 beat=9 event=Feint order=Attack
+[Fief:campaign] area=1 turn=11 army=17 enemy=8 result=Victory held=6 troops=14
+[Fief:field] area=4 trait=严阵以待 first=Bulwark approach=Standoff volley=Volley ticks=78
+[Fief:incident] area=4 beat=9 event=Brace order=Attack
+[Fief:incident] area=4 beat=25 event=Fog order=Attack
+[Fief:incident] area=4 beat=41 event=Feint order=Attack
+[Fief:incident] area=4 beat=57 event=EnemyReserves order=Attack
+[Fief:incident] area=4 beat=73 event=OurLeaderLost order=Attack
+[Fief:campaign] area=4 turn=13 army=26 enemy=24 result=Victory held=7 troops=8
+[Fief:field] area=3 trait=部队松散 first=Clash approach=Standoff volley=Volley ticks=37
+[Fief:incident] area=3 beat=9 event=EnemyReserves order=Attack
+[Fief:incident] area=3 beat=25 event=OurLeaderLost order=Attack
+[Fief:campaign] area=3 turn=13 army=8 enemy=6 result=Victory held=8 troops=3
+[Fief:field] area=9 trait=战术多变 first=Clash approach=Encircle volley=Volley ticks=75
+[Fief:incident] area=9 beat=9 event=Feint order=Attack
+[Fief:incident] area=9 beat=25 event=Brace order=Attack
+[Fief:incident] area=9 beat=41 event=Fog order=Attack
+[Fief:incident] area=9 beat=57 event=Brace order=Attack
+[Fief:incident] area=9 beat=73 event=Flank order=Attack
+[Fief:campaign] area=9 turn=16 army=30 enemy=28 result=Victory held=9 troops=11
+[Fief:border] pass=True plot=False page=Frontier
+[Fief:campaign] pass=True turns=16 held=9 prestige=19 plot22=1 guide=True
+[Fief:blocked] seed=13 event=EnemyLeaderLost cause=Blocked pass=True
+[Fief:blocked] seed=36 event=OurLeaderLost cause=Blocked pass=True
+[Fief:blocked] seed=4 event=Feint cause=Blocked pass=True
+[Fief:blocked] seed=12 event=Fog cause=Blocked pass=True
+[Fief:blocked] seed=1 event=Flank cause=Blocked pass=True
+
+load-review-b.log
+[Fief] Riverbend ready 1366x768 / Microsoft YaHei, KaiTi
+[Fief:aide] readback=True
+[Fief:readback] june=True canceled=True autoMay=True backup=False

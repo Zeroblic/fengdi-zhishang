@@ -102,7 +102,25 @@ namespace Fief
         {
             if (id <= 0 || id >= levels.Length || Level(id) >= MaxLevel) return 0;
             if (Level(id) == 0) return B.NewSiteCost;
-            bool second = Level(id) == 1;
+            return UpgradePrice(id, Level(id)+1);
+        }
+
+        // 仅估算选中这栋到目标等级的实际施工支出，不包含科技或助手所。
+        public int UpgradeBudget(int site, int tech)
+        {
+            if (site<=0 || site>=levels.Length || Level(site)==0) return 0;
+            int total=0;
+            for (int grade=Level(site)+1; grade<=MaxLevel; grade++)
+            {
+                total+=UpgradePrice(site,grade);
+                if (RequiredTech(site,farms[site],grade)==tech) return total;
+            }
+            return 0;
+        }
+
+        int UpgradePrice(int id, int target)
+        {
+            bool second = target == 2;
             return id switch
             {
                 1 => second ? B.StudySecond : B.StudyThird,

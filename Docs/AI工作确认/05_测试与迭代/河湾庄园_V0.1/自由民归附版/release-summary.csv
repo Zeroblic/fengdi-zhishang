@@ -1,0 +1,14 @@
+﻿id,result,grain,gold,renown,popDelta,freeDelta,rationsDelta,tentDelta,reloadedPop,held,spoils
+1,Victory,0,5,1,0,0,0,0,4,True,金币 +5     威望 +1     领地规模 +1
+2,Victory,10,0,1,0,0,0,0,4,True,粮食 +10     威望 +1     领地规模 +1
+3,Victory,6,0,1,0,0,0,0,4,True,粮食 +6     威望 +1     领地规模 +1
+4,Victory,0,14,3,0,0,0,0,4,True,金币 +14     威望 +3     领地规模 +1
+5,Victory,0,8,2,0,0,0,0,4,True,金币 +8     威望 +2     领地规模 +1
+6,Victory,8,0,2,1,1,2,0,5,True,粮食 +8     自由民 +1     威望 +2     领地规模 +1
+7,Victory,0,12,3,0,0,0,0,4,True,金币 +12     威望 +3     领地规模 +1
+8,Victory,7,0,2,1,1,2,0,5,True,粮食 +7     自由民 +1     威望 +2     领地规模 +1
+9,Victory,0,18,4,0,0,0,0,4,True,金币 +18     威望 +4     领地规模 +1
+6,Defeat,0,0,0,0,0,0,0,4,False,粮食 +8     自由民 +1     威望 +2     领地规模 +1
+6,Withdrawn,0,0,0,0,0,0,0,4,False,粮食 +8     自由民 +1     威望 +2     领地规模 +1
+8,Defeat,0,0,0,0,0,0,0,4,False,粮食 +7     自由民 +1     威望 +2     领地规模 +1
+8,Withdrawn,0,0,0,0,0,0,0,4,False,粮食 +7     自由民 +1     威望 +2     领地规模 +1

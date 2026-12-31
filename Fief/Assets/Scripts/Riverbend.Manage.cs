@@ -199,18 +199,21 @@ namespace Fief
 
         void Army()
         {
-            Head(R(486,183,628,540),$"兵营 {Manor.Grade(M.Level(2))}   /   常规军",$"现役 {M.Troops} 人    /    容量 {M.TroopCap} 人");
-            Label(R(524,301,541,84),$"本月军费  {M.Upkeep} 金      预计下月补充  {NextTroops} 人\n主岗 {M.MainWorkers(2)}/{M.Capacity(2)}  助手 {M.Aides(2)}/{M.AideLevel(2)}  训练 +{M.Training}   {(M.Researched(Tech.Muster)?$"点兵册 +{(chapter.ProjectedGold<0?0:M.MusterBonus)}   ":"")}超编 {Math.Max(0,M.Troops-M.TroopCap)} 人",19,ivory);
-            Label(R(524,392,337,82),"超编按双倍计费，每 10 人收 1 金，向上取整。缺金停补，仍付军费。",17,muted);
+            int excess=Math.Max(0,M.Roster-M.TroopCap);
+            Head(R(486,183,628,540),$"兵营 {Manor.Grade(M.Level(2))}   /   常规军",$"在册 {M.Roster} 人    /    容量 {M.TroopCap} 人    /    超编 {excess} 人");
+            Label(R(524,296,550,38),$"可战 {M.Troops} 人    /    {ReinforcementForecast}",20,mint,Left,true);
+            Label(R(524,334,550,35),$"主岗 {M.MainWorkers(2)}/{M.Capacity(2)}   助手 {M.Aides(2)}/{M.AideLevel(2)}   训练 +{M.Training}   {(M.Researched(Tech.Muster)?$"点兵册 +{(chapter.ProjectedGold<0?0:M.MusterBonus)}":"")}",18,ivory);
+            Label(R(524,368,334,34),$"本月军费 {M.Upkeep} 金，含伤兵 {M.Wounded} 人",18,gold);
+            Label(R(524,402,337,74),"伤兵占容量，缺金也归队。超编双倍计费，每 10 人收 1 金，向上取整。",17,muted);
             if(Button(R(873,407,200,51),"兵营与助手所")) OpenSite(2);
             Divide(522,482,556);
-            Label(R(525,508,201,47),"本次裁减",20,gold);
+            Label(R(525,508,226,47),M.Wounded>0?"裁减（先裁伤兵）":"本次裁减",20,gold);
             if(Button(R(760,508,52,47),"−",false,discharge>1)) discharge--;
             Label(R(819,508,91,47),discharge+" 人",21,ivory,Center);
-            if(Button(R(917,508,52,47),"+",false,discharge<M.Troops)) discharge++;
-            if(Button(R(984,508,90,47),"+10",false,discharge<M.Troops))discharge=Math.Min(discharge+10,M.Troops);
-            int after=M.Troops-discharge;
-            Label(R(524,562,548,44),$"裁后 {after} 人，本月节省 {M.Upkeep-(after+Math.Max(0,after-M.TroopCap)+9)/10} 金。",18,muted);
+            if(Button(R(917,508,52,47),"+",false,discharge<M.Roster)) discharge++;
+            if(Button(R(984,508,90,47),"+10",false,discharge<M.Roster))discharge=Math.Min(discharge+10,M.Roster);
+            int after=M.Roster-discharge, remainingWounded=Math.Max(0,M.Wounded-discharge);
+            Label(R(524,562,548,44),$"裁后可战 {after-remainingWounded} 人，伤兵 {remainingWounded} 人，本月节省 {M.Upkeep-M.UpkeepFor(after)} 金。",18,muted);
             bool empty=M.MainWorkers(2)==0;
             if(Button(R(522,630,167,51),"回地图派工",empty))
             {
@@ -218,8 +221,8 @@ namespace Fief
                 FocusSite(2);
                 Note($"把自由民或贵族拖到兵营，每岗训练 {M.Yield(2)} 人");
             }
-            if(Button(R(702,630,177,51),"选中超编",false,M.Troops>M.TroopCap))discharge=M.Troops-M.TroopCap;
-            if(Button(R(893,630,182,51),"确认裁军",true,discharge>0)) { M.Dismiss(discharge); Feedback(); discharge=Math.Min(discharge,M.Troops); }
+            if(Button(R(702,630,177,51),"选中超编",false,excess>0))discharge=excess;
+            if(Button(R(893,630,182,51),"确认裁军",true,discharge>0)) { M.Dismiss(discharge); Feedback(); discharge=Math.Min(discharge,M.Roster); }
         }
     }
 }

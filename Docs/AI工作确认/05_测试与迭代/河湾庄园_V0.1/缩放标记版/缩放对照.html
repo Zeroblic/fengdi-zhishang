@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>河湾全境 · 缩放标记｜封地之上</title>
+<style>
+:root{color-scheme:dark;--paper:#f1eee3;--faint:#a4bbb0;--gold:#ebc887;--line:#385046;--ink:#101f1b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--paper);background:radial-gradient(ellipse at 50% 0%,#19322b 0%,#0e1f1c 49%,#091412 100%);font:14px/1.55 "Microsoft YaHei","PingFang SC",sans-serif}
+main{width:min(100%,1406px);margin:auto;padding:0 20px 14px}
+header,nav,.set,.tools,#pair,.choices,figcaption,.links,footer{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+header,nav,figcaption,#pair,footer{justify-content:space-between}
+header{min-height:61px;border-bottom:1px solid var(--line);padding:8px 0}
+.brand{display:flex;align-items:center;gap:12px}
+.shield{width:31px;height:37px;color:var(--gold)}
+h1{font:600 24px/1.32 "Songti SC",SimSun,serif;letter-spacing:.09em;margin:0}
+.edition{font-size:12px;color:var(--gold);letter-spacing:.14em;border-left:1px solid #506559;padding-left:13px}
+button,a{cursor:pointer;color:inherit;font:inherit;white-space:nowrap;touch-action:manipulation}
+button{padding:6px 11px;border:1px solid transparent;border-radius:4px;background:transparent;line-height:1.45}
+button:hover{background:#29453b;color:#fff}
+button[aria-pressed=true]{border-color:#efd39c;color:#1c271f;background:var(--gold);font-weight:600}
+button:focus-visible,a:focus-visible{outline:2px solid #fbe0a5;outline-offset:3px}
+button svg{width:17px;height:17px;vertical-align:-3px;margin-right:6px}
+.tools button{border-color:#486154}
+#compare{color:var(--gold);border-color:#8b7954}
+#compare[aria-pressed=true]{background:#ebc887;color:#19251e}
+nav{padding:10px 0;gap:8px 18px}
+.set,.choices{gap:3px}
+.caption{color:var(--faint);font-size:12px;letter-spacing:.09em;padding-right:6px}
+.set small{font-size:12px;margin-left:5px;font-variant-numeric:tabular-nums;opacity:.87}
+#pair{padding:6px 9px;margin-bottom:10px;border:1px solid var(--line);border-radius:4px;background:#0e1c19}
+#pair button{font-size:13px;padding:4px 9px}
+#pair .tools{color:var(--faint);font-size:12px}
+#sides{color:var(--gold);font-size:13px}
+figure{margin:0}
+.stage{width:100%;max-width:1366px;margin:auto;position:relative;isolation:isolate;aspect-ratio:1366/768;overflow:hidden;background:#07100f;box-shadow:0 0 0 1px #9a845e,0 12px 42px #04090860;--cut:50%}
+.stage img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none}
+#left{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#divider{position:absolute;inset:0;pointer-events:none}
+#divider::before{content:"";position:absolute;top:0;bottom:0;left:var(--cut);width:2px;transform:translateX(-50%);background:#ffe6ae;box-shadow:0 0 0 1px #1e241ac0,0 0 10px #0009}
+#grip{position:absolute;left:clamp(19px,var(--cut),calc(100% - 19px));top:50%;width:37px;height:37px;transform:translate(-50%,-50%);display:grid;place-items:center;background:#14231df2;color:#ffe2a8;border:1px solid var(--gold);border-radius:50%;box-shadow:0 2px 9px #0009}
+#slider{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:ew-resize;touch-action:pan-y;opacity:0}
+#slider::-webkit-slider-runnable-track{height:100%}
+#slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:1px;height:100%}
+#slider::-moz-range-track{height:100%}
+#slider::-moz-range-thumb{width:1px;height:100%;border:0}
+#slider:focus-visible+#divider #grip{outline:3px solid white;outline-offset:3px}
+#missing{position:absolute;inset:0;display:grid;place-items:center;padding:20px;background:#0e1e1a;color:#f4d49d;text-align:center;overflow-wrap:anywhere}
+figcaption{min-height:47px;gap:5px 18px;padding:10px 0}
+#description{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px}
+#scene{color:var(--gold);font-weight:600}
+#note{color:#c6d4ca;font-size:13px}
+.links{gap:14px}
+a{color:var(--gold);font-size:13px;text-underline-offset:4px}
+a:hover{color:#fff4cd}
+footer{border-top:1px solid var(--line);padding:9px 0 0;color:var(--faint);font-size:12px}
+kbd{font:inherit;color:#dde4dc;border:1px solid #3f554b;border-radius:3px;padding:1px 5px;margin-right:4px}
+@media(min-width:980px){
+ main{--controls:200px;width:min(100%,1406px,max(998px,calc((100svh - var(--controls))*1366/768 + 40px)))}
+ main.comparing{--controls:256px}
+}
+@media(max-width:1060px){
+ main{padding-inline:12px}
+ .set button{font-size:13px;padding-inline:8px}
+ .set{gap:1px}
+}
+@media(max-width:880px){
+ nav,.set{justify-content:center}
+ .set{width:100%}
+ #pair{justify-content:center}
+ #pair .tools{justify-content:center}
+}
+@media(max-width:620px){
+ main{padding:0 9px 12px}
+ header{gap:8px}
+ .brand{gap:7px}
+ h1{font-size:19px}
+ .shield{width:22px;height:28px}
+ .edition,.caption,.hotkeys,#pair .hint{display:none}
+ .tools button,.set button,#pair button{font-size:12px;padding:6px 7px}
+ .set small{margin-left:2px}
+ .choices{justify-content:center}
+ figcaption{padding-top:12px}
+}
+@media(max-width:390px){h1{font-size:17px}.shield{display:none}.tools button svg{display:none}}
+/* Keep the full capture visible when comparing at maximum size. */
+body.focus{overflow:hidden;background:#050b09}
+body.focus main{max-width:none;width:100%;padding:0;height:100dvh;display:grid;grid-template-rows:1fr auto;align-items:center}
+body.focus header{grid-row:2;min-height:0;border:0;padding:5px 12px;justify-content:center;gap:12px}
+body.focus .brand,body.focus nav,body.focus footer,body.focus figcaption,body.focus #pair{display:none}
+body.focus figure{grid-row:1;min-height:0}
+body.focus .stage{width:min(100vw,calc((100dvh - 54px)*1366/768));max-width:none}
+#focusName{color:var(--gold);font-size:13px}
+body:not(.focus) #focusName{display:none}
+@media(max-width:640px){body.focus #focusName{display:none}}
+</style>
+</head>
+<body>
+<main id="review" class="comparing">
+  <header>
+    <div class="brand">
+      <svg class="shield" aria-hidden="true" viewBox="0 0 36 44" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M2 2h32v23q0 8-16 17Q2 33 2 25Z" fill="#204238"/>
+        <path d="M8 9h4v4h4V9h4v4h4V9h4v7l-2 2v6h-6v-4a2 2 0 0 0-4 0v4h-6v-6l-2-2Z" fill="currentColor" stroke="none"/>
+        <path d="M8 29q5-4 10 0t10 0m-17 4q4-3 7-1t6 1"/>
+      </svg>
+      <h1>河湾全境 · 缩放标记</h1>
+      <span class="edition">封地之上　/　实机审阅</span>
+    </div>
+    <span id="focusName"></span>
+    <div class="tools">
+      <button type="button" id="compare" aria-pressed="true" aria-controls="pair frame" title="切换开局对照（C）">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 1v18M6 4H2v12h4M14 4h4v12h-4M6 8l-2 2 2 2m8-4 2 2-2 2"/></svg>1× 开局对照
+      </button>
+      <button type="button" id="focus" aria-pressed="false" title="切换大图（F）">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6"/></svg><span id="focusLabel">大图</span>
+      </button>
+    </div>
+  </header>
+  <nav aria-label="实机取景">
+    <div class="set" role="group" aria-label="开局全图">
+      <span class="caption">开局 1×</span>
+      <button type="button" data-view="0">改版前</button>
+      <button type="button" data-view="1">改版后</button>
+    </div>
+    <div class="set" role="group" aria-label="新版缩放">
+      <span class="caption">新版缩放</span>
+      <button type="button" data-view="2">地名<small>1.5×</small></button>
+      <button type="button" data-view="3">岗位<small>2×</small></button>
+      <button type="button" data-view="4">村庄<small>4×</small></button>
+      <button type="button" data-view="5">井院<small>8×</small></button>
+    </div>
+    <div class="set" role="group" aria-label="新版悬停">
+      <span class="caption">悬停</span>
+      <button type="button" data-view="6">东岸<small>1×</small></button>
+      <button type="button" data-view="7">普通田<small>8×</small></button>
+    </div>
+  </nav>
+  <section id="pair" aria-label="左右开局版本">
+    <div class="choices">
+      <span class="caption">仅对照开局 1×</span>
+      <span id="sides">左：改版前　右：改版后</span>
+    </div>
+    <div class="tools">
+      <span class="hint">拖动分界线，或用 ← → 微调</span>
+      <button type="button" id="swap">交换左右</button>
+      <button type="button" id="center">居中</button>
+    </div>
+  </section>
+  <figure>
+    <div class="stage" id="frame">
+      <img id="right" src="Initial.png" alt="改版后，开局 1×" width="1366" height="768" draggable="false">
+      <img id="left" src="Before.png" alt="改版前，开局 1×" width="1366" height="768" draggable="false">
+      <input id="slider" type="range" min="0" max="100" step="0.5" value="50" aria-label="左右对照分界线">
+      <div id="divider">
+        <span id="grip"><svg width="24" height="18" viewBox="0 0 24 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 4-5 5 5 5m8-10 5 5-5 5"/></svg></span>
+      </div>
+      <div id="missing" role="alert" hidden></div>
+    </div>
+    <figcaption>
+      <div id="description" aria-live="polite" aria-atomic="true">
+        <span id="scene">左：改版前　右：改版后</span>
+        <span id="note">同为开局 1 倍。沿河岸拖动分界线，比较双行名牌和小纹章对道路、城堡的遮挡。</span>
+      </div>
+      <div class="links">
+        <a id="leftLink" href="Before.png" target="_blank" rel="noopener">左图 ↗</a>
+        <a id="rightLink" href="Initial.png" target="_blank" rel="noopener">右图 ↗</a>
+      </div>
+    </figcaption>
+  </figure>
+  <footer>
+    <span>实机截图 1366 × 768 · 倍率指游戏镜头 · 检查清晰度请打开原图</span>
+    <span class="hotkeys"><kbd>1–8</kbd>切图　<kbd>C</kbd>对照　<kbd>F</kbd>大图　<kbd>Esc</kbd>返回</span>
+  </footer>
+  <noscript>请启用本地 JavaScript 以切图和拖动对照。</noscript>
+</main>
+<script>
+'use strict';
+const views = [
+  ["Before.png","改版前","开局 1×","看东岸和山口周围，双行名牌遮住了哪些地形和道路？"],
+  ["Initial.png","改版后","开局 1×","外围据点改用小纹章。试着辨认东岸的位置，再切到「东岸 1×」查看悬停情报。"],
+  ["Tier15.png","据点地名","1.5×","查看短地名与「可攻」标识，辨认哪些据点已与领地接壤。"],
+  ["Tier2.png","建筑与岗位","2×","建筑名和岗位条展开。检查各条名牌能否对应到正确的建筑。"],
+  ["Tier4.png","村庄近景","4×","常驻名牌收起，保留小标记。看看哪些建筑仍能一眼认出。"],
+  ["Tier8.png","井院与集市","8×","看井院铺石、集市摊棚与屋顶，检查小标记是否挡住细节。"],
+  ["EastTip.png","悬停 · 东岸","1×","查看东岸的占领者、可攻状态、守军约数与建造点数量。"],
+  ["Tier8Hover.png","悬停 · 普通田","8×","指向普通田时显示提示，检查提示与田块的位置关系。"]
+];
+const el = id => document.getElementById(id);
+const byView = [...document.querySelectorAll('[data-view]')];
+const slider = el('slider');
+let current = 1, a = 0, b = 1, split = true;
+function slide(value) {
+  slider.value = value;
+  el('frame').style.setProperty('--cut', slider.value + '%');
+  slider.setAttribute('aria-valuetext', '左图占 ' + slider.value + '%');
+}
+function checkFiles() {
+  const failures = [el('left'),el('right')].filter(img => !img.hidden && img.complete && !img.naturalWidth);
+  el('missing').hidden = failures.length === 0;
+  el('missing').textContent = failures.length ? '未找到实机图：' + failures.map(img => img.getAttribute('src')).join('、') : '';
+}
+function loadImage(side, i) {
+  const [file,name,zoom] = views[i];
+  const img = el(side);
+  img.alt = name + '，' + zoom;
+  if (img.getAttribute('src') !== file) img.setAttribute('src', file);
+  el(side + 'Link').setAttribute('href', file);
+}
+function paint() {
+  el('review').classList.toggle('comparing',split);
+  el('compare').setAttribute('aria-pressed', String(split));
+  for (const id of ['pair','left','leftLink','slider','divider']) el(id).hidden = !split;
+  for (const btn of byView) btn.setAttribute('aria-pressed', String(!split && Number(btn.dataset.view) === current));
+  if (split) loadImage('left',a);
+  loadImage('right',split ? b : current);
+  el('rightLink').textContent = split ? '右图 ↗' : '查看原图 ↗';
+  const title = split ? '左：' + views[a][1] + '　右：' + views[b][1] : views[current][1] + ' · ' + views[current][2];
+  if (split) el('sides').textContent = title;
+  el('focusName').textContent = el('scene').textContent = title;
+  el('note').textContent = split ? '同为开局 1 倍。沿河岸拖动分界线，比较双行名牌和小纹章对道路、城堡的遮挡。' : views[current][3];
+  checkFiles();
+}
+function choose(i) { current=i; split=false; paint(); }
+function toggleCompare() {
+  if (split) { split=false; paint(); return; }
+  split=true;
+  slide(50);
+  paint();
+  slider.focus({preventScroll:true});
+}
+function toggleFocus() {
+  const active=document.body.classList.toggle('focus');
+  el('focus').setAttribute('aria-pressed',String(active));
+  el('focusLabel').textContent = active ? '返回' : '大图';
+}
+for (const btn of byView) btn.addEventListener('click',()=>choose(Number(btn.dataset.view)));
+for (const id of ['left','right']) {
+  el(id).addEventListener('error',checkFiles);
+  el(id).addEventListener('load',checkFiles);
+}
+el('compare').addEventListener('click',toggleCompare);
+el('swap').addEventListener('click',()=>{[a,b]=[b,a];paint();});
+el('center').addEventListener('click',()=>{slide(50);slider.focus({preventScroll:true});});
+el('focus').addEventListener('click',toggleFocus);
+slider.addEventListener('input',()=>slide(slider.value));
+document.addEventListener('keydown', e=>{
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  const k=e.key.toLowerCase();
+  if (/^[1-8]$/.test(k)) choose(Number(k)-1);
+  else if (k==='c' && !e.repeat) toggleCompare();
+  else if (k==='f' && !e.repeat) toggleFocus();
+  else if (k==='escape' && !e.repeat) {
+    if(document.body.classList.contains('focus')) toggleFocus();
+    else if(split) toggleCompare();
+  } else if(split && e.target!==slider && (k==='arrowleft' || k==='arrowright')) {
+    e.preventDefault(); slide(Number(slider.value)+(k==='arrowleft' ? -1 : 1));
+  }
+});
+slide(50);
+paint();
+</script>
+</body>
+</html>

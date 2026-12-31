@@ -1,0 +1,43 @@
+build-a.log
+[Fief] PASS: 744 domain checks.
+[Fief] East 6v6 at 8s (ours/enemy): guard 57.16/43.99, attack 46.20/49.85
+[Fief] Lake attack only: 28v28 39.5s, 40v28 18s
+[Fief] PASS: 598 chapter checks.
+[Fief:frontier] natural detour complete: months=16, troops=11, size=9, prestige=19
+[Fief] PASS: 332 frontier checks.
+[Fief] PASS: research paths, upgrades, income, combat and recruitment.
+[Fief] PASS: 66 aide checks.
+[Fief:legacy] residents=12 idle=8 troops=6 food=50
+[Fief:v5] read June ready=6 wounded=0 rewritten=6
+[Fief] PASS: 89 save checks.
+FIEF_WINDOWS Succeeded: 706475895 bytes
+
+frontier-review-a.log
+[Fief] Riverbend ready 1366x768 / Microsoft YaHei, KaiTi
+[Fief:campaign] area=2 turn=4 army=12 enemy=10 result=Victory held=1 troops=5
+[Fief:campaign] area=7 turn=8 army=22 enemy=21 result=Victory held=2 troops=1
+[Fief:campaign] area=8 turn=9 army=20 enemy=15 result=Victory held=3 troops=14
+[Fief:campaign] area=6 turn=10 army=22 enemy=18 result=Victory held=4 troops=11
+[Fief:campaign] area=5 turn=11 army=22 enemy=13 result=Victory held=5 troops=17
+[Fief:campaign] area=1 turn=11 army=17 enemy=8 result=Victory held=6 troops=14
+[Fief:campaign] area=4 turn=13 army=26 enemy=24 result=Victory held=7 troops=8
+[Fief:campaign] area=3 turn=13 army=8 enemy=6 result=Victory held=8 troops=3
+[Fief:campaign] area=9 turn=16 army=30 enemy=28 result=Victory held=9 troops=11
+[Fief:border] pass=True plot=False page=Frontier
+[Fief:campaign] pass=True turns=16 held=9 prestige=19 plot22=1 guide=True
+
+review-a.log
+[Fief] Riverbend ready 1366x768 / Microsoft YaHei, KaiTi
+[Fief:drill] pass=True
+[Fief:tech] pass=True market=3 science=6 gold=18 trade=8
+[Fief:aide] preview=交易所 14 → 11 金 / 兵营 2 → 3 训练
+[Fief:aide] pass=True wings=1/1/2 workers=1/1/1 food=24 gold=11 science=13 troops=33
+[Fief:review] pass=True rain=True snow=True ledger=True empty=True retreat=True defeat=True tactics=True idle=True warning=True won=True built=True first=True report=True free=True restart=True upgrade=True
+
+load-review-a.log
+[Fief] Riverbend ready 1366x768 / Microsoft YaHei, KaiTi
+[Fief:aide] readback=True
+[Fief:readback] june=True canceled=True autoMay=True backup=False
+
+Isolated review, slot-2.json (selected values)
+{'Food': 68, 'Gold': 99, 'Troops': 11, 'Wounded': 14, 'Holdings': 511, 'Turn': 16, 'Population': 7, 'Freemen': 4, 'Waiting': 1}

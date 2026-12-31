@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封地之上｜河湾庄园 · Tripo 开发日志</title>
+<style>
+:root{--ink:#173c33;--gold:#9a5422;--line:#c7c0a7;--base:#fffdf6;--note:#485f54}
+*{box-sizing:border-box}
+body{margin:0;background:#e8e5d9;color:#253d35;font:17px/1.82 "Microsoft YaHei","PingFang SC",sans-serif}
+main{width:min(1050px,96%);margin:auto}
+section{background:var(--base);margin:26px auto;padding:4.8%;box-shadow:0 4px 17px #1b312111}
+.band,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink);line-height:1.4;font-size:.84em;letter-spacing:.075em}
+.band{padding:0 0 14px;border-bottom:2px solid var(--ink)}
+.band span{color:var(--gold)}footer{padding-top:16px;border-top:1px solid var(--line);font:normal .76em/1.4 Consolas,"Microsoft YaHei",sans-serif;color:var(--note)}
+.kicker{font-size:.84em;letter-spacing:.13em;color:var(--gold);margin-top:1.8em;font-weight:bold}
+h1,h2,h3,strong,b{color:var(--ink)}
+h1,h2{font-family:"STZhongsong","SimSun",serif;font-size:clamp(28px,4.4vw,54px);letter-spacing:.015em;line-height:1.25;margin:.24em 0 .42em}
+h2{font-size:clamp(26px,3.7vw,44px)}h3{font-size:1.1em;margin:0 0 .2em}
+p{margin:.4em 0 1.14em;text-align:justify}p.lead{font-size:1.08em}
+figure{margin:0 0 1.22em}figure img{display:block;width:100%;height:auto}
+figcaption{color:var(--note);font-size:.83em;line-height:1.52;margin-top:.55em}
+figcaption b{color:var(--gold);margin-right:.5em}
+a{color:#235e4e;text-underline-offset:.2em;text-decoration-thickness:1px}
+a:hover{color:#8c461e}figure a:hover{outline:3px solid #a76d36;display:block}
+.couple,.split,.two{display:grid;grid-template-columns:1fr 1fr;gap:2%}
+.split{grid-template-columns:43% 1fr;gap:4%;align-items:center}
+.note{border-left:3px solid #b87837;padding:0 0 0 1em}
+.compare{margin:0 0 1.15em}
+.compare input{position:absolute;opacity:0;width:1px;height:1px}
+.compare label{display:inline-block;font-size:.86em;padding:.32em 1.3em;border:1px solid var(--ink);cursor:pointer;color:var(--ink);background:var(--base);margin-bottom:.7em}
+.compare input:focus-visible+label{outline:3px solid #b87837;outline-offset:3px}
+.compare input:checked+label{background:var(--ink);color:white}
+.compare span{font-size:.8em;color:var(--note);margin-left:1em}
+.compare figure{margin-bottom:0}
+table{width:100%;border-collapse:collapse;margin:0 0 1.2em;font-size:.9em;line-height:1.5}
+th,td{text-align:left;padding:.4em .62em;border-bottom:1px solid #dedac7}
+th{background:var(--ink);color:var(--base);font-weight:500}
+td:not(:first-child){font-family:Consolas,monospace}
+td:last-child,th:last-child{text-align:right}
+tr:nth-child(even){background:#f5f2e7}
+.scroll{overflow-x:auto}
+.links{display:flex;flex-wrap:wrap;gap:.3em 1.35em;margin:.7em 0 1.2em;font-size:.86em}
+@media screen{
+.compare .couple{display:block}
+.compare input:first-of-type:checked~.couple figure:last-child,.compare input:last-of-type:checked~.couple figure:first-child{display:none}
+}
+@media screen and (max-width:680px){
+body{font-size:15px}main{width:100%}section{margin:0 0 12px;padding:6% 4.6%}
+.band,footer{font-size:.74em;letter-spacing:0}.band span,footer span{text-align:right}
+.split,.two{display:block}.compare span{display:block;margin:0 0 .5em}
+table{white-space:nowrap;font-size:12px}h1,h2{margin-bottom:.6em}
+}
+@page{size:A4;margin:0}
+@media print {
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-size:10.35pt;line-height:1.65;background:#fff}
+main{width:100%}
+section{display:flex;flex-direction:column;box-shadow:none;width:210mm;height:296.8mm;margin:0;padding:13mm 15mm 11mm;break-after:page}
+section:last-child{break-after:auto}
+section>*{flex-shrink:0}
+.band{font-size:9.2pt;padding-bottom:3.3mm}
+footer{margin-top:auto;padding-top:3.2mm;font-size:8.2pt}
+.kicker{margin-top:5.5mm;font-size:8.8pt}h1{font-size:26pt}h2{font-size:21.5pt}h3{font-size:11.3pt}
+p{margin:0 0 3.6mm}figure{margin:0 0 4mm}figcaption{font-size:8.75pt;margin-top:1.6mm}
+.compare label,.compare input,.compare span,.links{display:none}
+#align .couple{display:block;width:150mm;margin:0 auto}
+#align figure{margin:0 auto 3mm}
+#align .compare{margin-bottom:0}
+table{font-size:9.45pt;margin-bottom:4mm}th,td{padding:1.25mm 2mm}
+.scroll{overflow:visible}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="opening">
+<div class="band"><b>封地之上　/　河湾庄园</b><span>经营地图　 ·　01 / 05</span></div>
+<div class="kicker">TRIPO　 /　 开发日志　　 2026.12.30</div>
+<h1>把庄园从风景里拆出来</h1>
+<p class="lead">原先，田垄、屋顶和营火都画在河谷里。玩家派人下田，或赶走营地里的强盗，画上的景物却留在原处。这次改造要让玩家从地图上看到自己做过的事。</p>
+<figure><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/TripoClose.png" target="_blank" rel="noopener"><img src="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/TripoClose.png" alt="庄园 3.5 倍近景"></a><figcaption><b>交付版 · 3.5 倍</b> 从左往右看：河上石桥、带长厅的主堡、铜顶天文台。开局还没有人下田，右下角只有土垄。</figcaption></figure>
+<div class="compare"><input type="radio" name="op" id="op1"><label for="op1">原版开局</label><input type="radio" name="op" id="op2" checked><label for="op2">分层版开局</label><span>切换对照，点击图像看原图</span><div class="couple"><figure><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/Before.png" target="_blank" rel="noopener"><img src="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/Before.png" alt="助手所版开局"></a><figcaption><b>改造前</b> 助手所版，旧地图与建筑在同一张画上。</figcaption></figure>
+<figure><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/After.png" target="_blank" rel="noopener"><img src="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/After.png" alt="分层版开局"></a><figcaption><b>改造后</b> 同一开局。保留九区关系，让建筑独立显示。</figcaption></figure></div></div>
+<p>《封地之上》是中世纪领地经营原型。已有的派工、科技、助手所和九区战役沿用原规则。本轮只改经营地图，保留 23 个地点的编号和 v5 存档。标题、商队和战场仍用旧图。</p>
+<footer>TRIPO　 /　 开发日志　 ·　 2026.12.30 <span>Windows 实机　 /　 1366 × 768</span></footer>
+</section>
+<section id="models">
+<div class="band"><b>封地之上　/　河湾庄园</b><span>单件建模　 ·　02 / 05</span></div>
+<div class="kicker">12:51 – 13:06　 /　 TRIPO API　 ·　 UTC+8</div>
+<h2>主堡少了一座长厅</h2>
+<p>第一件试样要求石砌方塔连着双坡长厅。转了一圈，只看到了方塔。此前单件试制到这里就停了。继续制作时，保留方塔，把清单里本来就要做的兵营长屋借来作长厅。</p>
+<figure><a href="../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Work/素材总览.png" target="_blank" rel="noopener"><img src="../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Work/素材总览.png" alt="十二件 Tripo 模型的正交渲染总览"></a><figcaption><b>按用途分组</b> 六件庄园建筑、两件外围设施、四件河谷景物。这里按图框大小排列，实际落地时另定比例。</figcaption></figure>
+<div class="split">
+<figure><a href="../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Work/B01_Keep/v01/B01_Keep_sheet.png" target="_blank" rel="noopener"><img src="../03_美术与界面/河湾地图与建筑_Tripo任务草案_V0.1/Work/B01_Keep/v01/B01_Keep_sheet.png" alt="B01 方塔每 30 度取景的十二个方向"></a><figcaption><b>B01 选角</b> 每隔 30° 查看轮廓，再微调到 334°。</figcaption></figure>
+<div>
+<h3>一座长屋，两种用途</h3>
+<p>兵营靠近交易所，长屋单独摆放。到了主堡，把同一座长屋放在方塔右后侧，加上院墙、门塔和旗帜，门口对准下坡路。这样补上了长厅，也没有重复消耗生成积分。</p>
+<h3>先看轮廓，再看细节</h3>
+<p>主堡靠方形轮廓，天文台靠铜绿圆顶，交易所靠红瓦区分。石桥实际是单大拱，营帐是圆锥顶；冷杉枝叶较疏，只在几处林缘成组点缀。这些差异都保留在样张里。</p>
+</div></div>
+<p class="note">输入为单件文字描述，强调统一的灰石、暗木与自然草色，不附地台、人物和字样。没有把庄园图上传给 Tripo，也没有用它生成整片河谷。</p>
+<footer>TRIPO　 /　 开发日志　 ·　 2026.12.30 <span>模型源件　 /　 GLB · 12 件</span></footer>
+</section>
+<section id="align">
+<div class="band"><b>封地之上　/　河湾庄园</b><span>分层与校正　 ·　03 / 05</span></div>
+<div class="kicker">制作记录　 /　 固定视角与落点</div>
+<h2>红旗为什么飘到了旗杆外？</h2>
+<p>OpenAI ImageGen 在原河湾图上清除建筑和营火，得到独立地形。C# 离线工具以 27° 俯角正交渲染各件模型，按 3 × 3 子像素采样，透明图长边约 720 像素。Unity 按建筑落地点叠放图像，不实时绘制三维模型。</p>
+<div class="compare"><input type="radio" name="fix" id="fix1"><label for="fix1">首轮问题</label><input type="radio" name="fix" id="fix2" checked><label for="fix2">修正后</label><span>切换对照，点击图像看原图</span><div class="couple"><figure><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/FirstTry.png" target="_blank" rel="noopener"><img src="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/FirstTry.png" alt="第一轮旗杆与斜墙偏移"></a><figcaption><b>第一轮</b> 看主堡上方：旗布悬空，右侧墙段斜插到天文台旁。</figcaption></figure>
+<figure><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/TripoClose.png" target="_blank" rel="noopener"><img src="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/TripoClose.png" alt="修复后墙、旗、门和标牌对齐"></a><figcaption><b>第三轮</b> 旗杆回到塔上，两段斜墙接回门楼。主堡名框让开屋顶，石桥两端移向路口。</figcaption></figure></div></div>
+<p>问题出在裁剪原点。地图窗口的偏移改变了旋转线段的位置，屋子没有移动，墙和旗杆却偏了。改成从屏幕零点裁剪，再统一计算平移与缩放。门洞透出的草地则用渲染时的内部遮挡面挡住，保留原始 GLB。</p>
+<footer>TRIPO　 /　 开发日志　 ·　 2026.12.30 <span>对照　 /　 同一开局 · 同一倍率</span></footer>
+</section>
+<section id="play">
+<div class="band"><b>封地之上　/　河湾庄园</b><span>游戏内验证　 ·　04 / 05</span></div>
+<div class="kicker">18:54 – 18:56　 /　 最终构建与自动走查</div>
+<h2>看一块田，也看整片领地</h2>
+<p>农田的作物覆盖比例跟主岗人数走。Ⅱ级田边多一座工具棚，Ⅲ级再加水渠。天文台、兵营和交易所有主岗人员才亮灯；单独留下助手，不会把停工的楼画成开工。</p>
+<div class="two">
+<figure><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/ShiftFilled.png" target="_blank" rel="noopener"><img src="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/ShiftFilled.png" alt="普通田二级填满主岗"></a><figcaption><b>派工</b> 普通田升至Ⅱ级，Shift 派入两人后主岗 2/2，作物铺满田垄。</figcaption></figure>
+<figure><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/NewFarm.png" target="_blank" rel="noopener"><img src="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/NewFarm.png" alt="暮湖乙建田并派入一名农奴"></a><figcaption><b>建田</b> 暮湖乙新田 1/1。存档重读后，地点和在岗人数保持一致。</figcaption></figure>
+</div>
+<figure><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/UnifiedMap.png" target="_blank" rel="noopener"><img src="../05_测试与迭代/河湾Tripo制作记录_V0.1/实机/UnifiedMap.png" alt="收复九区后的领地全景"></a><figcaption><b>收复 9 / 9</b> 三处营地撤帐，六处领主哨塔保留并改挂绿旗。哨塔留在建造点旁，不会赠送住宅。</figcaption></figure>
+<div class="two"><div><h3>点下去，还是原来那块地吗？</h3>
+<p>为避开树林和水面，松岭乙与麦湾乙挪到空地。测试分别点击新位置，返回的仍是 #19 和 #20。核对时也检查了 #22 建田和读档。</p></div>
+<div><h3>旧版与新版跑同一条路线</h3>
+<p>两版均经 19 次月结收回九区，获得 19 威望，末战剩 22 兵。新版通过科技、换岗、手动档和自动档检查。这是本机自动走查，尚无真人试玩结论。</p></div></div>
+<footer>TRIPO　 /　 开发日志　 ·　 2026.12.30 <span>Unity 6000.7.1f1　 /　 Windows 64 位</span></footer>
+</section>
+<section id="proof">
+<div class="band"><b>封地之上　/　河湾庄园</b><span>使用证明与署名　 ·　05 / 05</span></div>
+<div class="kicker">2026.12.30　 /　 任务回执</div>
+<h2>十二件模型的来处</h2>
+<p>Tripo CLI 0.11.6 调用文字生成模型，版本 P2-20260801，开启贴图，关闭 PBR。下表按清单编号列出成功任务，完成时间为北京时间。B01 是此前的 110 积分试样；本次新生成 11 件，消耗 1,210 积分，共计 1,320 积分。</p>
+<div class="scroll"><table><thead><tr><th>清单与用途</th><th>完成时间</th><th>Tripo 任务号</th><th>积分</th></tr></thead>
+<tbody><tr><td>B01　方塔</td><td>12:51:42</td><td>ad7590ea-832c-4340-8d64-876d32bcd2b3</td><td>110</td></tr>
+<tr><td>B02　木骨农舍</td><td>12:58:26</td><td>3a1b4caf-bad6-4e82-b67f-37f57dd80f94</td><td>110</td></tr>
+<tr><td>B03　交易所</td><td>12:59:35</td><td>6eaf2b6d-1ec3-42c6-ae97-b276cb55575c</td><td>110</td></tr>
+<tr><td>B04　天文台</td><td>13:00:33</td><td>88b3488e-c6fc-47be-a75e-f3141f554377</td><td>110</td></tr>
+<tr><td>B05　长屋</td><td>13:02:33</td><td>31ba689a-5dea-49b9-82ed-4293bbc9012d</td><td>110</td></tr>
+<tr><td>B06　工具棚</td><td>13:03:28</td><td>60454339-e971-48a9-9797-49b4bb398f28</td><td>110</td></tr>
+<tr><td>O01　营帐</td><td>13:05:13</td><td>04c94fc9-d5c9-4c9d-beb9-5e5199876c0e</td><td>110</td></tr>
+<tr><td>O02　哨塔</td><td>13:06:34</td><td>a0ad77cd-9057-4ba1-b3fd-27e466c4b68d</td><td>110</td></tr>
+<tr><td>L01　石桥</td><td>13:01:28</td><td>8472241e-1780-42ac-bf22-df05ae879ef1</td><td>110</td></tr>
+<tr><td>L02　石井</td><td>13:02:35</td><td>a1523cf3-1f72-4b1f-b34a-e6b81b86dfb8</td><td>110</td></tr>
+<tr><td>L03　老橡树</td><td>13:03:32</td><td>822bff79-c3e0-4b8c-b5aa-eee9721dbbc5</td><td>110</td></tr>
+<tr><td>L04　山地冷杉</td><td>13:05:40</td><td>7d2ea393-0fe2-4669-bbfb-c78b65bedd2e</td><td>110</td></tr></tbody></table></div>
+<div class="links"><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/Proof/Tripo_API_使用证明.png">使用证明总览</a><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/Proof/CLI_原始回执_01.png">CLI 原文 1</a><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/Proof/CLI_原始回执_02.png">原文 2</a><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/Proof/CLI_原始回执_03.png">原文 3</a><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/Proof/B02_task.json.png">B02 任务原件</a><a href="../05_测试与迭代/河湾Tripo制作记录_V0.1/Proof/B02_result.json.png">B02 输出原件</a></div>
+<h3>项目分工与素材说明</h3>
+<p><strong>主策划</strong>负责创意、核心规则、取舍与美术方向。<strong>Codex</strong> 辅助整理清单与提示词、调用 Tripo、编写渲染工具和地图代码、执行测试并整理日志。<strong>Tripo</strong> 生成上表模型；<strong>OpenAI ImageGen</strong> 编辑项目已有的河湾全景概念图。场景组合、墙旗、作物、灯火和交互标记由程序完成。</p>
+<p><strong>既有声音</strong>沿用 Tetraktys 的中世纪曲目演绎（Wikimedia Commons，PD-self），以及 Kenney 和 Freesound 多位作者的 CC0 音效。曲目、作者与许可链接见随附的 AudioCredits.md。美术加工细节见 ArtCredits.md。</p>
+<p class="note">本日志记录既有原型上的这轮改造。任务号、积分来自本地保存的 Tripo 回执，截图另附，并非官方后台认证。等级外观仍复用母件，冬季使用冷色覆盖；下一步要请玩家在不读面板时辨认空岗与已收复区域。</p>
+<div class="links"><a href="../../../Fief/ArtCredits.md">美术来源</a><a href="../../../Fief/AudioCredits.md">声音与许可</a></div>
+<footer>TRIPO　 /　 开发日志　 ·　 2026.12.30 <span>河湾庄园　 /　 Tripo 分层版 · V0.1</span></footer>
+</section>
+</main>
+</body>
+</html>

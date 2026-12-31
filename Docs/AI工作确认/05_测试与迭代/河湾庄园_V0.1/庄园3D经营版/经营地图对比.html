@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>河湾庄园 · 经营地图替换前后</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#ebe9d5;background:#101e1c;font:15px/1.5 "Microsoft YaHei",sans-serif}
+main{width:min(96vw,1366px,calc((100dvh - 168px) * 1.7786));min-width:min(96vw,720px);margin:14px auto}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font:600 24px/1.4 SimSun,serif;letter-spacing:.04em;margin:0;color:#f1db9e}
+button,a{font:inherit;color:#f4e0ab;text-decoration:none}
+button{border:1px solid #8f805a;padding:6px 14px;cursor:pointer;background:#192f2c}
+button[aria-pressed=true]{color:#112322;background:#dfc082}
+button:hover,a:hover{filter:brightness(1.2);text-decoration:underline}
+figure{position:relative;margin:12px 0;aspect-ratio:1366 / 768;box-shadow:0 0 0 1px #8f805a;--split:36%}
+img{display:block;width:100%;height:100%}
+#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure::after{content:"";position:absolute;left:var(--split);top:0;bottom:0;width:2px;background:#ffdc88;box-shadow:0 0 6px black;pointer-events:none}
+input{flex:1;min-width:60px;accent-color:#dfc082;cursor:ew-resize}
+footer{flex-wrap:nowrap}
+p{margin:8px 0;color:#b3c5b9;font-size:13px}
+</style>
+<main>
+<header><h1>河湾庄园 · 经营地图</h1>
+<nav><button type="button" aria-pressed="true">1 × 全图</button><button type="button" aria-pressed="false">3.5 × 井院</button><a href="SpringStaff.png">春耕</a><a href="UnifiedMap.png">九区收复</a></nav></header>
+<figure><img id="live" src="03-manor.png" alt="新版实时三维经营地图"><img id="old" src="Before.png" alt="原版分层经营地图"></figure>
+<footer><a id="before" href="Before.png">旧版 · 分层图</a><input type="range" aria-label="从左侧显示的旧版比例" min="0" max="100" value="36"><a id="after" href="03-manor.png">新版 · 实时 3D</a></footer>
+<p>拖动滑杆对比，拉至最左只看新版。两侧均为 Windows 经营版实机截图，1366 × 768。同一游戏倍率，地块位置和取景范围已调整，不是逐像素对位。</p>
+</main>
+<script>
+const figure=document.querySelector("figure"), slider=document.querySelector("input");
+slider.oninput=()=>figure.style.setProperty("--split",slider.value+"%");
+const buttons=document.querySelectorAll("button");
+buttons.forEach((button,i)=>button.onclick=()=>{
+  buttons.forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+  document.querySelector("#live").src=document.querySelector("#after").href=i?"TripoClose.png":"03-manor.png";
+  document.querySelector("#old").src=document.querySelector("#before").href=i?"BeforeClose.png":"Before.png";
+});
+</script>
+</html>

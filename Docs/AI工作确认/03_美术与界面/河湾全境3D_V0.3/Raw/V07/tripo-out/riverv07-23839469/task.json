@@ -1,0 +1,33 @@
+{
+  "task_id": "23839469-499f-49db-864c-4205d8719a46",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "One medieval windmill, chunky tapered whitewashed masonry tower on a rough stone footing, warm wood shingle cap and four large individual complete crossed wooden sails with worn linen fabric. Oak access steps and a small pitched porch. Clearly legible striking silhouette. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "delight": true,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 180000,
+    "model_version": "v3.5-20261108",
+    "negative_prompt": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials",
+    "texture_quality": "extreme",
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "detailed",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 75,
+  "created_at": "2026-12-30T18:43:26.489962Z",
+  "completed_at": "2026-12-30T18:46:26.540622Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "task_id": "ec52bd6d-bb76-466c-8243-d17544b1bf69",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "One compact asymmetrical river baron's stronghold with a tall octagonal pale limestone donjon and crenellated parapet, attached stone halls with layered verdigris copper roofs around a tiny walled yard. A prominent vaulted gate with studded oak door, carved tracery. Noble practical military construction. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "delight": true,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 180000,
+    "model_version": "v3.5-20261108",
+    "negative_prompt": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials",
+    "texture_quality": "extreme",
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "detailed",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 75,
+  "created_at": "2026-12-30T18:40:40.656926Z",
+  "completed_at": "2026-12-30T18:44:17.591459Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

@@ -1,0 +1,232 @@
+[before] E:\Code\封地之上\Fief/Builds/ZoomQA/InitialGame/Win64/Fief.exe -fief-grove-review -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile E:\Code\封地之上\Fief/Builds/ZoomQA/before.log
+exit=0   logfile_sha256=0A01C40AB64AE1737AC99AC213798ADBE8659619225D8097E02148DE1EEAE320
+[Fief:grove-review] pass=True held=9 plot19=0 plot22=1
+
+[warm] unity run E:\Code\封地之上\Fief\Builds\ZoomQA/Stage --editor-path C:\Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Unity.exe --no-tail --timeout 600 --log-file E:\Code\封地之上\Fief\Builds\ZoomQA/warm.log -- -nographics
+exit=0   logfile_sha256=0D2B65D86FD86DB35928346065783886805BECF82A0809F324BC5399DB686D28
+
+[tiers] unity run E:\Code\封地之上\Fief\Builds\ZoomQA/Stage --editor-path C:\Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Unity.exe --no-tail --timeout 600 --log-file E:\Code\封地之上\Fief\Builds\ZoomQA/tiers.log -- -nographics -executeMethod FiefBuild.Windows
+exit=0   logfile_sha256=7E6BAD65C80C1E666246B9F305DB6F1AFEB561FBB447EDDD65611BCEFC943F24
+FIEF_WINDOWS Succeeded: 706473039 bytes
+
+[tiersMap] E:\Code\封地之上\Fief/Builds/ZoomQA/Stage/Builds/Win64/Fief.exe -fief-grove-review -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile E:\Code\封地之上\Fief/Builds/ZoomQA/tiersMap.log
+exit=0   logfile_sha256=012D48CDC196E96130A5CB585CC44725F0749ED67D74B6C96CBB736C75B8783E
+[Fief:grove-review] pass=True held=9 plot19=0 plot22=1
+
+[storyBefore] E:\Code\封地之上\Fief/Builds/ZoomQA/StoryGame/Win64/Fief.exe -fief-review -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile E:\Code\封地之上\Fief/Builds/ZoomQA/storyBefore.log
+exit=0   logfile_sha256=D97BB6A2B1FAF74155A8E0C92DB419B2A298D8156AA3CA97A87C972BE460132D
+[Fief:review] pass=True rain=True snow=True ledger=True empty=True retreat=True defeat=True tactics=True idle=True warning=True won=True built=True first=True report=True free=True restart=True upgrade=True
+
+[ranger] unity run E:\Code\封地之上\Fief\Builds\ZoomQA/Stage --editor-path C:\Program Files/Unity/Hub/Editor/6000.7.1f1/Editor/Unity.exe --no-tail --timeout 600 --log-file E:\Code\封地之上\Fief\Builds\ZoomQA/ranger.log -- -nographics -executeMethod FiefBuild.Windows
+exit=0   logfile_sha256=2514BAC4A9F5E6F9894916FAC852D441C9C8860DB5117F63506A6AEAE9AF6A00
+FIEF_WINDOWS Succeeded: 706474063 bytes
+
+[rangerMap] E:\Code\封地之上\Fief/Builds/ZoomQA/Stage/Builds/Win64/Fief.exe -fief-grove-review -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile E:\Code\封地之上\Fief/Builds/ZoomQA/rangerMap.log
+exit=0   logfile_sha256=28E095F30B962BAC2270B4FF24A2E363B33E9C18B0DA2FE56F47A5C596D86130
+[Fief:vale] span=520 depth=453.95 seats=6
+[Fief:valley-art] terrain=80 cliffInstances=8 fullResolution=12/12
+[Fief:grove-assets] renderers=1580 bad=0 missing=[] pass=True
+[Fief:grove-state] phase=initial village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=7 towers=6 green=0 open=0 houses=0 farms=0 workers=0 pass=True
+[Fief:grove-full] phase=initial sites=23 maxError=0.000136 pass=True
+[Fief:grove-targets] phase=initial zoom=1 pins=19/19 labels=0/0 badges=9/9 visible=True maxError=0.000136 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=1
+[Fief:grove-targets] phase=initial zoom=1.5 pins=19/19 labels=9/9 badges=0/0 visible=True maxError=0.000136 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=1.5
+[Fief:grove-targets] phase=initial zoom=2 pins=19/19 labels=19/19 badges=0/0 visible=True maxError=0.000164 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=2
+[Fief:grove-targets] phase=initial zoom=3.5 pins=19/19 labels=19/19 badges=0/0 visible=True maxError=0.000409 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=3.5
+[Fief:grove-targets] phase=initial zoom=4 pins=19/19 labels=0/0 badges=9/9 visible=True maxError=0.000311 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=4
+[Fief:grove-targets] phase=initial zoom=8 pins=19/19 labels=0/0 badges=9/9 visible=True maxError=0.000608 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=8
+[Fief:grove-surface] pass=True
+[Fief:grove-state] phase=unified-fixture village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=0 workers=0 pass=True
+[Fief:grove-full] phase=unified sites=23 maxError=0.000136 pass=True
+[Fief:grove-targets] phase=owned zoom=1 pins=23/23 labels=0/0 badges=0/0 visible=True maxError=0.000136 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=1
+[Fief:grove-targets] phase=owned zoom=1.5 pins=23/23 labels=0/0 badges=0/0 visible=True maxError=0.000183 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=1.5
+[Fief:grove-targets] phase=owned zoom=2 pins=23/23 labels=23/23 badges=0/0 visible=True maxError=0.000164 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=2
+[Fief:grove-targets] phase=owned zoom=3.5 pins=23/23 labels=23/23 badges=0/0 visible=True maxError=0.000409 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=3.5
+[Fief:grove-targets] phase=owned zoom=4 pins=23/23 labels=0/0 badges=0/0 visible=True maxError=0.000329 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=4
+[Fief:grove-targets] phase=owned zoom=8 pins=23/23 labels=0/0 badges=0/0 visible=True maxError=0.000629 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=8
+[Fief:grove-state] phase=built-19 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=1 farms=0 workers=0 pass=True
+[Fief:grove-state] phase=demolished-19 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=0 workers=0 pass=True
+[Fief:grove-state] phase=built-22 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=0 pass=True
+[Fief:grove-state] phase=sown-22 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=1 pass=True
+[Fief:grove-state] phase=idle-22 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=0 pass=True
+[Fief:grove-state] phase=restored-22 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=1 pass=True
+[Fief:grove-state] phase=all-fields village=True lamps=0 wings=0 houses=2 fields=4 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=13 workers=0 pass=True
+[Fief:grove-state] phase=after-all-fields village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=1 pass=True
+[Fief:grove-drops] zoom=1 pins=20/20 labels=20/20 visible=20/20 unchanged=True pass=True
+[Fief:grove-review] pass=True held=9 plot19=0 plot22=1
+
+[rangerWalk] E:\Code\封地之上\Fief/Builds/ZoomQA/Stage/Builds/Win64/Fief.exe -fief-review -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile E:\Code\封地之上\Fief/Builds/ZoomQA/rangerWalk.log
+exit=0   logfile_sha256=47D5CB0DF847594981283A656049157A477B1971322FFA9719711685B64AAD7F
+[Fief:vale] span=520 depth=453.95 seats=6
+[Fief:grove-state] phase=opening village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=7 towers=6 green=0 open=0 houses=0 farms=0 workers=0 pass=True
+[Fief:valley-art] terrain=80 cliffInstances=8 fullResolution=12/12
+[Fief:grove-assets] renderers=1580 bad=0 missing=[] pass=True
+[Fief:grove-state] phase=spring-staff village=True lamps=2 wings=0 houses=2 fields=2 planted=2 strips=6/6 tents=0 frontier=True tents=7 towers=6 green=0 open=0 houses=0 farms=0 workers=0 pass=True
+[Fief:grove-state] phase=east-built village=True lamps=3 wings=0 houses=2 fields=2 planted=2 strips=6/6 tents=0 frontier=True tents=5 towers=6 green=0 open=1 houses=0 farms=1 workers=0 pass=True
+[Fief:map] singleMap=True labelsAt=2 zoom=2
+[Fief:grove-state] phase=market-III village=True lamps=3 wings=0 houses=2 fields=2 planted=2 strips=6/6 tents=0 frontier=True tents=5 towers=6 green=0 open=1 houses=0 farms=1 workers=0 pass=True
+[Fief:tech] pass=True market=3 science=6 gold=18 trade=8
+[Fief:grove-state] phase=aide-waiting village=True lamps=2 wings=2 houses=2 fields=2 planted=2 strips=6/6 tents=0 frontier=True tents=5 towers=6 green=0 open=1 houses=0 farms=1 workers=0 pass=True
+[Fief:aide] preview=交易所 14 → 11 金 / 兵营 2 → 3 训练
+[Fief:grove-state] phase=aide-reassigned village=True lamps=3 wings=3 houses=2 fields=2 planted=2 strips=6/6 tents=0 frontier=True tents=5 towers=6 green=0 open=1 houses=0 farms=1 workers=0 pass=True
+[Fief:aide] pass=True wings=1/1/2 workers=1/1/1 food=24 gold=11 science=13 troops=33
+[Fief:grove-state] phase=field-II village=True lamps=1 wings=0 houses=2 fields=1 planted=1 strips=3/6 tents=0 frontier=True tents=7 towers=6 green=0 open=0 houses=0 farms=0 workers=0 pass=True
+[Fief:cards] pass=True upgraded=True shiftFilled=True mixedWithdrawal=True
+[Fief:review] pass=True rain=True snow=True ledger=True empty=True retreat=True defeat=True tactics=True idle=True warning=True won=True built=True first=True report=True free=True restart=True upgrade=True
+
+[rangerRead] E:\Code\封地之上\Fief/Builds/ZoomQA/Stage/Builds/Win64/Fief.exe -fief-load-review -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile E:\Code\封地之上\Fief/Builds/ZoomQA/rangerRead.log
+exit=0   logfile_sha256=9AFB5FBB8FF5ACD6882D53B7091E870D46CD595E86B9F47C13878D033F62D915
+[Fief:vale] span=520 depth=453.95 seats=6
+[Fief:aide] readback=True
+[Fief:grove-state] phase=loaded-june village=True lamps=3 wings=0 houses=2 fields=2 planted=2 strips=6/6 tents=0 frontier=True tents=5 towers=6 green=0 open=1 houses=0 farms=1 workers=0 pass=True
+[Fief:readback] june=True canceled=True autoMay=True backup=False
+
+[rangerLand] E:\Code\封地之上\Fief/Builds/ZoomQA/Stage/Builds/Win64/Fief.exe -fief-frontier-review -screen-fullscreen 0 -screen-width 1366 -screen-height 768 -logFile E:\Code\封地之上\Fief/Builds/ZoomQA/rangerLand.log
+exit=0   logfile_sha256=7A44F3AB5307837487BADC77D97E3F7B277B77AB4FB41AC7FE7773122970D1F7
+[Fief:vale] span=520 depth=453.95 seats=6
+[Fief:grove-state] phase=campaign-start village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=7 towers=6 green=0 open=0 houses=0 farms=0 workers=0 pass=True
+[Fief:incident] area=2 beat=9 event=Reserves order=Attack
+[Fief:incident] area=2 beat=25 event=EnemyReserves order=Attack
+[Fief:incident] area=2 beat=41 event=OurLeaderLost order=Attack
+[Fief:campaign] area=2 turn=4 army=12 enemy=10 result=Victory held=1 troops=5
+[Fief:incident] area=7 beat=9 event=Brace order=Attack
+[Fief:incident] area=7 beat=25 event=EnemyReserves order=Attack
+[Fief:incident] area=7 beat=41 event=Brace order=Attack
+[Fief:incident] area=7 beat=57 event=Fog order=Attack
+[Fief:incident] area=7 beat=73 event=Brace order=Attack
+[Fief:incident] area=7 beat=89 event=OurLeaderLost order=Attack
+[Fief:campaign] area=7 turn=8 army=22 enemy=21 result=Victory held=2 troops=1
+[Fief:incident] area=8 beat=9 event=Reserves order=Attack
+[Fief:incident] area=8 beat=25 event=Flank order=Attack
+[Fief:campaign] area=8 turn=9 army=20 enemy=15 result=Victory held=3 troops=14
+[Fief:incident] area=6 beat=9 event=Brace order=Attack
+[Fief:incident] area=6 beat=25 event=Flank order=Attack
+[Fief:incident] area=6 beat=41 event=OurLeaderLost order=Attack
+[Fief:campaign] area=6 turn=10 army=22 enemy=18 result=Victory held=4 troops=11
+[Fief:incident] area=5 beat=9 event=Feint order=Attack
+[Fief:incident] area=5 beat=25 event=EnemyReserves order=Attack
+[Fief:campaign] area=5 turn=11 army=22 enemy=13 result=Victory held=5 troops=17
+[Fief:incident] area=1 beat=9 event=Feint order=Attack
+[Fief:campaign] area=1 turn=11 army=17 enemy=8 result=Victory held=6 troops=14
+[Fief:incident] area=4 beat=9 event=Brace order=Attack
+[Fief:incident] area=4 beat=25 event=Fog order=Attack
+[Fief:incident] area=4 beat=41 event=Feint order=Attack
+[Fief:incident] area=4 beat=57 event=EnemyReserves order=Attack
+[Fief:incident] area=4 beat=73 event=OurLeaderLost order=Attack
+[Fief:campaign] area=4 turn=13 army=26 enemy=24 result=Victory held=7 troops=8
+[Fief:incident] area=3 beat=9 event=EnemyReserves order=Attack
+[Fief:incident] area=3 beat=25 event=OurLeaderLost order=Attack
+[Fief:campaign] area=3 turn=13 army=8 enemy=6 result=Victory held=8 troops=3
+[Fief:incident] area=9 beat=9 event=Feint order=Attack
+[Fief:incident] area=9 beat=25 event=Brace order=Attack
+[Fief:incident] area=9 beat=41 event=Fog order=Attack
+[Fief:incident] area=9 beat=57 event=Brace order=Attack
+[Fief:incident] area=9 beat=73 event=Flank order=Attack
+[Fief:campaign] area=9 turn=16 army=30 enemy=28 result=Victory held=9 troops=11
+[Fief:border] pass=True plot=False page=Frontier
+[Fief:grove-state] phase=campaign-unified village=True lamps=3 wings=0 houses=2 fields=2 planted=2 strips=6/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=0 workers=0 pass=True
+[Fief:grove-state] phase=campaign-new-farm village=True lamps=3 wings=0 houses=2 fields=2 planted=1 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=1 pass=True
+[Fief:campaign] pass=True turns=16 held=9 prestige=19 plot22=1 guide=True
+
+[oldLoad] E:\Code\封地之上\Fief/Builds/ZoomQA/Extract/Win64/Fief.exe -fief-load-review -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -logFile E:\Code\封地之上\Fief/Builds/ZoomQA/oldLoad.log
+exit=0   logfile_sha256=35089A8824746A14C27A60353980A4A808E87D98B931E6F5CAE42B1A7E136B79
+[Fief:vale] span=520 depth=453.95 seats=6
+[Fief:aide] readback=True
+[Fief:grove-state] phase=loaded-june village=True lamps=3 wings=0 houses=2 fields=2 planted=2 strips=6/6 tents=0 frontier=True tents=5 towers=6 green=0 open=1 houses=0 farms=1 workers=0 pass=True
+[Fief:readback] june=True canceled=True autoMay=True backup=False
+
+[hdMap] E:\Code\封地之上\Fief/Builds/ZoomQA/Extract/Win64/Fief.exe -fief-grove-review -screen-fullscreen 0 -screen-width 1920 -screen-height 1080 -logFile E:\Code\封地之上\Fief/Builds/ZoomQA/hdMap.log
+exit=0   logfile_sha256=66335328C8C511CC0EC67D3B0954495EEADD7B9C19CF5C9B6C17BB172A1E0163
+[Fief:vale] span=520 depth=453.95 seats=6
+[Fief:valley-art] terrain=80 cliffInstances=8 fullResolution=12/12
+[Fief:grove-assets] renderers=1580 bad=0 missing=[] pass=True
+[Fief:grove-state] phase=initial village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=7 towers=6 green=0 open=0 houses=0 farms=0 workers=0 pass=True
+[Fief:grove-full] phase=initial sites=23 maxError=0.000126 pass=True
+[Fief:grove-targets] phase=initial zoom=1 pins=19/19 labels=0/0 badges=9/9 visible=True maxError=0.000126 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=1
+[Fief:grove-targets] phase=initial zoom=1.5 pins=19/19 labels=9/9 badges=0/0 visible=True maxError=0.000136 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=1.5
+[Fief:grove-targets] phase=initial zoom=2 pins=19/19 labels=19/19 badges=0/0 visible=True maxError=0.000164 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=2
+[Fief:grove-targets] phase=initial zoom=3.5 pins=19/19 labels=19/19 badges=0/0 visible=True maxError=0.000409 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=3.5
+[Fief:grove-targets] phase=initial zoom=4 pins=19/19 labels=0/0 badges=9/9 visible=True maxError=0.000329 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=4
+[Fief:grove-targets] phase=initial zoom=8 pins=19/19 labels=0/0 badges=9/9 visible=True maxError=0.000608 unchanged=True pass=True
+[Fief:keeps] owned=False hits=6 pass=True zoom=8
+[Fief:grove-surface] pass=True
+[Fief:grove-state] phase=unified-fixture village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=0 workers=0 pass=True
+[Fief:grove-full] phase=unified sites=23 maxError=0.000126 pass=True
+[Fief:grove-targets] phase=owned zoom=1 pins=23/23 labels=0/0 badges=0/0 visible=True maxError=0.000126 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=1
+[Fief:grove-targets] phase=owned zoom=1.5 pins=23/23 labels=0/0 badges=0/0 visible=True maxError=0.000183 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=1.5
+[Fief:grove-targets] phase=owned zoom=2 pins=23/23 labels=23/23 badges=0/0 visible=True maxError=0.000164 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=2
+[Fief:grove-targets] phase=owned zoom=3.5 pins=23/23 labels=23/23 badges=0/0 visible=True maxError=0.000409 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=3.5
+[Fief:grove-targets] phase=owned zoom=4 pins=23/23 labels=0/0 badges=0/0 visible=True maxError=0.000329 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=4
+[Fief:grove-targets] phase=owned zoom=8 pins=23/23 labels=0/0 badges=0/0 visible=True maxError=0.000629 unchanged=True pass=True
+[Fief:keeps] owned=True hits=6 pass=True zoom=8
+[Fief:grove-state] phase=built-19 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=1 farms=0 workers=0 pass=True
+[Fief:grove-state] phase=demolished-19 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=0 workers=0 pass=True
+[Fief:grove-state] phase=built-22 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=0 pass=True
+[Fief:grove-state] phase=sown-22 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=1 pass=True
+[Fief:grove-state] phase=idle-22 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=0 pass=True
+[Fief:grove-state] phase=restored-22 village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=1 pass=True
+[Fief:grove-state] phase=all-fields village=True lamps=0 wings=0 houses=2 fields=4 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=13 workers=0 pass=True
+[Fief:grove-state] phase=after-all-fields village=True lamps=0 wings=0 houses=2 fields=1 planted=0 strips=0/6 tents=0 frontier=True tents=0 towers=6 green=6 open=13 houses=0 farms=1 workers=1 pass=True
+[Fief:grove-drops] zoom=1 pins=20/20 labels=20/20 visible=20/20 unchanged=True pass=True
+[Fief:grove-review] pass=True held=9 plot19=0 plot22=1
+
+[ranger-Check-Story] & "$q/Publish.ps1" Check Story ranger
+verified E:\Code\封地之上\Fief\Assets 405
+source: 5 zoom files verified
+verified E:\Code\封地之上\Fief\Builds\Win64 192
+exit=0
+[ranger-Pack-Story] & "$q/Publish.ps1" Pack Story ranger
+verified E:\Code\封地之上\Fief\Assets 405
+source: 5 zoom files verified
+verified E:\Code\封地之上\Fief\Builds\Win64 192
+copy Ready status=1
+verified E:\Code\封地之上\Fief\Builds\ZoomQA\Extract\Win64 192
+FCD14297C079DE83790E545D7B5312948A8D253C79BFBCC4F59ACFB7652DC12E  封地之上_河湾庄园_缩放标记版_Win64.zip
+archive bytes=527540454
+exit=0
+[ranger-Install-Story] & "$q/Publish.ps1" Install Story ranger
+verified E:\Code\封地之上\Fief\Assets 405
+source: 5 zoom files verified
+verified E:\Code\封地之上\Fief\Builds\Win64 192
+verified E:\Code\封地之上\Fief\Builds\Win64_ZoomReady 192
+verified E:\Code\封地之上\Fief\Builds\ZoomQA\Extract\Win64 192
+path verified: E:\Code\封地之上\Fief\Builds\Win64_ZoomReady
+path verified: E:\Code\封地之上\Fief\Builds\Win64
+path verified: E:\Code\封地之上\Fief\Builds\Win64_PreZoom_20261231
+applied E:\Code\封地之上\Fief\Assets/Scripts\Riverbend.Map.cs
+applied E:\Code\封地之上\Fief\Assets/Scripts\Riverbend.Frontier.cs
+applied E:\Code\封地之上\Fief\Assets/Scripts\Riverbend.Cards.cs
+applied E:\Code\封地之上\Fief\Assets/Scripts\Riverbend.Events.cs
+applied E:\Code\封地之上\Fief\Assets/Scripts\Riverbend.GroveReview.cs
+Ready: "E:\Code\封地之上\Fief\Builds\Win64\Fief.exe"
+verified E:\Code\封地之上\Fief\Builds\Win64 192
+verified E:\Code\封地之上\Fief\Builds\Win64_PreZoom_20261231 192
+active=E:\Code\封地之上\Fief\Builds\Win64 base=Story
+exit=0
+[ranger-RestoreTest-Story] & "$q/Publish.ps1" RestoreTest Story ranger
+copy Rehearsal status=1
+verified E:\Code\封地之上\Fief\Builds\ZoomQA/RestoreTest/Win64 192
+recovered originals in extra copy: 5 sources + 192 player files
+exit=0
+[Edge - local review] exit=0

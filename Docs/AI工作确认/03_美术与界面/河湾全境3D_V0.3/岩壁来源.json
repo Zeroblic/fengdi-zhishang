@@ -1,0 +1,16 @@
+{
+  "id": "rock_face_03",
+  "source": "https://polyhaven.com/a/rock_face_03",
+  "authors": {
+    "Dario Barresi": "Photography",
+    "Rico Cilliers": "Processing"
+  },
+  "license": "CC0",
+  "file": {
+    "size": 15319503,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rock_face_03/rock_face_03_diff_4k.jpg",
+    "md5": "50105980b509029b9040f43b1f6ddc71"
+  },
+  "importedAs": "Fief/Assets/Manor3D/Art/Fine/Vale/Granite.jpg",
+  "sha256": "83148536C125CEE3A2E2FC1368C8851AD4C87AEF8B8BB35C5129D82D223EFFB3"
+}

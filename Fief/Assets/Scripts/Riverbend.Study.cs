@@ -20,85 +20,182 @@ namespace Fief
         static readonly string[] branches = { "农 耕", "商 贸", "营 造", "军 备", "侦 察", "战 术" };
         static readonly int[] symbols = { 0, 1, 5, 6, 7, 3 };
         int studyId, studyGoal, studySite;
+        Manor studyOwner;
         int[] CurrentTree => Tech.Military(studyId) ? military : economy;
+        static string TreeName(int id) => Tech.Military(id) ? "军事" : "经济";
+        static bool OnRoute(int goal,int item)
+        {
+            var route=Tech.At(goal).Route;
+            for(int i=0;i<route.Count;i++) if(route[i]==item) return true;
+            return false;
+        }
 
+        // 同一局只记住未完成的查阅目标；重开、读档、换目标不会继承其他局的定位。
         void BeginStudy(int target)
         {
             noteTime = -10;
+            studyPlan=false;
             studySite = page == Page.Site ? selected : -1;
-            if (studySite>0 && M.UpgradeTech(studySite)>=0) target=M.UpgradeTech(studySite);
-            if (studySite<0 && !M.CanResearch(target))
+            if (studySite>0)
             {
-                for (int i=0; i<Tech.Count; i++)
-                    if (M.CanResearch(i)) { target=i; break; }
+                int needed=M.UpgradeTech(studySite);
+                if(needed>=0) target=needed;
             }
+            else if (studyOwner==M && !M.Researched(studyGoal)) target=studyGoal;
+            else if (!M.CanResearch(target))
+            {
+                target=FirstStudy(economy);
+                int alternative=FirstStudy(military);
+                if (M.Researched(target) || (!M.CanResearch(target) && M.CanResearch(alternative)))
+                    target=alternative;
+            }
+            studyOwner=M;
             studyGoal = studyId = target;
         }
 
-        static Rect NodeRect(int pos) => R(164 + pos%3*292, 265 + pos/3*139, 246, 103);
+        int FirstStudy(int[] ids)
+        {
+            foreach(int id in ids) if(M.CanResearch(id)) return id;
+            foreach(int id in ids) if(!M.Researched(id) && M.HasPrerequisites(id)) return id;
+            foreach(int id in ids) if(!M.Researched(id)) return id;
+            return ids[0];
+        }
+
+        // 总览用于选科技，路线页用于拆解目标。两者共用右侧的研究操作。
+        bool studyPlan;
+        static Rect NodeRect(int pos) => R(142 + pos%3*292, 251 + pos/3*145, 250, 103);
 
         void TreeTab(Rect rect, string title, int[] ids)
         {
-            int learned = 0, ready = 0;
-            foreach (int id in ids)
+            bool current=ids==CurrentTree;
+            if(current) Fill(R(rect.x+20,180,rect.width-40,4),gold);
+            Label(rect,title,26,current||Over(rect)?gold:muted,Center);
+            if(Over(rect))
             {
-                if (M.Researched(id)) learned++;
-                else if (M.CanResearch(id)) ready++;
+                int learned=0,ready=0;
+                foreach(int id in ids)
+                {
+                    if(M.Researched(id)) learned++;
+                    else if(M.CanResearch(id)) ready++;
+                }
+                tooltip=$"已掌握 {learned}/{ids.Length} 项，当前可研究 {ready} 项";
             }
-            if (Button(rect, $"{title}   {learned} / {ids.Length}", ids == CurrentTree, true,
-                $"已掌握 {learned} 项，当前可研究 {ready} 项"))
-            {
-                studyGoal = studyId = ids[0];
-                foreach (int id in ids)
-                    if (M.CanResearch(id)) { studyGoal = studyId = id; break; }
-            }
+            if(!Hit(rect)) return;
+            studyPlan=false;
+            if(current) return;
+            if(Tech.Military(studyGoal)==(ids==military)) { studyId=studyGoal; return; }
+            foreach(int id in ids)
+                if(!M.Researched(id) && OnRoute(studyGoal,id)) { studyId=id; return; }
+            studyGoal=studyId=FirstStudy(ids);
         }
 
         void Study()
         {
-            Panel(R(98,102,1404,688));
-            Icon(2,155,151,1.17f,gold);
-            Label(R(189,120,218,62),"科技树",36,ivory,Left,true);
-            TreeTab(R(417,128,182,48),"经济",economy);
-            TreeTab(R(612,128,182,48),"军事",military);
-            Label(R(809,125,154,52),M.NeedsResearch?$"共 {M.AvailableResearch} 项可研究":"全部掌握",17,mint,Center);
-            Label(R(984,123,226,54),$"科技点   {M.Science}",26,gold);
-            Label(R(1192,126,219,48),$"每月 +{M.ScienceDelta}   ·   两树共用",18,muted,Right);
-            if (X(1430,129)) { Close(); return; }
-            Divide(132,197,1336);
+            Panel(R(78,93,1444,705));
+            Icon(2,146,139,1.1f,gold);
+            Label(R(180,108,170,62),"科技树",36,ivory,Left,true);
+            Fill(R(116,182,1368,1),rule);
+            TreeTab(R(358,109,168,64),"经济",economy);
+            TreeTab(R(560,109,168,64),"军事",military);
+            float pointsX=1254-M.Science.ToString().Length*22;
+            Label(R(pointsX-104,112,90,56),"科技点",21,muted,Right);
+            Label(R(pointsX,108,1260-pointsX,62),M.Science.ToString(),36,gold);
+            Label(R(1282,112,125,56),M.ScienceDelta==0?"缺少贵族":$"+{M.ScienceDelta} / 月",22,M.ScienceDelta==0?coral:mint);
+            if(Over(R(pointsX-104,108,1500-pointsX,60))) tooltip=$"双树共用，本月不花点数则下月有 {M.Science+M.ScienceDelta} 点";
+            if (X(1430,121)) { Close(); return; }
 
-            var tree = CurrentTree;
-            for (int col=0; col<3; col++)
-            {
-                int branch = col + (tree == military ? 3 : 0);
-                float x = NodeRect(col).center.x;
-                Icon(symbols[branch],x-47,231,.8f,gold);
-                Label(R(x-23,208,112,46),branches[branch],22,gold,Left,true);
-            }
-            for (int i=0; i<tree.Length; i++) StudyLines(tree,i);
-            for (int i=0; i<tree.Length; i++)
-                if (StudyNode(tree[i],NodeRect(i))) studyGoal = studyId = tree[i];
-
-            if (tree == economy)
-            {
-                var r = NodeRect(8);
-                Divide(r.x+15,r.y+6,r.width-30);
-                Label(R(r.x,r.y+15,r.width,79),"研究解锁等级后\n到对应建筑付金币升级",18,muted,Center);
-            }
+            if(studyPlan) StudyPlan();
+            else StudyBoard();
             StudyDetail();
-            Divide(132,677,1336);
-            Label(R(140,694,530,33),$"天文台 {Manor.Grade(M.Level(1))}    贵族 {M.MainWorkers(1)}/{M.Capacity(1)}    助手 {M.Aides(1)}/{M.AideLevel(1)}    每月 +{M.ScienceDelta} 点",20,ivory);
-            Label(R(140,730,640,32),M.MainWorkers(1)==0 ? "把贵族拖到天文台，月末才能获得科技点。" :
-                M.Aides(1)>0?$"助手贡献 +{M.AideBonus(1)} 点，已计入月末产出。":
-                M.AideLevel(1)>0?"助手所有空岗，可派农奴协助研究。":"可建助手所，派农奴协助贵族研究。",17,muted);
-            if (Button(R(811,701,180,51),"回地图派工"))
+
+            Fill(R(116,683,1368,1),rule);
+            if(StudyLink(R(126,706,200,56),"天文台与助手所")) OpenSite(1);
+            if(StudyLink(R(346,706,156,56),"回地图派工"))
             {
                 Show(Page.None);
                 FocusSite(1);
             }
-            if (Button(R(1007,701,205,51),"天文台与助手所")) OpenSite(1);
-            string back = studySite>0 ? "返回"+M.SiteName(studySite) : "返回庄园";
-            if (Button(R(1228,701,235,51),back)) Close();
+            string back=studySite>0?"返回"+M.SiteName(studySite):"返回庄园";
+            if(Button(R(1230,708,231,52),back)) Close();
+        }
+
+        bool StudyLink(Rect rect,string title)
+        {
+            bool over=Over(rect);
+            Label(rect,title+"  ›",20,over?gold:muted,Center);
+            if(over) Fill(R(rect.x+16,rect.yMax-6,rect.width-32,1),gold);
+            return Hit(rect);
+        }
+
+        void StudyBoard()
+        {
+            var tree=CurrentTree;
+            for(int col=0;col<3;col++)
+            {
+                int branch=col+(tree==military?3:0);
+                float x=NodeRect(col).center.x;
+                Icon(symbols[branch],x-47,221,.78f,gold);
+                Label(R(x-23,198,112,46),branches[branch],22,gold,Left,true);
+            }
+            for(int i=0;i<tree.Length;i++) StudyLines(tree,i);
+            for(int i=0;i<tree.Length;i++)
+                if(StudyNode(tree[i],NodeRect(i)) && studyId!=tree[i]) studyGoal=studyId=tree[i];
+        }
+
+        void StudyPlan()
+        {
+            var goal=Tech.At(studyGoal);
+            Label(R(144,209,550,51),"研究路线  ·  "+goal.Name,28,ivory,Left,true);
+            if(StudyLink(R(780,208,190,53),"返回科技树")) { studyPlan=false; return; }
+            var steps=goal.Route;
+            for(int i=0;i<steps.Count;i++) PlanRow(steps[i],i);
+            if(steps.Count==1 && goal.LeadsTo.Count>0)
+            {
+                Label(R(145,343,300,44),"后续可解锁",19,muted);
+                for(int i=0;i<goal.LeadsTo.Count;i++) PlanRow(goal.LeadsTo[i],i+2,true);
+            }
+
+            int total=M.PathCost(studyGoal), gap=Mathf.Max(0,total-M.Science);
+            const int x=594,w=378;
+            Fill(R(561,280,1,365),rule);
+            Label(R(x,271,w,36),"未学项目合计",19,muted);
+            Label(R(x,313,w,40),total==0?"路线已完成":$"{total} 点   ·   "+(gap>0?$"还差 {gap} 点":$"学完余 {M.Science-total} 点"),24,ivory);
+            if(total>0) Bar(x,366,w,M.Science/(float)total,gap==0?mint:gold);
+            int rate=M.ScienceDelta, aides=M.Aides(1), slots=M.AideLevel(1);
+            int? months=M.ResearchMonths(studyGoal,rate);
+            string wait=gap==0?"":months.HasValue?$"预计还需 {months} 次月结":"缺贵族，月末不产点数";
+            Label(R(x,383,w,37),wait,20,rate==0?coral:gold);
+            Label(R(x,451,w,40),$"天文台 {Manor.Grade(M.Level(1))}    贵族 {M.MainWorkers(1)}/{M.Capacity(1)}    助手 {aides}/{slots}",19,muted);
+            string help;
+            if(rate==0) help=aides>0?$"{aides} 名助手留岗，需派贵族才能恢复研究产出。":"先把一名贵族派到天文台。";
+            else if(aides==M.Level(1))
+                help=$"主岗每月 +{rate-M.AideBonus(1)} 点，助手 +{M.AideBonus(1)} 点。"+(aides==Manor.MaxLevel?"助手已满。":"升级天文台后可扩建助手所。");
+            else
+            {
+                int boosted=M.FacilityOutput(1,0,1);
+                int? after=M.ResearchMonths(studyGoal,boosted);
+                string saving=gap==0?"现有点数足够。":after==months?"所需月数不变。":$"预计提前 {months-after} 个月。";
+                string cost=aides<slots?"已有空岗":(slots==0?"建所":"扩建")+$"需 {M.AideCost(1)} 金";
+                help=$"加派 1 名助手：每月 {rate} → {boosted} 点\n{saving}\n{cost}，"+(M.SiteWorkers(-1,0)>0?"有闲置农奴。":"暂无闲置农奴。");
+            }
+            Label(R(x,495,w,116),help,20,rate==0?coral:ivory,TextAnchor.UpperLeft);
+            Label(R(x,610,w,46),"按人手不变、不另花点数估算",17,muted);
+        }
+
+        void PlanRow(int id,int pos,bool child=false)
+        {
+            Rect r=R(143,279+pos*62,391,54);
+            bool here=id==studyId,known=M.Researched(id);
+            var node=Tech.At(id);
+            Fill(r,Over(r)?C(0x375149):here?C(0x433d29):ink);
+            if(here) Stroke(r,gold,2);
+            Label(R(r.x+15,r.y,62,r.height),TreeName(id),18,muted);
+            Label(R(r.x+84,r.y,166,r.height),node.Name,22,here?gold:ivory);
+            string status=known?"已掌握":(M.CanResearch(id)?"可学  ":"")+node.Cost+" 点";
+            Label(R(r.x+244,r.y,130,r.height),status,18,M.CanResearch(id)?mint:muted,Right);
+            if(!Hit(r)) return;
+            studyId=id;
+            if(child) studyGoal=id;
         }
 
         void StudyLines(int[] tree, int pos)
@@ -107,9 +204,9 @@ namespace Fief
             foreach (int parent in Tech.At(tree[pos]).Needs)
             {
                 int from = System.Array.IndexOf(tree,parent);
-                if (from < 0) continue; // 跨树项在卡片上点名，右侧可直达。
+                if (from < 0) continue; // 跨树项在右侧前置中点名，可直接查看。
                 Rect start = NodeRect(from);
-                Color color = M.Researched(parent) ? mint : tree[pos]==studyId ? gold : brass;
+                Color color = tree[pos]==studyId ? gold : M.Researched(parent) ? C(0x648875) : C(0x445751);
                 if (pos-from==6)
                 {
                     // 同一基础科技的另一条支线，不经过中间的节点。
@@ -131,112 +228,169 @@ namespace Fief
             }
         }
 
-        bool StudyNode(int id, Rect r)
+        bool StudyNode(int id,Rect r)
         {
-            var node = Tech.At(id);
-            bool active = studyId == id, over = Over(r), known = M.Researched(id);
-            bool open = M.HasPrerequisites(id), ready = M.CanResearch(id);
-            bool parent = false;
-            foreach (int p in Tech.At(studyId).Needs) if (p == id) parent = true;
-            Color rim = active || over ? gold : known ? mint : parent ? gold : ready ? brass : C(0x52665e);
-            Fill(r, over ? C(0x415544) : active ? C(0x423e29) : known ? C(0x22473b) : open ? C(0x213832) : C(0x152725));
-            Stroke(r,rim,active?3:1.4f);
-            if (active) Stroke(In(r,5),rule,1);
-            float x = r.x+16, y = r.y;
-            Label(R(x,y+6,150,39),node.Name,25,active||ready||known?ivory:muted,Left,true);
-            Label(R(x+138,y+8,75,34),known?"已掌握":node.Cost+" 点",17,known?mint:gold,Right);
-            Label(R(x,y+42,217,25),node.Summary,17,ivory);
-            string state = known?(Tech.UnlocksBuilding(id)?"已开放升级":"已生效"):!open?"待解锁":ready?"可研究":$"差 {node.Cost-M.Science} 点";
-            foreach (int p in node.Needs)
-                if (Tech.Military(p)!=Tech.Military(id) && !M.Researched(p))
-                    state = "还需"+(Tech.Military(p)?"军事":"经济")+" · "+Tech.At(p).Name;
-            Color tint = known ? mint : ready ? gold : muted;
-            Jewel(x+5,y+82,7,tint,!known && !ready);
-            Label(R(x+18,y+68,198,27),state,16,tint);
+            var node=Tech.At(id);
+            bool active=studyId==id,over=Over(r),known=M.Researched(id);
+            bool open=M.HasPrerequisites(id),ready=M.CanResearch(id);
+            Fill(r,over?C(0x354d43):active?C(0x423c29):known?C(0x1c342e):ready?C(0x23453a):open?C(0x1f3530):C(0x142422));
+            if(active || over) Stroke(r,gold,active?2.5f:1);
+            else if(ready) Fill(R(r.x,r.y,4,r.height),mint);
+            else if(!open) Stroke(r,C(0x30423e),1);
+            float x=r.x+17,y=r.y;
+            Label(R(x,y+10,135,41),node.Name,26,active||open||over?ivory:muted,Left,true);
+            string mark=known?"已掌握":open?(ready?"可学  ":"")+node.Cost+" 点":"";
+            Label(R(x+114,y+12,101,37),mark,17,ready?mint:muted,Right);
+            Label(R(x,y+53,222,35),node.Summary,18,open||active?ivory:muted);
             return Hit(r);
         }
 
-        string StudyStatus(int id, int site)
+        // 未学先按当前人手算潜在收益；月结仍由庄园执行原判定。
+        int Bonus(int id) => id switch
         {
-            if (site>0) return "升级资格已开放，建筑还需另付金币。";
-            return id switch
+            Tech.Granary => M.GranaryPotential,
+            Tech.Weights => Manor.WeightsPotential(M.MainWorkers(3)),
+            Tech.Muster when chapter.ProjectedGold>=0 && M.Researched(Tech.Camp) => M.MusterPotential,
+            _ => 0
+        };
+
+        string AppliedEffect(int id,int site)
+        {
+            if (site>0)
             {
-                Tech.Granary => $"本月 {M.Population} 人计粮，公仓节省 {M.GrainSaved} 粮。",
-                Tech.Weights => $"交易所主岗 {M.MainWorkers(3)} 人，本月额外 +{M.TradeBonus} 金。",
-                Tech.Muster => $"实兵 {M.Troops} 人，本月额外补兵 {(chapter.ProjectedGold<0?0:M.MusterBonus)} 人。",
-                Tech.Scouts => "齐射预警已提前至 4 秒。",
-                Tech.Guides or Tech.Survey => "对应地形的军力加成已生效。",
-                Tech.Assault or Tech.Screen or Tech.Shields => "使用对应战术时自动生效。",
-                _ => "已开放升级。新建建筑仍从Ⅰ级开始。"
-            };
+                int price=M.UpgradeBudget(site,id);
+                string grade=Manor.Grade(M.UpgradeTech(site)==id?M.Level(site)+1:3);
+                string funds=M.Gold<price ? $"还差 {price-M.Gold} 金" : $"现有 {M.Gold} 金";
+                return $"{M.SiteName(site)} {Manor.Grade(M.Level(site))} → {grade}  共 {price} 金  ·  {funds}";
+            }
+            if(Tech.UnlocksBuilding(id)) return "目前没有待升到该级的建筑";
+            int bonus=Bonus(id);
+            string prefix=M.Researched(id)?"本月":"按现状";
+            switch(id)
+            {
+                case Tech.Granary:
+                    return $"{M.Population} 名领民  ·  {prefix}省 {bonus} 粮"+(bonus==0?$"，还差 {10-M.Population} 人":"");
+                case Tech.Weights:
+                    int traders=M.MainWorkers(3);
+                    return $"经商主岗 {traders} 人  ·  {prefix} +{bonus} 金"+(bonus==0?$"，还差 {2-traders} 人":"");
+                case Tech.Muster:
+                    if(!M.Researched(Tech.Camp)) return "先学营地规划，再按新容量核算补兵";
+                    if(chapter.ProjectedGold<0 || (M.GoldShort && M.GoldRecovery==0)) return "预计缺金停补，本月额外补兵 0 人";
+                    return $"在册 {M.Roster} / {M.TroopCap}  ·  {prefix}额外补 {bonus} 人";
+                case Tech.Guides:
+                case Tech.Survey:
+                    int left=0, accessible=0;
+                    for(int region=1;region<=District.Count;region++)
+                    {
+                        if(District.At(region).Lord!=(id==Tech.Survey) || M.Owns(region)) continue;
+                        left++;
+                        if(M.CanAttack(region)) accessible++;
+                    }
+                    return left==0?"适用的领土均已收复":$"适用地区尚余 {left} 处  ·  已接壤 {accessible} 处";
+                case Tech.Scouts: return "只提前预警，不改变敌军的齐射节奏";
+                case Tech.Shields: return "防守时生效，不会自动切换战术";
+                case Tech.Screen: return "奇袭失败时也能减伤";
+                default: return "仅在选择进攻时生效";
+            }
+        }
+
+        void SiteLink(Rect rect,int site)
+        {
+            string price=$"升{Manor.Grade(M.Level(site)+1)}需 {M.Cost(site)} 金";
+            string link=(rect.width>300?"前往":"")+M.SiteName(site)+" · "+price;
+            if(Button(rect,link,false,true,"查看建筑，不会自动扣费",rect.width>300?18:16)) OpenSite(site);
         }
 
         void StudyDetail()
         {
-            int id = studyId;
-            var node = Tech.At(id);
-            bool known = M.Researched(id), can = M.CanResearch(id);
-            int total = M.PathCost(id), gap = Mathf.Max(0,total-M.Science);
-            Rect r=R(1034,219,430,432);
-            Fill(r,C(0x0d1d1b)); Stroke(r,rule);
-            const int x=1058, w=382;
-            Label(R(x,235,254,49),node.Name,32,gold,Left,true);
-            Label(R(x+248,238,134,44),known?"已掌握":$"本项 {node.Cost} 点",19,known?mint:ivory,Right);
-            Label(R(x,291,w,89),node.Detail,19,ivory);
-            Divide(x,388,w);
-            Label(R(x,399,w,32),node.Needs.Count==0?"基础科技   ·   无需前置":"研究前置   ·   点击查看",17,muted);
-            int k=0;
-            foreach (int p in node.Needs)
+            int id=studyId;
+            var node=Tech.At(id);
+            bool known=M.Researched(id), can=M.CanResearch(id), locked=!known && !M.HasPrerequisites(id);
+            int site=Tech.UnlocksBuilding(id)?M.UpgradeDestination(id,studySite):-1;
+            int house=-1;
+            if((id is Tech.Timber or Tech.Stone) && M.UpgradeBudget(1,id)>0)
             {
-                string prefix = M.Researched(p) ? "已学" : Tech.Military(p) ? "军事" : "经济";
-                if (Button(R(x+(k++)*196,439,186,43),prefix+" · "+Tech.At(p).Name,!M.Researched(p),true,
-                    M.Researched(p)?"查看已掌握的科技":"查看前置，不会自动研究",17))
-                    studyId=p;
+                if(site>1) house=site;
+                else for(int i=5;i<=District.LastSite;i++)
+                    if(M.UpgradeBudget(i,id)>0) { house=i; break; }
             }
-            if (node.Needs.Count==0)
+
+            const int x=1045,w=405;
+            Fill(R(1015,211,465,449),deep);
+            Label(R(x,235,267,52),node.Name,35,gold,Left,true);
+            Label(R(x+265,239,w-265,46),known?"已掌握":can?"":$"本项 {node.Cost} 点",20,known?mint:muted,Right);
+            Label(R(x,297,w,85),node.Detail,20,ivory,TextAnchor.UpperLeft);
+            Fill(R(x,385,w,1),rule);
+
+            if(locked && !studyPlan)
             {
-                string next="";
-                for(int child=0;child<Tech.Count;child++)
-                    foreach(int p in Tech.At(child).Needs)
-                        if (p==id) next+=(next==""?"通往 ":"、")+Tech.At(child).Name;
-                Label(R(x,435,w,46),next,17,muted);
+                Label(R(x,397,w,34),"前置科技",18,muted);
+                int k=0;
+                foreach(int p in node.Needs)
+                {
+                    string prefix=M.Researched(p)?"已学":TreeName(p);
+                    if(Button(R(x+k++*208,439,197,48),prefix+" · "+Tech.At(p).Name,false,true,"",18))
+                        studyId=p;
+                }
             }
-            int site=known && Tech.UnlocksBuilding(id) ? M.UpgradeDestination(id,studySite) : -1;
-            string cost;
-            if (known) cost=StudyStatus(id,site);
-            else if (node.Needs.Count==0)
-                cost=gap>0 ? $"当前有 {M.Science} 点   ·   还差 {gap} 点" : $"研究后剩余 {M.Science-total} 点";
-            else cost=$"含未学前置共 {total} 点   ·   "+(gap==0 ? "点数足够" : $"还差 {gap} 点");
-            Label(R(x,492,w,34),cost,18,gap==0?mint:ivory);
-            if (studyGoal!=id)
+            else if(studyPlan || site<=0)
             {
-                if (Button(R(x,532,w,36),"返回目标  ·  "+Tech.At(studyGoal).Name,false,true,"",17))
-                    studyId=studyGoal;
+                bool conditional=id is Tech.Granary or Tech.Weights or Tech.Muster;
+                string effect=house>0?$"天文台 {M.UpgradeBudget(1,id)} 金  /  {M.SiteName(house)} {M.UpgradeBudget(house,id)} 金":AppliedEffect(id,site);
+                Label(R(x,403,w,31),site>0?"施工预算":conditional?"本月收益":"生效条件",18,muted);
+                Label(R(x,435,w,64),effect,19,site>0?gold:conditional && Bonus(id)==0?coral:ivory);
             }
             else
             {
-                string hint = gap==0 ? (known?"":can?"研究立即完成，不会推进月份。":"点亮的前置可以直接查看。") :
-                    M.ScienceDelta==0?"天文台无人，先回地图派工。" : $"按当前产出，还需 {(gap+M.ScienceDelta-1)/M.ScienceDelta} 次月结。";
-                Label(R(x,529,w,38),hint,17,muted);
+                Label(R(x,405,w,34),known?"可前往施工":"研究后另付金币升级",18,muted);
+                string next=house>0?"天文台、住宅":M.SiteName(site);
+                Label(R(x,443,w,49),known?$"现有 {M.Gold} 金":next,22,ivory);
             }
-            if (site>0)
+
+            if(studyGoal!=id)
             {
-                string link=$"前往{M.SiteName(site)}   ·   升{Manor.Grade(M.Level(site)+1)}需 {M.Cost(site)} 金";
-                if (Button(R(x,579,w,51),link,false,true,"查看建筑，不会自动扣费",18)) OpenSite(site);
-                return;
+                if(Button(R(x,514,w,49),"返回目标  ·  "+Tech.At(studyGoal).Name,false,true,"",19))
+                    studyId=studyGoal;
             }
-            if (known && studyGoal!=id)
+            else if(!known && !can && !studyPlan)
             {
-                Label(R(x,579,w,51),M.CanResearch(studyGoal)?"目标已可研究":"可返回查看剩余前置和点数",18,mint,Center);
-                return;
+                int gap=M.PathCost(id)-M.Science;
+                int? months=M.ResearchMonths(id,M.ScienceDelta);
+                string time=gap<=0?"点数足够，先学前置":months==null?(M.Aides(1)>0?"助手留岗，缺贵族停产":"请派贵族到天文台")+ $"  ·  差 {gap} 点":
+                    (locked?"整条路线":"")+$"还差 {gap} 点  ·  约 {months} 个月";
+                Label(R(x,512,w,49),time,20,gap<=0?mint:ivory);
             }
-            string action = can ? $"研究「{node.Name}」  ·  {node.Cost} 点" :
-                known ? "已掌握" : !M.HasPrerequisites(id) ? "请先研究上方前置" : M.ResearchReason(id);
-            if (Button(R(x,579,w,51),action,can,can))
+            else if(!studyPlan)
             {
-                if (M.Research(id)) pending=Cue.Research;
-                Feedback();
+                if(StudyLink(R(x+72,509,w-144,51),site>0?"查看路线与预算":"查看研究路线")) studyPlan=true;
             }
+
+            var action=R(x,577,w,60);
+            if(can)
+            {
+                if(Button(action,$"研究  ·  {node.Cost} 点",true) && M.Research(id))
+                {
+                    pending=Cue.Research;
+                    Feedback();
+                }
+            }
+            else if(known && site>0)
+            {
+                if(house>0)
+                {
+                    SiteLink(R(x,577,196,60),1);
+                    SiteLink(R(x+209,577,196,60),house);
+                }
+                else SiteLink(action,site);
+            }
+            else if(studyGoal!=id && known)
+                Label(action,M.CanResearch(studyGoal)?"目标已可研究":"这项前置已完成",20,mint,Center);
+            else if(!known && !studyPlan)
+            {
+                if(Button(action,"查看研究路线",true)) studyPlan=true;
+            }
+            else if(!known)
+                Label(action,locked?"在左侧选择前置科技":M.ScienceDelta==0?"先派贵族到天文台":"等待下次月结或调配人手",20,muted,Center);
         }
     }
 }

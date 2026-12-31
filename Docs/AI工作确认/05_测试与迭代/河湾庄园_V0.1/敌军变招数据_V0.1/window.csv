@@ -1,0 +1,7 @@
+event,order,seed,oursAfter4,enemyAfter4,trickRolls,next
+OurCollapse,Attack,2,27,90,0,Standoff
+OurCollapse,Guard,2,36,90,0,Standoff
+OurCollapse,Trick,2,27,90,0,Standoff
+EnemyCollapse,Attack,2,180,63,0,Standoff
+EnemyCollapse,Guard,2,180,81,0,Standoff
+EnemyCollapse,Trick,2,180,54,4,Standoff

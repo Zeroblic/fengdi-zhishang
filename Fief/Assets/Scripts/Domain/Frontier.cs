@@ -2,27 +2,52 @@ using System;
 
 namespace Fief
 {
+    // Combat ground is visible before deployment, unlike farmland fertility.
+    // Timings are shared by all districts; only the tactics at each beat differ.
+    public sealed class FieldPlan
+    {
+        public readonly string Style, Tactic, Ground;
+        internal readonly BattleEvent First, Approach, Alternate, Volley;
+        internal readonly int TrickBonus, BraceChance;
+        internal readonly double GuardRate, VolleyHit, CoveredHit, ChargeHit;
+
+        internal FieldPlan(string style, string tactic, string ground,
+            BattleEvent first=BattleEvent.Clash, BattleEvent approach=BattleEvent.Standoff,
+            BattleEvent? alternate=null, BattleEvent volley=BattleEvent.Volley,
+            int trickBonus=0, int braceChance=35, double guardRate=.5,
+            double volleyHit=6, double? coveredHit=null, double chargeHit=3.5)
+        {
+            Style=style; Tactic=tactic; Ground=ground;
+            First=first; Approach=approach; Alternate=alternate ?? approach; Volley=volley;
+            TrickBonus=trickBonus; BraceChance=braceChance; GuardRate=guardRate;
+            VolleyHit=volleyHit; CoveredHit=coveredHit ?? volleyHit/3; ChargeHit=chargeHit;
+        }
+    }
+
     // Region IDs follow design 4.17. Keep site 10 for old east-bank saves.
     public sealed class District
     {
         public const int East = 3, Count = 9, LastSite = 22;
         public const int All = (1 << Count) - 1;
-        public readonly int Id, Site, Extra, Fertility, Grain, Gold, Renown;
+        public readonly int Id, Site, Extra, Fertility, Grain, Gold, Renown, Freemen;
         internal readonly int Defenders;
         public readonly string Name, Holder, Battlefield, Cover, ShortName;
+        public readonly FieldPlan Plan;
         public int Plots => Extra < 0 ? 1 : 2;
         public int Bit => 1 << (Id-1);
         public bool Lord => Id > 3;
         public string Estimate { get; }
-        public string Spoils => (Grain>0 ? $"粮食 +{Grain}" : $"金币 +{Gold}") + $"     威望 +{Renown}     领地规模 +1";
+        public string Spoils => (Grain>0 ? $"粮食 +{Grain}" : $"金币 +{Gold}")
+            + (Freemen>0 ? $"     自由民 +{Freemen}" : "") + $"     威望 +{Renown}     领地规模 +1";
         public string Terrain => Fertility == 0 ? "普通地" : $"沃土  ·  每岗 +{Fertility} 粮";
 
         District(int id, string name, string shortName, string holder, string battlefield, string cover,
-            int troops, int site, int extra, int fertility, int grain, int gold, int renown)
+            int troops, int site, int extra, int fertility, int grain, int gold, int renown, FieldPlan plan, int freemen=0)
         {
+            Plan=plan;
             Id=id; Name=name; ShortName=shortName; Holder=holder; Battlefield=battlefield; Cover=cover;
             Defenders=troops; Site=site; Extra=extra; Fertility=fertility;
-            Grain=grain; Gold=gold; Renown=renown;
+            Grain=grain; Gold=gold; Renown=renown; Freemen=freemen;
             int error=Math.Max(1,troops/8);
             Estimate=$"约 {troops-error}～{troops+error} 人";
         }
@@ -30,15 +55,25 @@ namespace Fief
         // Trial values: fixed armies, no scaling with month or player strength.
         static readonly District[] list = {
             null,
-            new(1,"西部林地","西林","灰狼盗匪","西林栈道","树干",8,11,-1,0,0,5,1),
-            new(2,"南部荒地","南原","荒原叛军","南原岗哨","土垒",10,12,-1,1,10,0,1),
-            new(3,"东部丘陵","东岸","东岸贼寇","东岸石桥","桥栏",6,10,-1,0,6,0,1),
-            new(4,"西北领地","松岭","罗兰·白松","松岭山口","石墙",24,13,19,2,0,14,3),
-            new(5,"西部平原","赤原","伊莎·赤鹿","赤原狭道","木栅",13,14,-1,1,0,8,2),
-            new(6,"西南领地","麦湾","奥托·金穗","麦湾浅滩","堤岸",18,15,20,1,16,0,2),
-            new(7,"东南领地","蓝谷","艾琳·蓝隼","蓝谷山隘","岩壁",21,16,21,2,0,12,3),
-            new(8,"东部河岸","白渡","雨果·银桨","白渡河口","河堤",15,17,-1,1,14,0,2),
-            new(9,"东北领地","暮湖","薇拉·紫冠","暮湖要塞","城垛",28,18,22,3,0,18,4)
+            new(1,"西部林地","西林","灰狼盗匪","西林栈道","树干",8,11,-1,0,0,5,1,
+                new("善于偷袭","喜欢埋伏，专等对手冲上来。","林木掩护，奇袭更易得手",approach:BattleEvent.Ambush,trickBonus:10)),
+            new(2,"南部荒地","南原","荒原叛军","南原岗哨","土垒",10,12,-1,1,10,0,1,
+                new("士气高涨","一开战就猛冲，攻势很强。","荒地少遮蔽，箭雨更凶",first:BattleEvent.Rush,volleyHit:7)),
+            new(3,"东部丘陵","东岸","东岸贼寇","东岸石桥","桥栏",6,10,-1,0,6,0,1,
+                new("部队松散","打上一阵，攻势就会慢下来。","借桥栏防守，可减轻箭雨伤害")),
+            new(4,"西北领地","松岭","罗兰·白松","松岭山口","石墙",24,13,19,2,0,14,3,
+                new("严阵以待","开战就举起重盾，正面很难攻破。","山口狭窄，近战防守更稳",first:BattleEvent.Bulwark,guardRate:.4)),
+            new(5,"西部平原","赤原","伊莎·赤鹿","赤原狭道","木栅",13,14,-1,1,0,8,2,
+                new("擅长包抄","常从两侧进攻，光守正面挡不住。","平原开阔，我军冲锋更强",approach:BattleEvent.Encircle,chargeHit:4)),
+            new(6,"西南领地","麦湾","奥托·金穗","麦湾浅滩","堤岸",18,15,20,1,8,0,2,
+                new("行事谨慎","每次放箭前，都会先举盾护住正面。","涉水缓行，我军冲锋减弱",approach:BattleEvent.Bulwark,chargeHit:3.25),freemen:1),
+            new(7,"东南领地","蓝谷","艾琳·蓝隼","蓝谷山隘","岩壁",21,16,21,2,0,12,3,
+                new("容易冒进","放箭前喜欢冲上来，容易被反击。","岩壁遮蔽，挡箭更有效",approach:BattleEvent.Breakthrough,coveredHit:1.5)),
+            new(8,"东部河岸","白渡","雨果·银桨","白渡河口","河堤",15,17,-1,1,7,0,2,
+                new("箭术精湛","齐射时威力更强，不挡箭会损失惨重。","借河堤防守，可挡下额外箭雨",volley:BattleEvent.Barrage,volleyHit:8,coveredHit:2),freemen:1),
+            new(9,"东北领地","暮湖","薇拉·紫冠","暮湖要塞","城垛",28,18,22,3,0,18,4,
+                new("战术多变","时而包抄，时而埋伏。","城垛坚固，敌军重整后更难奇袭",
+                    approach:BattleEvent.Encircle,alternate:BattleEvent.Ambush,braceChance:25))
         };
         public static District At(int id) => id >= 1 && id <= Count ? list[id] : null;
         public static District OfSite(int site)

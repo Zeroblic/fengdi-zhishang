@@ -12,6 +12,16 @@ namespace Fief
             default, default, new(-121,-56), new(0,90), new(-127,35), new(28,-76)
         };
 
+        // Work labels are 138 x 48 HUD points. Fan the seven village jobs
+        // out around the small central cluster; keep the southern row above
+        // the hand and give every secondary field its own label and leader.
+        static readonly Vector2[] groveWorkOffsets = {
+            default,new(-62,-81),new(74,-85),new(-67,103),new(69,80),default,default,
+            new(-109,55),new(122,-18),new(-105,-39),new(12,-86),new(-20,-74),new(0,-67),
+            new(71,57),new(5,73),new(-25,-110),new(16,-91),new(6,70),new(32,83),
+            new(-84,83),new(24,-71),new(-31,-78),new(-82,63)
+        };
+
         int heldRank = -1, origin;
         Vector2 pressAt;
         bool moved, picked, bulk;
@@ -45,9 +55,10 @@ namespace Fief
         Rect DropLabel(int id)
         {
             Vector2 at = NamePosition(id);
-            if (!NamesVisible)
+            if (!ManageZoom)
             {
-                if (id<Manor.EastBank) at=Anchor(id)+workOffsets[id];
+                if (InGrove) at=Anchor(id)+groveWorkOffsets[id];
+                else if (id<Manor.EastBank) at=Anchor(id)+workOffsets[id];
                 else
                 {
                     var area=District.OfSite(id);
@@ -65,7 +76,7 @@ namespace Fief
         {
             if (!mapArea.Contains(mouse) || OverMapUI(R(mouse.x,mouse.y,1,1))) return -2;
             int closest=-2;
-            float distance = drop ? 43 : NamesVisible ? 22 : 14;
+            float distance = drop ? 43 : ManageZoom ? 22 : 14;
             for(int i=1;i<points.Length;i++)
             {
                 if (!WorkSite(i)) continue;
@@ -74,7 +85,12 @@ namespace Fief
                 float d=Vector2.Distance(mouse,Anchor(i));
                 if (d<distance) { closest=i; distance=d; }
             }
-            return closest;
+            if(InGrove && distance>(ManageZoom?22:14) && drop){
+                // At high zoom an entire field can be far wider than its pin.
+                int surface=GroveBodyAt(true);
+                if(surface>=0) return surface;
+            }
+            return closest<0 && InGrove && !drop ? GroveBodyAt(false) : closest;
         }
 
         void Drop()
@@ -232,8 +248,11 @@ namespace Fief
                     Label(a,M.SiteName(i)+"  "+state,aide?16:18,tint,Center);
                 }
                 if (OverMapUI(R(pin.x-10,pin.y-10,20,20))) continue;
-                Jewel(pin.x,pin.y,allowed?28:18,deep);
-                Jewel(pin.x,pin.y,allowed?22:12,tint);
+                // Barracks and market are only 24 points apart at 1x. Scale
+                // their artwork, not the actual WorkAt distance or drop area.
+                float scale=InGrove && (i==2 || i==3) ? Mathf.Min(1,zoom*.4f) : 1;
+                Jewel(pin.x,pin.y,(allowed?28:18)*scale,deep);
+                Jewel(pin.x,pin.y,(allowed?22:12)*scale,tint);
             }
             string action=origin<0?"拖到亮起的建筑":"拖到建筑换岗，拖回底部撤回";
             string info=hover<0?action:M.MoveReason(origin,heldRank,hover);

@@ -53,7 +53,7 @@ namespace Fief
             int trade=M.TradeIncome, overdue=M.GoldDelta-GoldNet;
             string income=M.TradeBonus>0?$"经商 {trade} 金（含衡准 +1），":trade>0?$"经商赚得 {trade} 金，":"";
             if(M.AideBonus(3)>0) income=$"经商 {trade} 金（助手 +{M.AideBonus(3)}"+(M.TradeBonus>0?"、衡准 +1":"")+"），";
-            string costs=M.Upkeep>0?$"军费支出 {M.Upkeep} 金":"本月无需支付军费";
+            string costs=M.Upkeep>0?$"在册 {M.Roster} 人，军费 {M.Upkeep} 金":"本月无需支付军费";
             if(overdue>0) costs+=$"，赈济逾期损失 {overdue} 金";
             return income+$"收取庄租 {TrialBalance.Rent} 金。\n"+costs+"。";
         }
@@ -126,12 +126,13 @@ namespace Fief
                 Label(R(470,292,660,80),$"负面效果：每月粮食-{chapter.RaidLoss}",22,C(0xff554c));
             else
                 Label(R(470,292,660,80),"大人，东岸有一群贼寇扎营，暂未出动。可提前练兵。",22,ivory);
-            Label(R(470,383,660,48),$"我军 {M.Troops} 人     /     敌军{chapter.Estimate}     ·     本月预计补兵 {NextTroops} 人",21,gold);
+            Label(R(470,383,660,48),$"敌军{chapter.Estimate}    /    可战 {M.Troops} 人    /    {ReinforcementForecast}",19,gold);
             string hint=M.MainWorkers(2)>0?"兵营已有人练兵。":
                 M.Available(3)>0?"把底部的自由民或贵族卡拖到兵营，就能练兵。":
                 "从有人工作的建筑，把自由民或贵族直接拖到兵营。";
-            Label(R(470,440,445,126),hint,20,ivory);
-            Label(R(918,440,210,126),"建造点   1 处",18,muted,Right);
+            FieldBrief(District.At(District.East),433);
+            Label(R(470,511,490,69),hint,19,ivory);
+            Label(R(960,511,168,69),"建造点   1 处",18,muted,Right);
             Divide(470,582,658);
             if(Button(R(470,612,190,57),"稍后处理")) Close();
             if(Button(R(680,612,208,57),"定位兵营",false))
@@ -166,7 +167,7 @@ namespace Fief
             string msg=eventOpen ? "尚有来信未答复。确认后将随机执行当时可行的选项，实际收支可能改变。\n" : "";
             msg+=$"当前预计月底：{chapter.ProjectedFood} 粮、{chapter.ProjectedGold} 金。";
             if(chapter.ProjectedFood<0)msg+="\n缺粮会降低战斗力。";
-            if(chapter.ProjectedGold<0)msg+="\n缺金会暂停补兵。";
+            if(chapter.ProjectedGold<0)msg+=M.Wounded>0?"\n缺金停招新兵，伤兵仍会归队。":"\n缺金会暂停招新。";
             Label(R(522,349,556,192),msg,21,ivory);
             if(Button(R(522,574,259,56),eventOpen?"返回处理":"返回调整")) Show(eventOpen?Page.Decision:Page.None);
             if(Button(R(797,574,281,56),eventOpen?"代办并结算":"仍然结算",true)) Settle();
@@ -220,7 +221,7 @@ namespace Fief
                 "拖底部卡片到建筑，Shift 填满本栋。右键建筑撤回一人。\n从建筑直接拖走换岗，两种人同楼时点开选择。",
                 "派贵族到天文台，按 T 查看经济与军事科技。\n建筑升级需另付金币。三处设施可建助手所，派农奴增效。",
                 "开局无兵，拖自由民或贵族到兵营。四月起贼寇劫粮。\n按 Q 查主线，点相邻据点出征。1 / 2 / 3 换招，长按撤退。",
-                "拖动平移，滚轮放大至 2 倍显示建筑名。Home 复位。\nP 查看名册，B 查账，T 研究，回车结束本月。"};
+                "滚轮缩放：1 倍纹章，1.5 倍地名，2 倍岗位，4 倍近景。\n拖动平移，Home 复位。P 名册，B 查账，T 研究，回车月结。"};
             for(int i=0;i<5;i++)
             {
                 float y=231+90*i;

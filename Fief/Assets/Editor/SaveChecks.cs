@@ -22,6 +22,7 @@ public static class SaveChecks
             Continuation(store);
             Research(store);
             Aides(store);
+            Wounds(store);
             Debug.Log($"[Fief] PASS: {count} save checks.");
         }
         finally
@@ -99,7 +100,7 @@ public static class SaveChecks
             Check(converted.Workers(0) == 2 && converted.Workers(1) == 1 && converted.SiteWorkers(10) == 0,
                 "v1 overflow idles, never fills another field");
             store.Write(3,legacy.Chapter,legacy.Name);
-            Check(!store.Read(3).Legacy && State(store.Read(3).Chapter) == State(legacy.Chapter), "v1 to v2");
+            Check(!store.Read(3).Legacy && State(store.Read(3).Chapter) == State(legacy.Chapter), "v1 to current");
             Debug.Log($"[Fief:legacy] residents={converted.Population} idle={converted.Idle} troops={converted.Troops} food={converted.Food}");
         }
     }
@@ -140,8 +141,65 @@ public static class SaveChecks
             m.Level(1)==2 && m.Level(2)==2 && m.Level(3)==2 && m.Science==42 && m.Gold==86,"v4 unchanged");
         Check(m.BuildAideWing(1) && m.Move(-1,0,1) && m.ScienceDelta==6 && m.Gold==80,"build on old save");
         store.Write(3,old,"旧档新建");
-        Check(State(old)==State(store.Read(3).Chapter),"v4 to v5");
+        Check(State(old)==State(store.Read(3).Chapter),"v4 to current");
     }
+
+    [Serializable]
+    sealed class Header { public int version = 0; }
+
+    static int FileVersion(SaveStore store, int slot) =>
+        JsonUtility.FromJson<Header>(File.ReadAllText(store.PathFor(slot))).version;
+
+    static void Wounds(SaveStore store)
+    {
+        var data = new Chapter().Capture();
+        data.Manor.Troops = 5;
+        var ch = Chapter.Restore(data);
+        Check(ch.Attack() && ch.StartBattle(Order.Attack,0), "wound fixture");
+        ch.AdvanceBattle(30);
+        store.Write(2,ch,"战后");
+        var copy = store.Read(2).Chapter;
+        Check(FileVersion(store,2)==6 && copy.M.Troops==0 && copy.M.Wounded==1 && copy.M.Roster==1
+            && State(copy)==State(ch), "v6 stores ready, wounded and permanent loss");
+        Check(copy.Attack() && copy.Fight.Army==0 && copy.Fight.Result==Outcome.Empty && copy.Fight.Enemy==6,
+            "load does not heal or weaken enemy");
+        copy.CancelDeployment();
+        Check(copy.EndMonth()==ch.EndMonth() && copy.M.Troops==2 && copy.M.Wounded==0
+            && State(copy)==State(ch), "same one-time recovery after load");
+        store.Write(0,copy,"归队");
+        var after = store.Read(0).Chapter;
+        after.EndMonth();
+        Check(after.M.Troops==3 && after.M.Wounded==0, "checkpoint after recovery cannot return wounds again");
+        data.Manor.Wounded = -1;
+        Reject(()=>Chapter.Restore(data), "negative wounded");
+        data.Manor.Wounded = int.MaxValue;
+        Reject(()=>Chapter.Restore(data), "invalid roster size");
+
+        // 旧版 Windows 自动走查的六月手动档，含原校验值。写到本检查的临时槽，避免依赖本机旧档。
+        File.WriteAllText(store.PathFor(2), JuneV5);
+        Check(FileVersion(store,2)==5, "original v5 fixture header");
+        var old = store.Read(2).Chapter;
+        Check(old.M.Month==6 && old.M.Reclaimed && old.M.Troops==6 && old.M.Wounded==0
+            && old.M.Roster==6 && old.M.Gold==10 && old.M.Food==20, "v5 June, no invented wounds");
+        store.Write(2,old,"旧战报");
+        Check(FileVersion(store,2)==6 && State(old)==State(store.Read(2).Chapter), "v5 to v6");
+        Debug.Log($"[Fief:v5] read June ready={old.M.Troops} wounded={old.M.Wounded} rewritten={FileVersion(store,2)}");
+    }
+
+    const string JuneV5 =
+        "{\"version\":5,\"sha256\":\"3Ket2L0g/ZvmiJsDlO0CpenJ1g1UPzd/SMY31IOzD80=\"," +
+        "\"payload\":\"{\\\"savedUtc\\\":639342435857778701,\\\"name\\\":\\\"河湾庄园\\\",\\\"reportPending\\\":false,\\\"state\\\":{\\\"Seed\\\":17," +
+        "\\\"DecisionDraws\\\":0,\\\"CombatDraws\\\":2,\\\"BattleGuideSeen\\\":true,\\\"Turn\\\":3,\\\"EventId\\\":0,\\\"Crisis\\\":0," +
+        "\\\"Left\\\":0,\\\"Labor\\\":0,\\\"ShortMonths\\\":0,\\\"News\\\":\\\"东部丘陵已收复，开放 1 处建造点。主线进度 1 / 9。\\\"," +
+        "\\\"RiverResult\\\":\\\"用 6 金修复河堤\\\",\\\"WinterResult\\\":\\\"尚未发生\\\",\\\"Manor\\\":{\\\"Year\\\":1,\\\"Month\\\":6,\\\"Food\\\":20," +
+        "\\\"Gold\\\":10,\\\"Science\\\":9,\\\"Troops\\\":6,\\\"RecruitRemainderBits\\\":0,\\\"FoodShort\\\":false,\\\"GoldShort\\\":false," +
+        "\\\"FoodRecovery\\\":0,\\\"GoldRecovery\\\":0,\\\"Reclaimed\\\":true,\\\"Holdings\\\":4,\\\"BuildCount\\\":2,\\\"Levels\\\":[1,1,1,1,1," +
+        "1,1,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0],\\\"AideLevels\\\":[0,0,0],\\\"Farms\\\":[false,false,false,false,true,false," +
+        "false,false,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true]," +
+        "\\\"Technologies\\\":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,false," +
+        "false,false],\\\"People\\\":[{\\\"Class\\\":2,\\\"Site\\\":1,\\\"Housed\\\":true},{\\\"Class\\\":1,\\\"Site\\\":3,\\\"Housed\\\":true}," +
+        "{\\\"Class\\\":1,\\\"Site\\\":2,\\\"Housed\\\":true},{\\\"Class\\\":0,\\\"Site\\\":9,\\\"Housed\\\":true},{\\\"Class\\\":0,\\\"Site\\\":4," +
+        "\\\"Housed\\\":true}],\\\"Message\\\":\\\"东岸田建成，支付 6 金\\\"}}}\"}";
 
     static void Research(SaveStore store)
     {

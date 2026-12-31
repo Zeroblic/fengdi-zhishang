@@ -21,21 +21,53 @@ namespace Fief
             new(0,-58),new(-25,53),new(-12,59),new(21,52),new(3,-50),
             new(-5,-58),new(-25,57)
         };
-        const float LabelZoom=2, MaxZoom=3.5f;
+        const float LabelZoom=2;
+        float MaxZoom => InGrove ? 8f : 3.5f;
         static readonly Rect mapArea=new Rect(0,79,W,H-79);
-        bool NamesVisible => zoom>=LabelZoom;
+        // Display density is independent of inspection and staffing. A close-up
+        // still has full-size hit targets, but no invisible name buttons.
+        enum MapTier { Crests, Routes, Jobs, Detail }
+        MapTier Tier => zoom<1.5f ? MapTier.Crests : zoom<LabelZoom ? MapTier.Routes :
+            zoom<4 ? MapTier.Jobs : MapTier.Detail;
+        bool ManageZoom => zoom>=LabelZoom;
+        bool NamesVisible => Tier==MapTier.Jobs;
+        float PinRadius(int id) => id==Manor.EastBank ? 25 : ManageZoom ? 22 : 14;
+        string ZoomHint => Tier switch {
+            MapTier.Crests => "悬停纹章看军情  ·  1.5 倍看地名",
+            MapTier.Routes => "可攻表示已接壤  ·  2 倍看岗位",
+            MapTier.Jobs => InGrove ? "点击名称管理  ·  4 倍收起名牌" : "点击名称管理建筑",
+            _ => "悬停查看  ·  点击建筑管理"
+        };
         Vector2 MapOffset(int id)
         {
+            if(InGrove) return grove.SurveyOffset(id,mapArea);
             Vector2 p=SitePoint(id);
             return new Vector2((p.x/1672f-.5f)*mapArea.width,(p.y/941f-.5f)*mapArea.height);
         }
         Vector2 Anchor(int id) => mapArea.center+pan+MapOffset(id)*zoom;
-        Vector2 NamePosition(int id) => Anchor(id)+labelOffsets[id];
+        Vector2 NamePosition(int id)
+        {
+            Vector2 shift=labelOffsets[id];
+            if(InGrove) shift=id switch{
+                0=>new(-72,-44),1=>new(65,-47),2=>new(60,-56),3=>new(86,22),
+                4=>new(28,51),5=>new(-79,-27),6=>new(42,58),
+                7=>new(-69,34),8=>new(75,-63),9=>new(9,63),
+                13 or 14 or 15 or 16 or 17=>new(0,55),18=>new(-24,56),19=>new(15,57),22=>new(-12,58),
+                _=>new(0,-56)};
+            else if(scenery!=null)
+            {
+                if(id==0) shift=new Vector2(-60-80*Mathf.Max(0,zoom-2),-76);
+                if(id==1) shift=new Vector2(88,-52);
+                if(id==19) shift=new Vector2(36,-55);
+            }
+            return Anchor(id)+shift;
+        }
 
         void MoveMap(Vector2 position)
         {
             Vector2 limit=mapArea.size*((zoom-1)*.5f);
             pan=Vector2.Min(limit,Vector2.Max(-limit,position));
+            AlignMap();
         }
 
         void ZoomAt(Vector2 pivot,float scale)
@@ -88,7 +120,13 @@ namespace Fief
             style.font = body; style.fontSize = 30; style.alignment = TextAnchor.MiddleLeft;
             style.padding = new RectOffset(16,16,0,0);
             manorName = GUI.TextField(R(500,375,600,60), manorName, 8, style);
-            if (Button(R(500,490,280,65), "接掌庄园", true, true, "", 25, -2)) { manorName = string.IsNullOrWhiteSpace(manorName) ? "河湾庄园" : manorName.Trim(); naming = false; StartGame(); }
+            if (Button(R(500,490,280,65), "接掌庄园", true, true, "", 25, -2))
+            {
+                manorName = string.IsNullOrWhiteSpace(manorName) ? "河湾庄园" : manorName.Trim();
+                naming = false;
+                GUI.FocusControl(null);
+                StartGame(withStory: true);
+            }
             if (Button(R(820,490,280,65), "返回", false, true, "", 25, -2)) naming = false;
 
         }
@@ -99,7 +137,7 @@ namespace Fief
 
         void World()
         {
-            LoadScenery();
+            if(!InGrove) LoadScenery();
             var e=Event.current;
             if(e.rawType==EventType.MouseUp) dragging=false;
             bool usable=!block && mapArea.Contains(mouse) && !OverMapUI(R(mouse.x,mouse.y,1,1));
@@ -115,10 +153,11 @@ namespace Fief
             }
             // Sample only the visible region; the full map fits below the header at 1x.
             float span=1/zoom, edge=(1-span)*.5f;
-            if(e.type==EventType.Repaint)
+            if(!InGrove && e.type==EventType.Repaint)
             {
-                GUI.DrawTextureWithTexCoords(mapArea,scenery?.Ground ?? valley,
-                    R(edge-pan.x*span/mapArea.width,edge+pan.y*span/mapArea.height,span,span));
+                var uv=R(edge-pan.x*span/mapArea.width,edge+pan.y*span/mapArea.height,span,span);
+                if(relief==null || !relief.Draw(mapArea,uv))
+                    GUI.DrawTextureWithTexCoords(mapArea,scenery?.Ground ?? valley,uv);
                 if(scenery!=null) PaintScenery();
             }
             if(Season=="冬") Fill(mapArea,C(0x92acbe,55));
@@ -126,11 +165,15 @@ namespace Fief
             if(Now-seasonTime<1.25f)
                 Fill(mapArea,C(0x192c27,(int)(130*(1-(Now-seasonTime)/1.25f))));
 
-            if(page==Page.Site && (!NamesVisible || !mapArea.Contains(Anchor(selected)))) Show(Page.None);
+            if(page==Page.Site && (!ManageZoom || !mapArea.Contains(Anchor(selected)))) Show(Page.None);
             if(!Placing)
             {
                 FrontierLayer();
-                for(int i=0;i<points.Length;i++) if(M.OpenLand(i)) Marker(i);
+                bool click=reviewClick || (e.type==EventType.MouseDown && e.button==0);
+                int bodyId=InGrove && usable && !pointerUsed && (click || (Tier==MapTier.Detail && e.type==EventType.Repaint))
+                    ? GroveBodyAt(false) : -1;
+                for(int i=0;i<points.Length;i++) if(M.OpenLand(i)) Marker(i,bodyId==i);
+                if(click && bodyId>=0 && Hit(mapArea)) InspectFromMap(bodyId);
             }
             if(page==Page.None) { Task(); GoalCard(); }
             if(usable && !pointerUsed && e.type==EventType.MouseDown && e.button==0)
@@ -140,7 +183,47 @@ namespace Fief
             }
         }
 
-        void Marker(int id)
+        // Logical silhouettes in metres around the same survey points as
+        // the pins. Only unclaimed clicks reach here: the actual HUD,
+        // territory cards, job labels and small direct hit targets win.
+        int GroveBodyAt(bool drop)
+        {
+            if(!mapArea.Contains(mouse) || OverMapUI(R(mouse.x,mouse.y,1,1))) return -1;
+            int found=-1;
+            float best=1;
+            for(int i=0;i<points.Length;i++){
+                if(!M.OpenLand(i)) continue;
+                var pin=Anchor(i);
+                if(!mapArea.Contains(pin)) continue;
+                if(!drop && NamesVisible){
+                    var label=MarkerRect(i,SiteTitle(i));
+                    if(VisibleLabel(label) && label.Contains(mouse)) return -1;
+                }
+                var d=mouse-pin;
+                float pinRange=PinRadius(i);
+                if(!drop && Mathf.Abs(d.x)<=pinRange && Mathf.Abs(d.y)<=pinRange) return -1;
+                if(drop && !WorkSite(i)) continue;
+                // Field rows lie on a rotated plot; undo the foreshortening
+                // before testing the two axes instead of taking its large AABB.
+                d*=grove.MetresPerPoint(mapArea,zoom);
+                float score;
+                if(i==4){
+                    float z=grove.GroundDepth(d.y);
+                    score=Mathf.Max(Mathf.Abs(.970f*d.x+.243f*z)/13.9f,Mathf.Abs(.970f*z-.243f*d.x)/11.3f);
+                }else{
+                    Vector2 radius=i switch{
+                        0=>new(13.2f,8.4f),1=>new(3.46f,3.75f),2=>new(6.2f,3.27f),3=>new(4.95f,3.42f),
+                        5 or 6=>new(3.95f,3.28f),_=>new(5.75f,3.54f)};
+                    if(i==0) d.x-=2.6f;
+                    if(i>=7 && M.Level(i)>0 && M.JobOf(i)<0) d.y+=1.78f;
+                    score=Mathf.Max(Mathf.Abs(d.x)/radius.x,Mathf.Abs(d.y)/radius.y);
+                }
+                if(score<best){found=i;best=score;}
+            }
+            return found;
+        }
+
+        void Marker(int id,bool bodyHover)
         {
             Vector2 pin=Anchor(id);
             if(!mapArea.Contains(pin)) return;
@@ -165,10 +248,11 @@ namespace Fief
             Rect rect=MarkerRect(id,name);
             float width=rect.width;
             bool label=NamesVisible && VisibleLabel(rect);
-            float radius=id==Manor.EastBank?25:NamesVisible?22:14;
+            float radius=PinRadius(id);
             Rect target=R(pin.x-radius,pin.y-radius,radius*2,radius*2);
-            bool pinActive=!OverMapUI(target) && mapArea.Contains(mouse) && Over(target);
-            bool active=pinActive || (label && Over(rect)) || (page==Page.Site && selected==id);
+            bool pinActive=mapArea.Contains(mouse) && Over(target) && !OverMapUI(R(mouse.x,mouse.y,1,1));
+            bool active=bodyHover || pinActive || (label && Over(rect)) || (page==Page.Site && selected==id);
+            if(bodyHover) tooltip=tip;
             if(label)
             {
                 Line(p.x,p.y,pin.x,pin.y,deep,4);
@@ -195,19 +279,17 @@ namespace Fief
                     Label(R(p.x-99,p.y-68-t*22,198,40),M.Level(id)>1?"已升级":"已建成",22,ivory,Center,false,true);
                 }
             }
-            if(id==Manor.EastBank && !label)
+            // No second oversized east-bank badge after reclamation.
+            if(!OverMapUI(R(pin.x-4,pin.y-4,8,8)))
             {
-                Jewel(pin.x,pin.y,34,deep);
-                Jewel(pin.x,pin.y,31,C(0x254f41));
-                Jewel(pin.x,pin.y,31,active?ivory:gold,true);
-                Icon(blank?7:job<0?5:job,pin.x,pin.y,.86f,ivory);
-            }
-            else
-            {
-                float size=active?15:label?8:blank||staffed>0?13:10;
-                Jewel(pin.x,pin.y,size+3,deep);
-                Jewel(pin.x,pin.y,size,active?mint:tint);
-                if(blank && !label) Jewel(pin.x,pin.y,size*.5f,deep);
+                bool close=Tier==MapTier.Detail;
+                float size=active?11:label?7:blank?9:close?5:7;
+                float opacity=active || label ? 1 : close ? .58f : .88f;
+                Color edge=deep, ink=active ? mint : tint;
+                edge.a*=opacity; ink.a*=opacity;
+                Jewel(pin.x,pin.y,size+3,edge);
+                Jewel(pin.x,pin.y,size,ink);
+                if(blank && !label) Jewel(pin.x,pin.y,size*.5f,edge);
             }
             if((label && Hit(rect,tip)) || (pinActive && Hit(target,tip)))
             {
@@ -216,7 +298,7 @@ namespace Fief
         }
         void InspectFromMap(int id)
         {
-            if(!NamesVisible && id>=3) OpenSite(id);
+            if(!ManageZoom && id>=3) OpenSite(id);
             else Inspect(id);
         }
         Rect MarkerRect(int id,string name)
@@ -287,7 +369,8 @@ namespace Fief
             Stat(685,2,"科技",M.Science,Signed(M.ScienceDelta),M.ScienceDelta,Page.Study,$"经济与军事科技树   T   ·   {M.AvailableResearch} 项可研究");
             Stat(865,4,"人口",M.Population,M.Idle+" 闲",0,Page.People,"领民名册与住房安置   P");
             Stat(1045,5,"住房",M.HousingUsed,"/ "+M.HousingCap,M.Tents>0?-1:0,Page.People,$"帐篷 {M.Tents} 人 · 全庄需 {M.HousingNeeded} 空间",1);
-            Stat(1225,3,"兵力",M.Troops,Signed(NextTroops),NextTroops,Page.Army,"实兵与预计补充 · 军费按实兵计算");
+            int increase=M.Wounded+ExpectedRecruits;
+            Stat(1225,3,"可战",M.Troops,Signed(increase),increase,Page.Army,ReinforcementForecast);
             if(Button(R(1425,16,67,44),"？",false,true,"玩法说明",23)) Show(Page.Help);
             Rect menu=R(1506,16,67,44);Fill(menu,Over(menu)?C(0x385348):C(0x1e3531));Stroke(menu,brass);
             for(int i=0;i<3;i++)Fill(R(1527,30+i*7,25,2),gold);
@@ -311,11 +394,11 @@ namespace Fief
             Fill(controls,C(0x0b1d1c,230));
             Stroke(controls,rule);
             if(Button(R(1268,112,45,39),"−",false,zoom>1,"缩小",24)) ZoomAt(mapArea.center,zoom-.5f);
-            Label(R(1316,112,83,39),$"{zoom:0.0} ×",20,ivory,Center);
+            Label(R(1316,112,83,39),$"{Mathf.Floor(zoom*10)/10:0.0} ×",20,ivory,Center);
             if(Button(R(1402,112,45,39),"+",false,zoom<MaxZoom,"放大",23)) ZoomAt(mapArea.center,zoom+.5f);
             if(Button(R(1456,112,104,39),"复位",false,true,"Home  ·  显示整张地图",18))
             { pending=Cue.Map; ResetMap(); Show(Page.None); }
-            Label(R(1266,152,298,32),NamesVisible?"点击名称管理建筑":"放大至 2 倍显示建筑名称",16,muted,Center);
+            Label(R(1266,152,298,32),ZoomHint,16,muted,Center);
             if(chapter.Threat && page==Page.None &&
                 Button(R(1270,220,299,52),$"东岸失粮  −{chapter.RaidLoss}   ·   查看敌情  ›",false,true,"查看东岸贼寇营地",19))
                 Show(Page.Camp);

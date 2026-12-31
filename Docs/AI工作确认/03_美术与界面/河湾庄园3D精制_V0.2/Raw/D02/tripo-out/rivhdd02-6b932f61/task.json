@@ -1,0 +1,33 @@
+{
+  "task_id": "6b932f61-3a31-460e-b0b6-80f76d4da718",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "One magnificent ancient English oak tree in late summer, asymmetrical rounded silhouette wider than tall, fully foliated. Thick deeply furrowed ochre grey twisting trunk exposing roots, branching gnarled boughs visibly supporting many different sizes of irregular dense clusters of small olive and sage green oak leaves. Natural fine foliage texture with small sky gaps between clusters, open under the crown. Mature, majestic, slightly windswept. Single tree standing upright; cut off immediately below root flare. No soil or rocks. Finely modelled historic European countryside, realistic strategy game miniature, hand-crafted believable materials, natural muted palette. Isolated textured 3D asset, seen in full from a three-quarter view slightly above.",
+    "delight": true,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 90000,
+    "model_version": "v3.5-20261108",
+    "negative_prompt": "plastic, abstract low poly, cartoon, bright saturated colors, diorama base, pedestal, platform, landscape, grass patch, people, flags, lettering, decals, baked shadow, cutaway, ruins, holes, floating fragments, fantasy spikes",
+    "texture_quality": "extreme",
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "detailed",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 75,
+  "created_at": "2026-12-30T16:34:37.777300Z",
+  "completed_at": "2026-12-30T16:40:27.007301Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

@@ -30,41 +30,51 @@ namespace Fief
                 if (f.Won) ReturnFromVictory(false);
                 else BattleBack();
             }
-            if (Button(R(961,737,278,58),f.Won?"查看新地块":"立即再战",true))
+            if (Button(R(961,737,278,58),f.Won?"查看新地块":M.Troops>0?"立即再战":"返回庄园",true))
             {
                 if (f.Won) ReturnFromVictory(true);
-                else Deploy();
+                else if (M.Troops>0) Deploy();
+                else Show(Page.None);
             }
         }
 
         void DebriefTotals(Skirmish f)
         {
             Label(R(344,229,200,42),"参战部队",18,muted);
-            Label(R(524,229,125,42),"参战",18,muted,Center);
-            Label(R(666,229,125,42),"伤亡",18,muted,Center);
-            Label(R(808,229,125,42),"幸存",18,muted,Center);
+            Label(R(505,229,110,42),"出战",18,muted,Center);
+            Label(R(615,229,110,42),"受伤",18,gold,Center);
+            Label(R(725,229,110,42),"阵亡",18,coral,Center);
+            Label(R(835,229,110,42),"未伤",18,muted,Center);
             Label(R(957,229,300,42),"军力变化",18,muted,Center);
-            Row(283,"我方常规军",mint,f.Army,f.Losses,f.StartPower,f.Power);
-            Row(367,chapter.Target.Holder,coral,f.Enemy,f.EnemyLosses,f.EnemyStartPower,f.EnemyPower);
-            Label(R(311,466,963,42),$"本月预计军费   {f.UpkeepBefore} → {M.Upkeep} 金     /     现役常规兵   {M.Troops} 人",21,ivory);
-            Label(R(311,511,974,34),"军力耗尽代表溃退，不是全军阵亡。伤亡已从兵力中扣除，不减少领民。",18,muted);
-            Fill(R(304,570,992,108),C(0x0e201e));
-            Fill(R(304,570,4,108),brass);
-            Label(R(333,582,935,42),f.Won ?
+            Row(283,"我方常规军",mint,f.Army,f.Wounded,f.Killed,f.StartPower,f.Power);
+            Row(367,chapter.Target.Holder,coral,f.Enemy,f.EnemyWounded,f.EnemyKilled,f.EnemyStartPower,f.EnemyPower);
+            Label(R(311,458,970,43),$"本月可战 {M.Troops} 人    /    {ReinforcementForecast}",22,mint,Left,true);
+            Label(R(311,507,970,40),$"在册 {M.Roster} 人，含伤兵 {M.Wounded} 人。伤兵照付军费，仍占容量。",18,muted);
+            Label(R(980,507,308,40),$"本月军费   {f.UpkeepBefore} → {M.Upkeep} 金",19,ivory,Right);
+            bool arrivals=f.Won && chapter.Target.Freemen>0;
+            int y=arrivals?554:570, height=arrivals?135:108;
+            Fill(R(304,y,992,height),C(0x0e201e));
+            Fill(R(304,y,4,height),brass);
+            Label(R(333,y+8,935,42),f.Won ?
                 chapter.Target.Spoils + $"     ·     统一完整领土   {chapter.TerritoryGain}/9" :
                 $"未取得{chapter.Target.Name}，本次没有奖励。",22,gold);
-            Label(R(333,627,935,37),f.Won ?
+            if (arrivals)
+                Label(R(333,600,935,37),"当地自由民归附，"+chapter.Settlement,20,M.Waiting(1)>0?gold:mint);
+            Label(R(333,arrivals?640:627,935,37),f.Won ?
                 (campId==District.East?"本月起停止劫粮。":"")+$"新建造点 {chapter.Target.Plots} 处   /   {chapter.Target.Terrain}。免开垦费，建造仍需金币。" :
-                $"敌军已恢复，我方战损保留。可用剩余 {M.Troops} 名常规兵当月再战。",19,ivory);
+                M.Troops>0 ? "敌军已恢复。可用未受伤的士兵再战。" :
+                M.Wounded>0 ? "敌军已恢复。我方无人可战，伤兵下月归队。" :
+                "敌军已恢复。我方无人可战，可回庄安排练兵。",19,ivory);
 
-            void Row(float y,string name,Color tint,int entered,int lost,double start,double end)
+            void Row(float y,string name,Color tint,int entered,int wounded,int killed,double start,double end)
             {
                 Fill(R(304,y,992,76),C(0x213832));
                 Jewel(331,y+38,9,tint);
-                Label(R(351,y,170,76),name,22,tint);
-                Label(R(524,y,125,76),$"{entered} 人",22,ivory,Center);
-                Label(R(666,y,125,76),$"{lost} 人",22,ivory,Center);
-                Label(R(808,y,125,76),$"{entered-lost} 人",22,ivory,Center);
+                Label(R(351,y,154,76),name,22,tint);
+                Label(R(505,y,110,76),$"{entered} 人",22,ivory,Center);
+                Label(R(615,y,110,76),$"{wounded} 人",22,wounded>0?gold:muted,Center);
+                Label(R(725,y,110,76),$"{killed} 人",22,killed>0?coral:muted,Center);
+                Label(R(835,y,110,76),$"{entered-wounded-killed} 人",22,ivory,Center);
                 Label(R(957,y,300,76),$"{start:0.##} → {end:0.##}",22,tint,Center);
             }
         }
@@ -88,14 +98,14 @@ namespace Fief
                 var sample = f.History[i];
                 float y = 521+33*j;
                 if (j%2==0) Fill(R(304,y,992,33),C(0x213832));
-                string order = OrderName(sample.Used);
-                if (sample.Used==Order.Trick) order += sample.TrickWorked ? "奏效" : "失手";
                 Label(R(324,y,130,33),$"{(i+1)*Skirmish.Step:0.0} 秒",17,muted);
-                Label(R(476,y,170,33),order,18,ivory);
+                Label(R(476,y,170,33),OrderResult(sample),18,ivory);
                 var info=EventInfo(sample.Event);
                 Label(R(649,y,360,33),info.name,17,info.color);
-                if(sample.Volley && sample.Used==Order.Guard)
-                    Label(R(1015,y,245,33),"借掩体挡箭",17,ivory,Right);
+                if(sample.Volley)
+                    Label(R(1015,y,245,33),sample.Used==Order.Guard?"借掩体挡箭":"箭雨命中",17,ivory,Right);
+                else if(sample.Cause!=BattleCause.None && (j==0 || f.History[i-1].Cause!=sample.Cause))
+                    Label(R(1015,y,245,33),CauseName(sample.Cause),17,ivory,Right);
             }
         }
 

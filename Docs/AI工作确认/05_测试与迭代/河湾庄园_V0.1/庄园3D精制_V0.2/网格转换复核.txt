@@ -1,0 +1,124 @@
+Tripo Manor V0.2 / D01-D06 / GLB -> F3D2 / offline conversion
+Working directory: repository root. Commands: PowerShell; [Console]::OutputEncoding=[System.Text.Encoding]::UTF8.
+Inputs: existing single-material GLB files. No texture transcode, decimation or extra lining.
+F3D2 = little endian <4sIII> header, vertex <8f> (XYZ, normal XYZ, UV), triangle indices UInt32.
+Axes at --yaw 0: (X, Y, -Z), Y up, bottom centre origin; normalized width 1; V -> 1-V and reverse face winding.
+Files: six *.bytes and six embedded 8192x8192 *_Color.jpg. Unity import limits and build checks are separate.
+Original Stage TripoKit.cs SHA256: 25B46FF892923319610DE733DE4674C5D6A0BA0A54AF126C834C438538DC1382
+No API/network calls by the converter. Not a Unity run or playtest.
+
+[Conversion: real input commands and stdout]
+
+$env:PYTHONUTF8=1; $src=@(Get-ChildItem -Recurse -File -Path 'Docs/AI工作确认/03_美术与界面/河湾庄园3D精制_V0.2/Raw/D01' -Filter '*.glb'); if ($src.Count -ne 1) {throw 'Exact GLB count required'}; python -B 'Fief/Builds/OrchardQA/Stage/Tools/Tripo3D/fine.py' $src[0].FullName 'D01' --yaw 0 --out 'Fief/Builds/OrchardQA/Stage/Assets/Manor3D/Art/Fine'
+D01 source=model.glb SHA256=11989DC2D9D299A549ED166CFE5509695D0865A514046A743CA5A4EA0DE895FC
+yaw=0 primitives=1 verts=72328 triangles=133372 maxIndex=72327 normalFallback=0 W/H/D=1/1.27878/0.80528
+baseColor=8192x8192.jpg embeddedImages=1
+D01.bytes 3914976 bytes SHA256=FAA88D4E4EC6070FEA4C66DFEA1A47BF352E8565CDC436B2D9298A419E6B4F67
+D01_Color.jpg 10427298 bytes SHA256=4BE9FFAAFF0FC28B990BD2C8B1352A31D6AB0BC293A12055876D0AD2F6438515
+exit=0
+
+$env:PYTHONUTF8=1; $src=@(Get-ChildItem -Recurse -File -Path 'Docs/AI工作确认/03_美术与界面/河湾庄园3D精制_V0.2/Raw/D02' -Filter '*.glb'); if ($src.Count -ne 1) {throw 'Exact GLB count required'}; python -B 'Fief/Builds/OrchardQA/Stage/Tools/Tripo3D/fine.py' $src[0].FullName 'D02' --yaw 0 --out 'Fief/Builds/OrchardQA/Stage/Assets/Manor3D/Art/Fine'
+D02 source=model.glb SHA256=43FBC68006EAB4212B8AA0AEC0727567CE8A78ACE7E605D077733867D8E93D18
+yaw=0 primitives=1 verts=56986 triangles=84898 maxIndex=56985 normalFallback=0 W/H/D=1/1.29235/1.36433
+baseColor=8192x8192.jpg embeddedImages=1
+D02.bytes 2842344 bytes SHA256=B8354586F06C1C1D272CA0996F729F0C7CE6C43980B853D74916EEBA6804C981
+D02_Color.jpg 8758749 bytes SHA256=1D703149EEEB3DE296590636E1D1C1835CEC6D7539DEE1120B54E608A891C54D
+exit=0
+
+$env:PYTHONUTF8=1; $src=@(Get-ChildItem -Recurse -File -Path 'Docs/AI工作确认/03_美术与界面/河湾庄园3D精制_V0.2/Raw/D03' -Filter '*.glb'); if ($src.Count -ne 1) {throw 'Exact GLB count required'}; python -B 'Fief/Builds/OrchardQA/Stage/Tools/Tripo3D/fine.py' $src[0].FullName 'D03' --yaw 0 --out 'Fief/Builds/OrchardQA/Stage/Assets/Manor3D/Art/Fine'
+D03 source=model.glb SHA256=E3EF0F78A3212D2D254E0F842C8021D32AD165CB58EDFAADA14AD12A6B61C101
+yaw=0 primitives=1 verts=65798 triangles=103986 maxIndex=65797 normalFallback=0 W/H/D=1/0.59762/0.36556
+baseColor=8192x8192.jpg embeddedImages=1
+D03.bytes 3353384 bytes SHA256=1630F1DBF52754A771CCD5026E8E09CC48F9BAE162A0A6D8EB4E5F981C06FA2C
+D03_Color.jpg 10160299 bytes SHA256=48A85E7ABEE53A7D47EB6E07A67A8454EBF1849C03A525B35DAC112CE083AE5D
+exit=0
+
+$env:PYTHONUTF8=1; $src=@(Get-ChildItem -Recurse -File -Path 'Docs/AI工作确认/03_美术与界面/河湾庄园3D精制_V0.2/Raw/D04' -Filter '*.glb'); if ($src.Count -ne 1) {throw 'Exact GLB count required'}; python -B 'Fief/Builds/OrchardQA/Stage/Tools/Tripo3D/fine.py' $src[0].FullName 'D04' --yaw 0 --out 'Fief/Builds/OrchardQA/Stage/Assets/Manor3D/Art/Fine'
+D04 source=model.glb SHA256=5E9AB0329BA4572B0AFB2F7F02FCD444B1AE828F5ED21C9E55E40C67D4FD8076
+yaw=0 primitives=1 verts=70778 triangles=91060 maxIndex=70777 normalFallback=0 W/H/D=1/1.17306/1.68845
+baseColor=8192x8192.jpg embeddedImages=1
+D04.bytes 3357632 bytes SHA256=A2999053F9DAAE6004AB42A1318520E0D49ECE56443B037F0BCDCDF64FA1D5F6
+D04_Color.jpg 12030201 bytes SHA256=1F1649A0DC0969706CCFD206867601816B5AF320FD52C4643CAF7B3110CC7749
+exit=0
+
+$env:PYTHONUTF8=1; $src=@(Get-ChildItem -Recurse -File -Path 'Docs/AI工作确认/03_美术与界面/河湾庄园3D精制_V0.2/Raw/D05' -Filter '*.glb'); if ($src.Count -ne 1) {throw 'Exact GLB count required'}; python -B 'Fief/Builds/OrchardQA/Stage/Tools/Tripo3D/fine.py' $src[0].FullName 'D05' --yaw 0 --out 'Fief/Builds/OrchardQA/Stage/Assets/Manor3D/Art/Fine'
+D05 source=model.glb SHA256=E99A32D4DBF06E1697B039CCE1DEFCFEEED2A5A12C43A56AF84AFFDC4242B239
+yaw=0 primitives=1 verts=61848 triangles=108812 maxIndex=61847 normalFallback=0 W/H/D=1/0.44227/0.37509
+baseColor=8192x8192.jpg embeddedImages=1
+D05.bytes 3284896 bytes SHA256=A06E8A9C8FCCAF660E29FA044C716F937EA1390BB626D8BA342D11B4D609CEE7
+D05_Color.jpg 11826393 bytes SHA256=47E32551E6C153A3C527BCCF62CB7DF0B81B5F894FE8C30C9CFC2C10038C07D2
+exit=0
+
+$env:PYTHONUTF8=1; $src=@(Get-ChildItem -Recurse -File -Path 'Docs/AI工作确认/03_美术与界面/河湾庄园3D精制_V0.2/Raw/D06' -Filter '*.glb'); if ($src.Count -ne 1) {throw 'Exact GLB count required'}; python -B 'Fief/Builds/OrchardQA/Stage/Tools/Tripo3D/fine.py' $src[0].FullName 'D06' --yaw 0 --out 'Fief/Builds/OrchardQA/Stage/Assets/Manor3D/Art/Fine'
+D06 source=model.glb SHA256=9E656403247C97BEFE8C75F0B8859500AC1467D7BEDB90460F93B9FF5E57431E
+yaw=0 primitives=1 verts=40736 triangles=56006 maxIndex=40735 normalFallback=0 W/H/D=1/2.06755/1.04787
+baseColor=8192x8192.jpg embeddedImages=1
+D06.bytes 1975640 bytes SHA256=55FC1E1AD648595499C90179A69F35724E77E695E4148841AF5C68A3E5125A90
+D06_Color.jpg 8987224 bytes SHA256=225D5245F28FCEFACACB85E34D2113BE496652D2E4D0AA497DC3059E3892AACD
+exit=0
+
+[Read-only verification of all GLB input hashes against their hash.csv, regeneration in memory with --check,
+byte-for-byte comparison, F3D2 output header validation and totals]
+$env:PYTHONUTF8=1; @'
+import csv, hashlib, pathlib, struct, subprocess, sys
+raw=pathlib.Path("Docs/AI工作确认/03_美术与界面/河湾庄园3D精制_V0.2/Raw")
+art=pathlib.Path("Fief/Builds/OrchardQA/Stage/Assets/Manor3D/Art/Fine")
+tool=pathlib.Path("Fief/Builds/OrchardQA/Stage/Tools/Tripo3D/fine.py")
+totals=[0,0,0,0]
+for i in range(1,7):
+    name=f'D{i:02}'
+    src,=(raw/name).rglob('*.glb')
+    with (raw/name/'hash.csv').open(encoding='utf-8-sig') as f:
+        recorded=next(csv.DictReader(f))['Hash'].upper()
+    assert hashlib.sha256(src.read_bytes()).hexdigest().upper()==recorded
+    subprocess.run([sys.executable,'-B',str(tool),str(src),name,'--yaw','0','--out',str(art),'--check'],check=True)
+    mesh=art/(name+'.bytes');jpg=art/(name+'_Color.jpg')
+    magic,n,k,l=struct.unpack_from('<4sIII',mesh.read_bytes())
+    assert magic==b'F3D2' and k%3==0 and not l
+    totals[0]+=n;totals[1]+=k//3;totals[2]+=mesh.stat().st_size;totals[3]+=jpg.stat().st_size
+print("Source hashes OK. Vertices, triangles, bytes mesh, bytes jpg",totals,"total",sum(totals[2:]))
+for p in [tool,pathlib.Path("Fief/Builds/OrchardQA/Stage/Assets/Scripts/Manor3D/TripoKit.cs")]:
+    print('SHA256',p.as_posix(),hashlib.sha256(p.read_bytes()).hexdigest().upper())
+'@ | python -B -
+
+[stdout]
+D01 source=model.glb SHA256=11989DC2D9D299A549ED166CFE5509695D0865A514046A743CA5A4EA0DE895FC
+yaw=0 primitives=1 verts=72328 triangles=133372 maxIndex=72327 normalFallback=0 W/H/D=1/1.27878/0.80528
+baseColor=8192x8192.jpg embeddedImages=1
+D01.bytes 3914976 bytes SHA256=FAA88D4E4EC6070FEA4C66DFEA1A47BF352E8565CDC436B2D9298A419E6B4F67
+D01_Color.jpg 10427298 bytes SHA256=4BE9FFAAFF0FC28B990BD2C8B1352A31D6AB0BC293A12055876D0AD2F6438515
+D02 source=model.glb SHA256=43FBC68006EAB4212B8AA0AEC0727567CE8A78ACE7E605D077733867D8E93D18
+yaw=0 primitives=1 verts=56986 triangles=84898 maxIndex=56985 normalFallback=0 W/H/D=1/1.29235/1.36433
+baseColor=8192x8192.jpg embeddedImages=1
+D02.bytes 2842344 bytes SHA256=B8354586F06C1C1D272CA0996F729F0C7CE6C43980B853D74916EEBA6804C981
+D02_Color.jpg 8758749 bytes SHA256=1D703149EEEB3DE296590636E1D1C1835CEC6D7539DEE1120B54E608A891C54D
+D03 source=model.glb SHA256=E3EF0F78A3212D2D254E0F842C8021D32AD165CB58EDFAADA14AD12A6B61C101
+yaw=0 primitives=1 verts=65798 triangles=103986 maxIndex=65797 normalFallback=0 W/H/D=1/0.59762/0.36556
+baseColor=8192x8192.jpg embeddedImages=1
+D03.bytes 3353384 bytes SHA256=1630F1DBF52754A771CCD5026E8E09CC48F9BAE162A0A6D8EB4E5F981C06FA2C
+D03_Color.jpg 10160299 bytes SHA256=48A85E7ABEE53A7D47EB6E07A67A8454EBF1849C03A525B35DAC112CE083AE5D
+D04 source=model.glb SHA256=5E9AB0329BA4572B0AFB2F7F02FCD444B1AE828F5ED21C9E55E40C67D4FD8076
+yaw=0 primitives=1 verts=70778 triangles=91060 maxIndex=70777 normalFallback=0 W/H/D=1/1.17306/1.68845
+baseColor=8192x8192.jpg embeddedImages=1
+D04.bytes 3357632 bytes SHA256=A2999053F9DAAE6004AB42A1318520E0D49ECE56443B037F0BCDCDF64FA1D5F6
+D04_Color.jpg 12030201 bytes SHA256=1F1649A0DC0969706CCFD206867601816B5AF320FD52C4643CAF7B3110CC7749
+D05 source=model.glb SHA256=E99A32D4DBF06E1697B039CCE1DEFCFEEED2A5A12C43A56AF84AFFDC4242B239
+yaw=0 primitives=1 verts=61848 triangles=108812 maxIndex=61847 normalFallback=0 W/H/D=1/0.44227/0.37509
+baseColor=8192x8192.jpg embeddedImages=1
+D05.bytes 3284896 bytes SHA256=A06E8A9C8FCCAF660E29FA044C716F937EA1390BB626D8BA342D11B4D609CEE7
+D05_Color.jpg 11826393 bytes SHA256=47E32551E6C153A3C527BCCF62CB7DF0B81B5F894FE8C30C9CFC2C10038C07D2
+D06 source=model.glb SHA256=9E656403247C97BEFE8C75F0B8859500AC1467D7BEDB90460F93B9FF5E57431E
+yaw=0 primitives=1 verts=40736 triangles=56006 maxIndex=40735 normalFallback=0 W/H/D=1/2.06755/1.04787
+baseColor=8192x8192.jpg embeddedImages=1
+D06.bytes 1975640 bytes SHA256=55FC1E1AD648595499C90179A69F35724E77E695E4148841AF5C68A3E5125A90
+D06_Color.jpg 8987224 bytes SHA256=225D5245F28FCEFACACB85E34D2113BE496652D2E4D0AA497DC3059E3892AACD
+Source hashes OK. Vertices, triangles, bytes mesh, bytes jpg [368474, 578134, 18728872, 62190164] total 80919036
+SHA256 Fief/Builds/OrchardQA/Stage/Tools/Tripo3D/fine.py 44CD93E3E10795777813165C49CBD4CFF26CD78D4B950192B59378C35D5F79AD
+SHA256 Fief/Builds/OrchardQA/Stage/Assets/Scripts/Manor3D/TripoKit.cs A0E5E95B995C04B9F07110F803D1C77256D5A54C58B4BD42021BBD99150449F6
+exit=0
+
+[Summary]
+Conversions: 6/6 exit 0. Source hash.csv: 6/6 match. Output bytes: 12/12 match on --check.
+Original normals retained: 6/6; no normal fallback. D01, D03 and D04 exceed 65535 vertices.
+Total: 368474 vertices; 578134 triangles; mesh bytes 18728872; JPEG bytes 62190164; total 80919036.
+These counts refer to six distinct assets, not the number of scene instances or an FPS benchmark.

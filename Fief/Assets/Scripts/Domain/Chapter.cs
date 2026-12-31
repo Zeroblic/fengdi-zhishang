@@ -71,16 +71,23 @@ namespace Fief
             if (Fight?.Result != Outcome.Active) return;
             Fight.Advance(now);
             if (!Fight.Finished) return;
-            M.ApplyLosses(Fight.Losses);
+            M.ApplyLosses(Fight.Losses, Fight.Wounded);
             if (Fight.Won)
             {
                 M.Reclaim(Target);
                 M.Reward(Target.Grain, Target.Gold);
+                if (Target.Freemen > 0) M.Arrive(0, Target.Freemen);
                 News = M.Unified ? "主线完成 · 统一完整领土。九片领土已全部收复！" :
                     $"{Target.Name}已收复，开放 {Target.Plots} 处建造点。主线进度 {TerritoryGain} / {District.Count}。";
+                if (Target.Freemen > 0 && !M.Unified)
+                    News = $"{Target.ShortName}已收复，{Target.Freemen} 名自由民归附。" + Settlement;
             }
-            else News = $"收兵回庄，尚有 {M.Troops} 名常规兵。{Target.Holder}已恢复。";
+            else News = $"收兵回庄，可战 {M.Troops} 人，伤兵 {M.Wounded} 人下月归队。{Target.Holder}已恢复。";
         }
+
+        // New arrivals join the back of the housing queue. If a freeman is
+        // still waiting, the single newcomer cannot have overtaken them.
+        public string Settlement => M.Waiting(1) > 0 ? "暂住帐篷，入住后可派工。" : "已入住，可立即派工。";
 
         public bool IsReport => Turn == 10;
         public int EventId { get; private set; }

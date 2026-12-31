@@ -1,0 +1,4227 @@
+diff --git a/Research/Editor/FiefBuild.cs b/Stage/Assets/Editor/FiefBuild.cs
+index d1d5797..8848bdf 100644
+--- a/Research/Editor/FiefBuild.cs
++++ b/Stage/Assets/Editor/FiefBuild.cs
+@@ -60,7 +60,7 @@ public static class FiefBuild
+             if(scene.isDirty) throw new Exception("Save pending edits in Riverbend before building.");
+             var objects=scene.GetRootGameObjects();
+             var controller=objects.Select(o=>o.GetComponent<Fief.Riverbend>()).Single(c=>c);
+-            if(controller.grove && controller.grove.integrated && controller.grove.art.Length==49 &&
++            if(controller.grove && controller.grove.integrated && controller.grove.canopyTemplate && controller.grove.canopyTemplate.enableInstancing && controller.grove.art.Length==ManorStudyBuilder.GameArtCount &&
+                controller.grove.art.All(a=>a) && controller.grove.lens && controller.grove.surface && controller.grove.hearth) return;
+             var camera=objects.Select(o=>o.GetComponent<Camera>()).Single(c=>c && c.CompareTag("MainCamera"));
+             if(!controller.grove){
+@@ -68,7 +68,16 @@ public static class FiefBuild
+                 UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(landscape,scene);
+                 controller.grove=landscape.AddComponent<Fief.ManorStudy>();
+             }
+-            ManorStudyBuilder.Configure(controller.grove,camera,true);
++            ManorStudyBuilder.Configure(controller.grove,camera,true,true);
++            const string leaves="Assets/Manor3D/Art/Fine/Vale/Crowns.mat";
++            var template=AssetDatabase.LoadAssetAtPath<Material>(leaves);
++            if(!template){
++                template=new Material(controller.grove.surface){enableInstancing=true};
++                AssetDatabase.CreateAsset(template,leaves);
++            }
++            if(!template.enableInstancing || template.shader!=controller.grove.surface)
++                throw new Exception("Incorrect forest material or instancing disabled");
++            controller.grove.canopyTemplate=template;
+             controller.grove.integrated=true;
+             EditorSceneManager.MarkSceneDirty(scene);
+             if(!EditorSceneManager.SaveScene(scene,ScenePath)) throw new Exception("Cannot bind manor scene");
+diff --git a/Research/Manor3D/Art/Dale.shader b/Stage/Assets/Manor3D/Art/Dale.shader
+index c0a5bb5..dca82ba 100644
+--- a/Research/Manor3D/Art/Dale.shader
++++ b/Stage/Assets/Manor3D/Art/Dale.shader
+@@ -7,6 +7,7 @@ Shader "Fief/Riverbend3D" {
+     _Leaf ("Meadow",2D)="white"{}
+     _Path ("Track",2D)="white"{}
+     _Court ("Paving",2D)="white"{}
++    _Escarpment ("Weathered outcrop",2D)="white"{}
+     _Groves ("Humus",2D)="white"{}
+     _Furrow ("Farm",2D)="white"{}
+  }
+@@ -35,7 +36,7 @@ Shader "Fief/Riverbend3D" {
+         #pragma multi_compile_instancing
+         #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+-        sampler2D _MainTex, _Leaf, _Path, _Court, _Groves, _Furrow;
++        sampler2D _Escarpment, _MainTex, _Leaf, _Path, _Court, _Groves, _Furrow;
+         struct Output {
+             float4 p:SV_POSITION; float3 ws:TEXCOORD0; float3 n:TEXCOORD1;
+             float2 uv:TEXCOORD2; float2 aux:TEXCOORD3; float4 tint:COLOR;
+@@ -121,6 +122,27 @@ Shader "Fief/Riverbend3D" {
+             float3 farm=tex2D(_Furrow,furrow/3.8).rgb*float3(1.28,1.13,.93);
+             c=lerp(c,farm,1-smoothstep(-.19,.3,i.aux.x+tiny*.30));
+             c=lerp(c,earth*.84,i.tint.b*saturate(.71+tiny+.24*patch));
++            // World-space projections keep the cliff strata crisp on steep sides.
++            if(i.aux.y>.001){
++                float3 norm=abs(normalize(i.n));
++                float3 a=norm*norm*norm;
++                a/=max(.001,a.x+a.y+a.z);
++                float3 u=i.ws/15;
++                u.y+=.109*u.x+.042*u.z+.019*Grain(q*.25);
++                float3 face=a.z*tex2D(_Escarpment,u.xy).rgb
++                          +a.x*tex2D(_Escarpment,u.zy).rgb
++                          +a.y*tex2D(_Escarpment,u.xz).rgb;
++                float mineral=smoothstep(.16,.84,i.aux.y+wet*.18+patch*.24-.18);
++                float stripe=Grain(float2(i.ws.x*.082+i.ws.z*.052,i.ws.y*.66+q.x*.17));
++                float3 stone=lerp(face*float3(.98,1.16,1.39),cobble*1.09,.13);
++                float flakes=Grain(q*2.5+stripe);
++                float cleft=smoothstep(.2,.75,wet+.5*flakes-.2);
++                stone*=.82+.23*cleft+.13*flakes;
++                stone*=.77+.26*stripe+.2*Grain(p*.12);
++                float crown=smoothstep(31.,59.,i.ws.y+6*(patch-.5))*smoothstep(.26,.88,norm.y);
++                stone=lerp(stone,stone*float3(1.14,1.17,1.23)+.105,crown);
++                c=lerp(c,stone,min(1.-road*.89,mineral));
++            }
+             return c*i.tint.g*(.82+.26*Grain(q*.052))*(.93+.135*patch);
+         }
+         float3 Water(Output i,float light) {
+@@ -227,4 +249,4 @@ Shader "Fief/Riverbend3D" {
+     }
+  }
+ }
+-
++
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/Crowns.mat b/Stage/Assets/Manor3D/Art/Fine/Vale/Crowns.mat
+new file mode 100644
+index 0000000..b9bcd28
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/Crowns.mat
+@@ -0,0 +1,61 @@
++%YAML 1.1
++%TAG !u! tag:unity3d.com,2011:
++--- !u!21 &2100000
++Material:
++  serializedVersion: 8
++  m_ObjectHideFlags: 0
++  m_CorrespondingSourceObject: {fileID: 0}
++  m_PrefabInstance: {fileID: 0}
++  m_PrefabAsset: {fileID: 0}
++  m_Name: Crowns
++  m_Shader: {fileID: 4800000, guid: 4393eb55ab7ad0a41bff8c69c9fffbfd, type: 3}
++  m_Parent: {fileID: 0}
++  m_ModifiedSerializedProperties: 0
++  m_ValidKeywords: []
++  m_InvalidKeywords: []
++  m_LightmapFlags: 4
++  m_EnableInstancingVariants: 1
++  m_DoubleSidedGI: 0
++  m_CustomRenderQueue: -1
++  stringTagMap: {}
++  disabledShaderPasses: []
++  m_LockedProperties: 
++  m_SavedProperties:
++    serializedVersion: 3
++    m_TexEnvs:
++    - _Court:
++        m_Texture: {fileID: 0}
++        m_Scale: {x: 1, y: 1}
++        m_Offset: {x: 0, y: 0}
++    - _Escarpment:
++        m_Texture: {fileID: 0}
++        m_Scale: {x: 1, y: 1}
++        m_Offset: {x: 0, y: 0}
++    - _Furrow:
++        m_Texture: {fileID: 0}
++        m_Scale: {x: 1, y: 1}
++        m_Offset: {x: 0, y: 0}
++    - _Groves:
++        m_Texture: {fileID: 0}
++        m_Scale: {x: 1, y: 1}
++        m_Offset: {x: 0, y: 0}
++    - _Leaf:
++        m_Texture: {fileID: 0}
++        m_Scale: {x: 1, y: 1}
++        m_Offset: {x: 0, y: 0}
++    - _MainTex:
++        m_Texture: {fileID: 0}
++        m_Scale: {x: 1, y: 1}
++        m_Offset: {x: 0, y: 0}
++    - _Path:
++        m_Texture: {fileID: 0}
++        m_Scale: {x: 1, y: 1}
++        m_Offset: {x: 0, y: 0}
++    m_Ints: []
++    m_Floats:
++    - _Detail: 0
++    - _Style: 0
++    m_Colors:
++    - _Color: {r: 1, g: 1, b: 1, a: 1}
++  m_BuildTextureStacks: []
++  m_AllowLocking: 1
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/Crowns.mat.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/Crowns.mat.meta
+new file mode 100644
+index 0000000..766b8fe
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/Crowns.mat.meta
+@@ -0,0 +1,8 @@
++fileFormatVersion: 2
++guid: d7a6d76156d08ea428196094e040328f
++NativeFormatImporter:
++  externalObjects: {}
++  mainObjectFileID: 2100000
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/D02Glen.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/D02Glen.bytes
+new file mode 100644
+index 0000000..5d231c2
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/D02Glen.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/D02Glen.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/D02Glen.bytes.meta
+new file mode 100644
+index 0000000..0466711
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/D02Glen.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 27aaf4b1690a05c46b95298b2c2062fd
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/D02Hill.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/D02Hill.bytes
+new file mode 100644
+index 0000000..7345575
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/D02Hill.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/D02Hill.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/D02Hill.bytes.meta
+new file mode 100644
+index 0000000..424c670
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/D02Hill.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 6b51d7e3d7e1d444e97bbdbe86daeb34
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/D06Glen.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/D06Glen.bytes
+new file mode 100644
+index 0000000..64343ca
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/D06Glen.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/D06Glen.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/D06Glen.bytes.meta
+new file mode 100644
+index 0000000..afe0b7c
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/D06Glen.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 65f6ebf12bc1661498192aa3bcab5212
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/D06Hill.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/D06Hill.bytes
+new file mode 100644
+index 0000000..58c32e1
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/D06Hill.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/D06Hill.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/D06Hill.bytes.meta
+new file mode 100644
+index 0000000..91cc587
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/D06Hill.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 341a0b22d17fc944baf060f15a312cb4
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/Granite.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/Granite.jpg
+new file mode 100644
+index 0000000..0a6836f
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/Granite.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/Granite.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/Granite.jpg.meta
+new file mode 100644
+index 0000000..00924f4
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/Granite.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 963abd897c38d2f429a9ef576e097a26
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 0
++    wrapV: 0
++    wrapW: 0
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V01.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V01.bytes
+new file mode 100644
+index 0000000..7f3e1b7
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V01.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V01.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V01.bytes.meta
+new file mode 100644
+index 0000000..a164f83
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V01.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: d3cb9e93eec93b14fb291bb0195abab9
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V01_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V01_Color.jpg
+new file mode 100644
+index 0000000..339241e
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V01_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V01_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V01_Color.jpg.meta
+new file mode 100644
+index 0000000..d4aca96
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V01_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 79115fd3dea8bda4cb27cfc80c6dccca
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V02.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V02.bytes
+new file mode 100644
+index 0000000..3126c37
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V02.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V02.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V02.bytes.meta
+new file mode 100644
+index 0000000..3a0a12f
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V02.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: ca9497d94fa53ee4fa194d069100bc47
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V02_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V02_Color.jpg
+new file mode 100644
+index 0000000..e4c0b50
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V02_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V02_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V02_Color.jpg.meta
+new file mode 100644
+index 0000000..5c6eda0
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V02_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: fc02398052539f9409429e95aafd4fca
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V03.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V03.bytes
+new file mode 100644
+index 0000000..920cc2d
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V03.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V03.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V03.bytes.meta
+new file mode 100644
+index 0000000..aea4fea
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V03.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 0961bf54c14d01141a9ead5c5d879eda
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V03_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V03_Color.jpg
+new file mode 100644
+index 0000000..c8754fb
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V03_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V03_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V03_Color.jpg.meta
+new file mode 100644
+index 0000000..34a2165
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V03_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 95678520e20841b4da3c029dfd8db8bb
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V04.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V04.bytes
+new file mode 100644
+index 0000000..255b3ae
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V04.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V04.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V04.bytes.meta
+new file mode 100644
+index 0000000..8474933
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V04.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 1fe992c9acaeb7445a3ce9bf5ee60b8d
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V04_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V04_Color.jpg
+new file mode 100644
+index 0000000..2c2dbd7
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V04_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V04_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V04_Color.jpg.meta
+new file mode 100644
+index 0000000..74ee1ca
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V04_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 20dc41d21c5482445972e3d68bc61a68
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V05.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V05.bytes
+new file mode 100644
+index 0000000..c6b2baa
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V05.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V05.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V05.bytes.meta
+new file mode 100644
+index 0000000..e939791
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V05.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 99cab717bce983146ad010990a175267
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V05_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V05_Color.jpg
+new file mode 100644
+index 0000000..16885a2
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V05_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V05_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V05_Color.jpg.meta
+new file mode 100644
+index 0000000..6bb0386
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V05_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 1287968e93f8bf64e9ff990b3cee369a
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V06.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V06.bytes
+new file mode 100644
+index 0000000..df66dce
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V06.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V06.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V06.bytes.meta
+new file mode 100644
+index 0000000..ee7382b
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V06.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 45822d16652f9ae4493e6751492f623d
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V06_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V06_Color.jpg
+new file mode 100644
+index 0000000..a5b7c38
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V06_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V06_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V06_Color.jpg.meta
+new file mode 100644
+index 0000000..9646888
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V06_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 361e44e0de31b6b4bb26161bd5dfb498
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V07.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V07.bytes
+new file mode 100644
+index 0000000..46fd3b1
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V07.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V07.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V07.bytes.meta
+new file mode 100644
+index 0000000..1831c12
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V07.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 2b3383d571f940c4396ef1c4daa2cff5
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V07_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V07_Color.jpg
+new file mode 100644
+index 0000000..b21acb8
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V07_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V07_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V07_Color.jpg.meta
+new file mode 100644
+index 0000000..120e256
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V07_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 6bac599bbe220f846bbc47e7cab76b08
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V08.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V08.bytes
+new file mode 100644
+index 0000000..c1a854b
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V08.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V08.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V08.bytes.meta
+new file mode 100644
+index 0000000..50ea89d
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V08.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 50ec5d4d3085c2646b3554f31f1373b2
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V08_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V08_Color.jpg
+new file mode 100644
+index 0000000..c33ba52
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V08_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V08_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V08_Color.jpg.meta
+new file mode 100644
+index 0000000..b0f46ae
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V08_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 0df5d1f9e3363ca4abc1dcfd68f51ebb
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V09.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V09.bytes
+new file mode 100644
+index 0000000..14cd2dc
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V09.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V09.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V09.bytes.meta
+new file mode 100644
+index 0000000..8f79560
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V09.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 4d7f5605f89ed8b4cb35601f3956492f
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V09_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V09_Color.jpg
+new file mode 100644
+index 0000000..baa8225
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V09_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V09_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V09_Color.jpg.meta
+new file mode 100644
+index 0000000..8bc2f89
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V09_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 001f974799a4bda4c9290fd2709ba157
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V10.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V10.bytes
+new file mode 100644
+index 0000000..f7ee214
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V10.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V10.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V10.bytes.meta
+new file mode 100644
+index 0000000..292dc6a
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V10.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: cf029faa11856f2439ab7e02f0e07d0b
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V10_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V10_Color.jpg
+new file mode 100644
+index 0000000..79a5d26
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V10_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V10_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V10_Color.jpg.meta
+new file mode 100644
+index 0000000..186ca23
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V10_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: 1b0dc0ac8f6bcbe42aaf243ac0ba637b
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V11.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V11.bytes
+new file mode 100644
+index 0000000..d62ea6f
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V11.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V11.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V11.bytes.meta
+new file mode 100644
+index 0000000..b6cb716
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V11.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 7aecf40660568e64a9337197b5fe08b4
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V11_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V11_Color.jpg
+new file mode 100644
+index 0000000..1ed2088
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V11_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V11_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V11_Color.jpg.meta
+new file mode 100644
+index 0000000..e247727
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V11_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: a69d80730487da446a65d8ef05cf50c0
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V12.bytes b/Stage/Assets/Manor3D/Art/Fine/Vale/V12.bytes
+new file mode 100644
+index 0000000..26bf4e6
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V12.bytes differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V12.bytes.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V12.bytes.meta
+new file mode 100644
+index 0000000..a0543b2
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V12.bytes.meta
+@@ -0,0 +1,7 @@
++fileFormatVersion: 2
++guid: 6895e85ba5a2fb74cb76fe3fd6adc008
++TextScriptImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V12_Color.jpg b/Stage/Assets/Manor3D/Art/Fine/Vale/V12_Color.jpg
+new file mode 100644
+index 0000000..ce72a99
+Binary files /dev/null and b/Stage/Assets/Manor3D/Art/Fine/Vale/V12_Color.jpg differ
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale/V12_Color.jpg.meta b/Stage/Assets/Manor3D/Art/Fine/Vale/V12_Color.jpg.meta
+new file mode 100644
+index 0000000..bb55bcf
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale/V12_Color.jpg.meta
+@@ -0,0 +1,133 @@
++fileFormatVersion: 2
++guid: c2304cd3bd492024fa7ebdc03f96b3f6
++TextureImporter:
++  internalIDToNameTable: []
++  externalObjects: {}
++  serializedVersion: 13
++  mipmaps:
++    mipMapMode: 0
++    enableMipMap: 1
++    sRGBTexture: 1
++    linearTexture: 0
++    fadeOut: 0
++    borderMipMap: 0
++    mipMapsPreserveCoverage: 0
++    alphaTestReferenceValue: 0.5
++    mipMapFadeDistanceStart: 1
++    mipMapFadeDistanceEnd: 3
++  bumpmap:
++    convertToNormalMap: 0
++    externalNormalMap: 0
++    heightScale: 0.25
++    normalMapFilter: 0
++    flipGreenChannel: 0
++  isReadable: 0
++  streamingMipmaps: 0
++  streamingMipmapsPriority: 0
++  vTOnly: 0
++  ignoreMipmapLimit: 0
++  grayScaleToAlpha: 0
++  generateCubemap: 6
++  cubemapConvolution: 0
++  seamlessCubemap: 0
++  textureFormat: 1
++  maxTextureSize: 2048
++  textureSettings:
++    serializedVersion: 2
++    filterMode: 2
++    aniso: 1
++    mipBias: 0
++    wrapU: 1
++    wrapV: 1
++    wrapW: 1
++  nPOTScale: 1
++  lightmap: 0
++  compressionQuality: 50
++  spriteMode: 0
++  spriteExtrude: 1
++  spriteMeshType: 1
++  alignment: 0
++  spritePivot: {x: 0.5, y: 0.5}
++  spritePixelsToUnits: 100
++  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
++  spriteGenerateFallbackPhysicsShape: 1
++  alphaUsage: 1
++  alphaIsTransparency: 0
++  spriteTessellationMethod: 0
++  spriteTessellationDetail: -1
++  spriteGeometrySubdivision: -1
++  textureType: 0
++  textureShape: 1
++  singleChannelComponent: 0
++  flipbookRows: 1
++  flipbookColumns: 1
++  maxTextureSizeSet: 0
++  compressionQualitySet: 0
++  textureFormatSet: 0
++  ignorePngGamma: 0
++  applyGammaDecoding: 0
++  swizzle: 50462976
++  cookieLightType: 0
++  platformSettings:
++  - serializedVersion: 4
++    buildTarget: DefaultTexturePlatform
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: Standalone
++    maxTextureSize: 4096
++    resizeAlgorithm: 0
++    textureFormat: 25
++    textureCompression: 1
++    compressionQuality: 65
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 1
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  - serializedVersion: 4
++    buildTarget: WebGL
++    maxTextureSize: 2048
++    resizeAlgorithm: 0
++    textureFormat: -1
++    textureCompression: 1
++    compressionQuality: 50
++    crunchedCompression: 0
++    allowsAlphaSplitting: 0
++    overridden: 0
++    ignorePlatformSupport: 0
++    androidETC2FallbackOverride: 0
++    forceMaximumCompressionQuality_BC6H_BC7: 0
++  spriteSheet:
++    serializedVersion: 2
++    sprites: []
++    outline: []
++    customData: 
++    physicsShape: []
++    bones: []
++    spriteID: 
++    internalID: 0
++    vertices: []
++    indices: 
++    edges: []
++    weights: []
++    secondaryTextures: []
++    spriteCustomMetadata:
++      entries: []
++    nameFileIdTable: {}
++  mipmapLimitGroupName: 
++  pSDRemoveMatte: 0
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
++  script: {fileID: 21037, guid: 0000000000000000e000000000000000, type: 0}
+diff --git a/Stage/Assets/Manor3D/Art/Fine/Vale.meta b/Stage/Assets/Manor3D/Art/Fine/Vale.meta
+new file mode 100644
+index 0000000..891acb6
+--- /dev/null
++++ b/Stage/Assets/Manor3D/Art/Fine/Vale.meta
+@@ -0,0 +1,8 @@
++fileFormatVersion: 2
++guid: 20edd1da98c6e3644808fc3d0b11b2c3
++folderAsset: yes
++DefaultImporter:
++  externalObjects: {}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Research/Manor3D/Editor/FineTexturePolicy.cs b/Stage/Assets/Manor3D/Editor/FineTexturePolicy.cs
+index 2e5fdec..d5160fa 100644
+--- a/Research/Manor3D/Editor/FineTexturePolicy.cs
++++ b/Stage/Assets/Manor3D/Editor/FineTexturePolicy.cs
+@@ -10,7 +10,8 @@ sealed class FineTexturePolicy : AssetPostprocessor
+         var importer=(TextureImporter)assetImporter;
+         importer.mipmapEnabled=true;
+         importer.sRGBTexture=true;
+-        importer.wrapMode=UnityEngine.TextureWrapMode.Clamp;
++        importer.wrapMode=assetPath.EndsWith("/Granite.jpg",System.StringComparison.Ordinal)
++            ? UnityEngine.TextureWrapMode.Repeat : UnityEngine.TextureWrapMode.Clamp;
+         importer.filterMode=UnityEngine.FilterMode.Trilinear;
+         importer.maxTextureSize=4096;
+         var win=importer.GetPlatformTextureSettings("Standalone");
+diff --git a/Research/Manor3D/Editor/ManorStudyBuilder.cs b/Stage/Assets/Manor3D/Editor/ManorStudyBuilder.cs
+index a65702e..fa23e60 100644
+--- a/Research/Manor3D/Editor/ManorStudyBuilder.cs
++++ b/Stage/Assets/Manor3D/Editor/ManorStudyBuilder.cs
+@@ -30,7 +30,8 @@ public static class ManorStudyBuilder
+         if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Manor study build failed");
+     }
+ 
+-    internal static void Configure(ManorStudy study,Camera camera,bool fine)
++    internal const int GameArtCount=78;
++    internal static void Configure(ManorStudy study,Camera camera,bool fine,bool game=false)
+     {
+         study.lens=camera;
+         study.detailed=fine;
+@@ -39,9 +40,10 @@ public static class ManorStudyBuilder
+             study.hearth=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Manor3D/Art/Hearth.shader");
+         study.art=AssetDatabase.FindAssets("",new[]{"Assets/Manor3D/Art"})
+             .Select(AssetDatabase.GUIDToAssetPath)
++            .Where(p=>game || !p.Contains("/Art/Fine/Vale/"))
+             .Where(p=>study.detailed || !p.Contains("/Art/Fine/")).OrderBy(p=>p,StringComparer.Ordinal)
+             .Select(AssetDatabase.LoadMainAssetAtPath).Where(a=>a is Texture2D || a is TextAsset).ToArray();
+-        if(study.art.Length!=(study.detailed?49:37) || !study.surface || (study.detailed && !study.hearth))
++        if(study.art.Length!=(game?GameArtCount:study.detailed?49:37) || !study.surface || (study.detailed && !study.hearth))
+             throw new Exception("Check models, stone meshes, colour textures and shader");
+     }
+ 
+@@ -66,5 +68,5 @@ public static class ManorStudyBuilder
+         }
+     }
+ }
+-
+-
++
++
+diff --git a/Research/Scenes/Riverbend.unity b/Stage/Assets/Scenes/Riverbend.unity
+index 0ea0d5d..f4d8f46 100644
+--- a/Research/Scenes/Riverbend.unity
++++ b/Stage/Assets/Scenes/Riverbend.unity
+@@ -148,6 +148,7 @@ MonoBehaviour:
+   m_Script: {fileID: 11500000, guid: 5fb32e51008eaff4c8af3592bd7b5334, type: 3}
+   m_Name: 
+   m_EditorClassIdentifier: Assembly-CSharp::Fief.ManorStudy
++  canopyTemplate: {fileID: 2100000, guid: d7a6d76156d08ea428196094e040328f, type: 2}
+   integrated: 1
+   art:
+   - {fileID: 4900000, guid: 0236a76bac9dd0a40a4904f11db4962d, type: 3}
+@@ -162,6 +163,35 @@ MonoBehaviour:
+   - {fileID: 2800000, guid: aab4e32f56a0ec34db2de7afd5d24cd7, type: 3}
+   - {fileID: 4900000, guid: f1caf21dfc3f78340987fc6093dba0a4, type: 3}
+   - {fileID: 2800000, guid: 814ab111144de57409f9d08e029fd90a, type: 3}
++  - {fileID: 4900000, guid: 27aaf4b1690a05c46b95298b2c2062fd, type: 3}
++  - {fileID: 4900000, guid: 6b51d7e3d7e1d444e97bbdbe86daeb34, type: 3}
++  - {fileID: 4900000, guid: 65f6ebf12bc1661498192aa3bcab5212, type: 3}
++  - {fileID: 4900000, guid: 341a0b22d17fc944baf060f15a312cb4, type: 3}
++  - {fileID: 2800000, guid: 963abd897c38d2f429a9ef576e097a26, type: 3}
++  - {fileID: 4900000, guid: d3cb9e93eec93b14fb291bb0195abab9, type: 3}
++  - {fileID: 2800000, guid: 79115fd3dea8bda4cb27cfc80c6dccca, type: 3}
++  - {fileID: 4900000, guid: ca9497d94fa53ee4fa194d069100bc47, type: 3}
++  - {fileID: 2800000, guid: fc02398052539f9409429e95aafd4fca, type: 3}
++  - {fileID: 4900000, guid: 0961bf54c14d01141a9ead5c5d879eda, type: 3}
++  - {fileID: 2800000, guid: 95678520e20841b4da3c029dfd8db8bb, type: 3}
++  - {fileID: 4900000, guid: 1fe992c9acaeb7445a3ce9bf5ee60b8d, type: 3}
++  - {fileID: 2800000, guid: 20dc41d21c5482445972e3d68bc61a68, type: 3}
++  - {fileID: 4900000, guid: 99cab717bce983146ad010990a175267, type: 3}
++  - {fileID: 2800000, guid: 1287968e93f8bf64e9ff990b3cee369a, type: 3}
++  - {fileID: 4900000, guid: 45822d16652f9ae4493e6751492f623d, type: 3}
++  - {fileID: 2800000, guid: 361e44e0de31b6b4bb26161bd5dfb498, type: 3}
++  - {fileID: 4900000, guid: 2b3383d571f940c4396ef1c4daa2cff5, type: 3}
++  - {fileID: 2800000, guid: 6bac599bbe220f846bbc47e7cab76b08, type: 3}
++  - {fileID: 4900000, guid: 50ec5d4d3085c2646b3554f31f1373b2, type: 3}
++  - {fileID: 2800000, guid: 0df5d1f9e3363ca4abc1dcfd68f51ebb, type: 3}
++  - {fileID: 4900000, guid: 4d7f5605f89ed8b4cb35601f3956492f, type: 3}
++  - {fileID: 2800000, guid: 001f974799a4bda4c9290fd2709ba157, type: 3}
++  - {fileID: 4900000, guid: cf029faa11856f2439ab7e02f0e07d0b, type: 3}
++  - {fileID: 2800000, guid: 1b0dc0ac8f6bcbe42aaf243ac0ba637b, type: 3}
++  - {fileID: 4900000, guid: 7aecf40660568e64a9337197b5fe08b4, type: 3}
++  - {fileID: 2800000, guid: a69d80730487da446a65d8ef05cf50c0, type: 3}
++  - {fileID: 4900000, guid: 6895e85ba5a2fb74cb76fe3fd6adc008, type: 3}
++  - {fileID: 2800000, guid: c2304cd3bd492024fa7ebdc03f96b3f6, type: 3}
+   - {fileID: 4900000, guid: e4b041d4b66d2984fb3c5561df111012, type: 3}
+   - {fileID: 4900000, guid: ae577d7cf28a43544b0118c8f1163d60, type: 3}
+   - {fileID: 4900000, guid: 088fda59bad1700498d11a1eb9d3dfc1, type: 3}
+diff --git a/Research/Scripts/Manor3D/ManorAssets.cs b/Stage/Assets/Scripts/Manor3D/ManorAssets.cs
+index 979fbfd..ff6e018 100644
+--- a/Research/Scripts/Manor3D/ManorAssets.cs
++++ b/Stage/Assets/Scripts/Manor3D/ManorAssets.cs
+@@ -5,8 +5,7 @@ using Object = UnityEngine.Object;
+ 
+ namespace Fief
+ {
+-    // Assets are referenced by the dedicated preview scene, not Resources.
+-    // This keeps the map trial out of the released game's asset dependencies.
++    // Each scene references its own exact art set, outside Resources.
+     internal static class ManorAssets
+     {
+         static readonly Dictionary<string,Object> catalog = new();
+diff --git a/Stage/Assets/Scripts/Manor3D/ManorStudy.Canopy.cs b/Stage/Assets/Scripts/Manor3D/ManorStudy.Canopy.cs
+new file mode 100644
+index 0000000..a00eb31
+--- /dev/null
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Canopy.cs
+@@ -0,0 +1,74 @@
++using System.Collections.Generic;
++using UnityEngine;
++using UnityEngine.Rendering;
++using static UnityEngine.Mathf;
++
++namespace Fief
++{
++    public sealed partial class ManorStudy
++    {
++        // One set of shared meshes for each species. The levels retain the
++        // actual UVs of each specimen: no billboard, point sprite or atlas.
++        // A serialized material is required to preserve the instanced shader
++        // variants in player builds. A runtime enableInstancing flag alone
++        // isn't visible to Unity's build-time variant stripper.
++        public Material canopyTemplate;
++        readonly List<GroveBatch> woods=new();
++        sealed class GroveBatch
++        {
++            readonly Mesh[] levels;
++            readonly Material shader;
++            readonly List<(Matrix4x4 world,Vector3 centre,float span)> trees=new();
++            readonly Matrix4x4[][] visible={new Matrix4x4[400],new Matrix4x4[400],new Matrix4x4[400]};
++            readonly int[] used=new int[3];
++            public GroveBatch(ManorStudy owner,string id,bool pine){
++                var model=owner.kit.Shared(id);
++                levels=new Mesh[3];
++                levels[2]=model.mesh;
++                shader=new Material(owner.canopyTemplate){mainTexture=model.material.mainTexture,enableInstancing=true};
++                owner.made.Add(shader);
++                shader.SetFloat("_Detail",pine?4:3);
++                for(int k=0;k<2;k++){
++                    string key=id+(k==0?"Hill":"Glen");
++                    levels[k]=TripoKit.ReadMesh(ManorAssets.Get<TextAsset>(key),key,out _);
++                }
++            }
++            public void Plant(Vector3 root,float radius,float height,float yaw){
++                var scale=new Vector3(2*radius,height/levels[2].bounds.size.y,2*radius);
++                root.y-=height*.103f;
++                trees.Add((Matrix4x4.TRS(root,Quaternion.Euler(0,yaw,0),scale),root+Vector3.up*(height*.5f),radius*2));
++            }
++            public void Release(){Destroy(levels[0]);Destroy(levels[1]);}
++            public void Draw(Camera camera,int[] totals){
++                var rp=new RenderParams(shader){
++                    camera=camera,layer=0,renderingLayerMask=1,worldBounds=new Bounds(Vector3.zero,new Vector3(580,180,670)),
++                    shadowCastingMode=ShadowCastingMode.On,
++                    receiveShadows=true,lightProbeUsage=LightProbeUsage.Off
++                };
++                Vector3 eye=camera.transform.position, up=camera.transform.up;
++                float extent=camera.orthographicSize, width=extent*camera.aspect;
++                float density=camera.pixelHeight/(2*extent);
++                void Flush(int i){
++                    if(used[i]==0) return;
++                    Graphics.RenderMeshInstanced(rp,levels[i],0,visible[i],used[i]);
++                    totals[i]+=used[i]; used[i]=0;
++                }
++                foreach(var t in trees){
++                    Vector3 d=t.centre-eye;
++                    if(Abs(d.x)>width+19 || Abs(Vector3.Dot(d,up))>extent+22) continue;
++                    float pixels=t.span*density;
++                    int k=pixels>=88?2:pixels>=27?1:0;
++                    visible[k][used[k]++]=t.world;
++                    if(used[k]==visible[k].Length) Flush(k);
++                }
++                for(int i=0;i<3;i++) Flush(i);
++            }
++        }
++        readonly int[] drawCounts=new int[3];
++        internal int CanopyCount(int level)=>drawCounts[level];
++        void PaintForest(){
++            drawCounts[0]=drawCounts[1]=drawCounts[2]=0;
++            foreach(var woodlot in woods) woodlot.Draw(lens,drawCounts);
++        }
++    }
++}
+diff --git a/Stage/Assets/Scripts/Manor3D/ManorStudy.Canopy.cs.meta b/Stage/Assets/Scripts/Manor3D/ManorStudy.Canopy.cs.meta
+new file mode 100644
+index 0000000..741a379
+--- /dev/null
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Canopy.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: f50c7b51b79e7934188c41faef1e1f8a
+\ No newline at end of file
+diff --git a/Research/Scripts/Manor3D/ManorStudy.Frontier.cs b/Stage/Assets/Scripts/Manor3D/ManorStudy.Frontier.cs
+index 710ccfd..9f8ddbf 100644
+--- a/Research/Scripts/Manor3D/ManorStudy.Frontier.cs
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Frontier.cs
+@@ -80,24 +80,23 @@ namespace Fief
+             }
+         }
+ 
++        static string HoldModel(int id) => "V0"+(id-3);
+         MeshRenderer RaiseOutpost(Transform root,int id)
+         {
+             var p=Outpost(id);
+             var foot=At(p.x,p.y,-.19f);
+-            float yaw=(id%3-1)*13;
+-            var tower=kit.Place(root,"O02",foot,6.16f,yaw);
+-            var body=tower.transform;
+-            // O02's roof finial lies at model (0,1.542,0). Anchor the pole
+-            // in the roof, not at the top of a rotated, axis-aligned box.
+-            Vector3 peak=body.TransformPoint(new Vector3(0,1.54f,0));
++            // Six different families. Fasten the colour to the actual high
++            // point of this particular keep, not to the middle of its bounds.
++            float yaw=id switch {4=>163,5=>165,6=>13,7=>-11,8=>194,_=>164};
++            float width=id switch {4=>18.4f,5=>21,6=>20.8f,7=>24,8=>20.7f,_=>21};
++            string model=HoldModel(id);
++            var body=kit.Place(root,model,foot-Vector3.up*.41f,width,yaw).transform;
++            body.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(1.055f,1.046f,1.016f);
++            Vector3 peak=body.TransformPoint(kit.Summit(model));
+             var pole=new Batch();
+-            pole.Board(peak-Vector3.up*.64f,peak+Vector3.up*2.82f,.14f,.14f,Type);
+-            pole.Board(peak+Vector3.up*2.78f,peak+Vector3.up*3.02f,.225f,.223f,Gold);
+-            // Deep backing behind the stone arch in the open-ended GLB.
+-            var turn=Quaternion.Euler(0,26,0);
+-            Vector3 Arch(float x)=>body.TransformPoint(turn*new Vector3(x,.215f,-.18f));
+-            pole.Board(Arch(-.245f),Arch(.245f),.055f,.46f*body.localScale.y,Type*.33f);
+-            JobMesh(root,pole.Bake("Finial and inset"),wood);
++            pole.Board(peak-Vector3.up*1.36f,peak+Vector3.up*3.7f,.165f,.165f,Type);
++            pole.Board(peak+Vector3.up*3.66f,peak+Vector3.up*3.98f,.29f,.29f,Gold);
++            JobMesh(root,pole.Bake("Finial and staff"),wood);
+ 
+             const int strips=16;
+             var points=new Vector3[2*(strips+1)];
+@@ -107,10 +106,10 @@ namespace Fief
+             {
+                 int j=2*i;
+                 float u=i/(float)strips;
+-                var lower=peak+new Vector3(3.65f*u,.83f+.17f*Sin(u*7.7f)-.38f*u,
++                var lower=peak+new Vector3(4.96f*u,1.02f+.17f*Sin(u*7.7f)-.38f*u,
+                     .28f*Sin(8.8f*u));
+                 points[j]=lower;
+-                points[j+1]=lower+new Vector3(.12f*u,1.8f-.12f*u,.12f*u);
++                points[j+1]=lower+new Vector3(.12f*u,2.5f-.12f*u,.12f*u);
+                 // Alpha is the wind weight in Dale, not a transparency value.
+                 dye[j]=dye[j+1]=new Color(1,1,1,u);
+                 if(i==strips) break;
+@@ -190,9 +189,9 @@ namespace Fief
+                 int models=0;
+                 if(root) foreach(var r in root.GetComponentsInChildren<MeshRenderer>())
+                 {
+-                    if(!r.enabled || r.name!=(district.Lord?"Tripo O02":"Tripo O01")) continue;
++                    if(!r.enabled || r.name!=(district.Lord?"Tripo "+HoldModel(id):"Tripo O01")) continue;
+                     var c=r.bounds.center;
+-                    if(Vector2.Distance(new Vector2(c.x,c.z),here)>(district.Lord?.15f:4.5f)) continue;
++                    if(Vector2.Distance(new Vector2(c.x,c.z),here)>(district.Lord?2.75f:4.5f)) continue;
+                     if(r.GetComponent<MeshFilter>().sharedMesh.vertexCount>0) models++;
+                 }
+                 if(!district.Lord)
+diff --git a/Research/Scripts/Manor3D/ManorStudy.Game.cs b/Stage/Assets/Scripts/Manor3D/ManorStudy.Game.cs
+index 3707987..befa790 100644
+--- a/Research/Scripts/Manor3D/ManorStudy.Game.cs
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Game.cs
+@@ -12,27 +12,34 @@ namespace Fief
+         static readonly Vector2[] lots={
+             new(-22,28),new(12,25),new(19.8f,5),new(20,-9),new(35,-24),
+             new(-4.2f,1.45f),new(-4,-15.5f),new(-25,-24),new(45,5),new(-31,4),
+-            new(61,-6),new(-79,1),new(1,-64),
+-            new(-38,55),new(-99,23),new(-92,-67),new(81,-69),new(97,1),new(78,52),
+-            new(-8,58),new(-36,-59),new(48,-65),new(49,54)
++            new(143,-28),new(-117,-15),new(-6,-151),
++            new(-113,117),new(-186,3),new(-166,-155),new(178,-147),new(204,-5),new(191,121),
++            new(-144,105),new(-115,-147),new(127,-151),new(148,117)
+         };
+         static readonly Vector2[] towers={
+-            new(-23,61),new(-85,28),new(-80,-58),new(68,-60),new(85,8),new(63,58)
++            new(-127,131),new(-200,17),new(-180,-141),new(164,-133),new(190,9),new(177,135)
+         };
++        // Keep the scale of the original village. The study still uses its own 236 m frame.
++        internal const float ValeSpan=520;
+         static Vector2 Parcel(int id)=>lots[id];
+         static Vector2 Outpost(int area)=>towers[area-4];
+         readonly Vector3[] sites=new Vector3[lots.Length];
+         readonly Vector3[] pads=new Vector3[lots.Length-7+towers.Length];
+         internal Vector3 SiteWorld(int site)=>sites[site];
+-        internal float MetresPerPoint(Rect area, float zoom)=>Span/(area.width*zoom);
++        internal float MetresPerPoint(Rect area, float zoom)=>ValeSpan/(area.width*zoom);
+         internal float GroundDepth(float screenMetres)=>-screenMetres/Sine;
+         internal Vector2 Project(int site){
+             var v=lens.WorldToViewportPoint(sites[site]);
+             return fieldOfView.min+Vector2.Scale(fieldOfView.size,new Vector2(v.x,1-v.y));
+         }
++        internal Vector2 CitadelOffset(int district,Rect area){
++            var p=Outpost(district);
++            Vector3 d=At(p.x,p.y,6)-Datum;
++            return new Vector2(d.x,-Vector3.Dot(d,lens.transform.up))*(area.width/ValeSpan);
++        }
+         internal Vector2 SurveyOffset(int site,Rect area){
+             var d=sites[site]-Datum;
+-            return new Vector2(d.x,-Vector3.Dot(d,lens.transform.up))*(area.width/Span);
++            return new Vector2(d.x,-Vector3.Dot(d,lens.transform.up))*(area.width/ValeSpan);
+         }
+         static readonly Vector3 Datum=new Vector3(0,2.7f,0);
+         Rect fieldOfView;
+@@ -51,9 +58,9 @@ namespace Fief
+             lens.pixelRect=Rect.MinMaxRect(Round(margin.x+area.xMin*scale),Round(margin.y+(900-area.yMax)*scale),
+                 Round(margin.x+area.xMax*scale),Round(margin.y+(900-area.yMin)*scale));
+             lens.aspect=area.width/area.height;
+-            float m=Span/area.width/zoom;
++            float m=ValeSpan/area.width/zoom;
+             lens.orthographicSize=area.height*.5f*m;
+-            lens.transform.position=Datum+new Vector3(-pan.x,0,pan.y/Sine)*m-lens.transform.forward*186;
++            lens.transform.position=Datum+new Vector3(-pan.x,0,pan.y/Sine)*m-lens.transform.forward*325;
+         }
+ 
+         internal void Present(Manor manor,bool show,Rect area,float zoom,Vector2 pan){
+@@ -68,14 +75,17 @@ namespace Fief
+             Survey(area,zoom,pan);
+             // These methods cache per-parcel state. Covers construction,
+             // demolition, reassignment, conquest, a fresh chapter and save loads.
++            PaintForest();
+             SyncJobs(manor);
+             SyncFrontier(manor);
+         }
+ 
+         void SurveyLand(){
++            SurveyVistas();
+             for(int i=0;i<pads.Length;i++){
+                 var p=i<lots.Length-7 ? lots[i+7] : towers[i-(lots.Length-7)];
+-                pads[i]=new Vector3(p.x,Untouched(p.x,p.y),p.y);
++                float baseLevel=i<lots.Length-7?Untouched(p.x,p.y):pads[i-(lots.Length-7)+6].y;
++                pads[i]=new Vector3(p.x,baseLevel,p.y);
+             }
+             for(int i=0;i<lots.Length;i++){
+                 var p=lots[i];
+@@ -89,21 +99,28 @@ namespace Fief
+             for(int i=0;i<pads.Length;i++){
+                 var p=pads[i];
+                 float dx=Abs(p.x-x),dz=Abs(p.z-z);
+-                if(dx>=12 || dz>=11) continue;
+-                float d=Max(dx,dz*1.16f);
+-                float half=i<lots.Length-7 ? 7f : 3.8f;
++                // Limit the foreground slope along the actual camera ray. Keep
++                // mountains behind the district, not across the player's gate.
++                if(i>=3 && p.z>z && dz<104 && dx<28){
++                    float cut=Max(0,h-p.y-Max(0,dz-10)*.51f);
++                    h-=cut*(1-Ease(8,27,dx))*(1-Ease(80,104,dz));
++                }
++                bool hold=i>=lots.Length-7;
++                if(dx>=(hold?19:12) || dz>=(hold?19:11)) continue;
++                float d=Max(dx,dz*(hold?1:1.16f));
++                float half=hold?13.4f:7f;
+                 h=Lerp(h,p.y,1-Ease(half,half+4.6f,d));
+             }
+-            return h;
++            return ValeHeight(x,z,h);
+         }
+         bool Reserved(float x,float z,float margin=0){
+             if(!integrated) return false;
+             for(int i=0;i<pads.Length;i++){
+                 var p=pads[i];
+-                float w=(i<lots.Length-7?7.3f:3.9f)+margin;
++                float w=(i<lots.Length-7?7.3f:13.5f)+margin;
+                 if(Abs(x-p.x)<w && z>p.z-w*1.16f && z<p.z+w*.86f) return true;
+             }
+-            return false;
++            return ValeReserved(x,z,margin);
+         }
+     }
+ }
+diff --git a/Stage/Assets/Scripts/Manor3D/ManorStudy.Highlands.cs b/Stage/Assets/Scripts/Manor3D/ManorStudy.Highlands.cs
+new file mode 100644
+index 0000000..c180e72
+--- /dev/null
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Highlands.cs
+@@ -0,0 +1,436 @@
++using System.Collections.Generic;
++using UnityEngine;
++using static UnityEngine.Mathf;
++
++namespace Fief
++{
++    public sealed partial class ManorStudy
++    {
++        // Survey of the playable valley, in metres. The isolated art study
++        // keeps its original channel, height field, materials and mesh.
++        // These are X soundings at 20 m intervals along Z, not screen pixels.
++        static readonly float[] RiverLine={
++            -25,-73,-88,-87,-90,-115,-123,-104, // -320 .. -180
++            -81,-76,-59,-43,-54,-56,-66,-58,
++            -54,-49,-59,-57,-60,-42,-26,-38,    //    0 ..  140
++            -55,-59,-46,-29,-32,-40,-52,-45,-24
++        };
++        static readonly float[] BraidedReach={-78,-87,-104,-109,-86,-57,-65}; // -160 .. -40
++        static readonly float[] NorthFork={-58,-57,-81,-89,-86,-90,-106,-124,-160,-184,-168,-155,-166,-193,-201};
++        static readonly float[] LakeOutlet={
++             37,58,84,92,130,171,185,210,217,206,211,202,
++             216,232,237,245,237,230,219,222,229,224,218,219,217
++        };
++        static float Sounding(float[] line,float start,float z)
++        {
++            float u=Clamp((z-start)*.05f,0,line.Length-1);
++            int i=Min((int)u,line.Length-2);
++            float t=u-i;
++            float a=line[Max(i-1,0)],b=line[i],c=line[i+1],d=line[Min(i+2,line.Length-1)];
++            return b+.5f*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)));
++        }
++
++        // The mill, quays and bridge all need the same shoreline as the water.
++        // Cache one survey row, never a texture; scattering can sample arbitrary Z.
++        struct Channels
++        {
++            public float mid,span;
++            float fork,arm,creek,outlet,join;
++            public Channels(float z)
++            {
++                float far=Ease(61,86,Abs(z));
++                mid=Lerp(StudyMiddle(z),Sounding(RiverLine,-320,z),far);
++                float north=Ease(105,188,z),south=Ease(-99,-206,z);
++                float w=8.1f+south*3.45f-north*4.6f+1.18f*Sin(.117f*z)+.7f*Sin(.25f*z);
++                w=Lerp(w,8.5f,1-Ease(1,9,Abs(z-98))); // headrace
++                span=Lerp(StudyBreadth(z),w,far);
++                fork=Sounding(NorthFork,40,z);
++                arm=Sounding(BraidedReach,-160,z);
++                creek=Sounding(LakeOutlet,-320,z);
++                outlet=3.76f+.66f*Sin(z*.119f)+.32f*Cos(.34f*z);
++                join=4.3f+.64f*Sin(z*.16f);
++            }
++            public float Bank(float x,float z)
++            {
++                float b=Abs(x-mid)-span;
++                if(x<0){
++                    // Secondary channels taper into the main current. No dry seam
++                    // and no two coplanar surfaces at their confluence.
++                    float delta=Abs(x-arm)-join;
++                    b=Min(b,Max(delta,Max(z+49,-151-z)));
++                    b=Min(b,Max(Abs(x-fork)-join,55-z));
++                }
++                if(x>0 || z< -240){
++                    b=Min(b,Max(Abs(x-creek)-outlet,z-159));
++                    if(z>95 && x>98){
++                        // Several flooded valleys make up one asymmetric lake.
++                        // Chopped bays, a headland and two small rocky islets.
++                        float u=x+6.3f*(N(x,z,.053f)-.5f)+2.6f*Sin(z*.2f);
++                        float v=z+7.6f*(N(z,x,.045f)-.5f)+2.1f*Sin(x*.14f);
++                        float c=(Oval(u,v,212,179,53,34)-1)*39;
++                        c=Min(c,(Oval(u,v,170,177,30,19)-1)*24);
++                        c=Min(c,(Oval(u,v,189,204,41,18)-1)*26);
++                        c=Min(c,(Oval(u,v,230,157,25,16)-1)*21);
++                        c=Max(c,(1-Oval(u,v,194,160,7.8f,4.1f))*8);
++                        c=Max(c,(1-Oval(u,v,228,190,4.7f,7.4f))*6);
++                        c=Max(c,(1-Oval(u,v,161,152,22,17))*19);
++                        // The southern promontory supports the lord's entire
++                        // curtain wall, including its 13.4 m northern apron.
++                        c=Max(c,(1-Oval(x,z,177,126,37,33))*29);
++                        b=Min(b,c);
++                    }
++                }
++                return b;
++            }
++        }
++        float hydroZ=float.NaN;
++        Channels hydro;
++        Channels ChannelsAt(float z)
++        {
++            if(z!=hydroZ){ hydro=new Channels(z); hydroZ=z; }
++            return hydro;
++        }
++
++        // A small spline network. Subdivide once, then inspect only the local
++        // segments: the same distance controls tracks, grading and tree exclusion.
++        sealed class Tracks
++        {
++            const int Side=40, Reach=20;
++            readonly List<Stroke>[] bins=new List<Stroke>[Side*Side];
++            static int Bin(float v)=>Clamp(FloorToInt(v/16)+Side/2,0,Side-1);
++            readonly struct Stroke
++            {
++                readonly float x,z,dx,dz,inv,w;
++                public Stroke(Vector2 p,Vector2 q,float width){
++                    x=p.x;z=p.y;dx=q.x-x;dz=q.y-z;
++                    inv=1/Max(.0001f,dx*dx+dz*dz);
++                    w=width;
++                }
++                public float Closer(float a,float b,float best){
++                    a-=x;b-=z;
++                    float t=Clamp01((a*dx+b*dz)*inv);
++                    a-=t*dx;b-=t*dz;
++                    float d=a*a+b*b;
++                    if(d>=(best+w)*(best+w)) return best;
++                    return Min(best,Sqrt(d)-w);
++                }
++            }
++            void Append(Vector2 p,Vector2 q,float width)
++            {
++                var stroke=new Stroke(p,q,width);
++                int lastX=Bin(Max(p.x,q.x)+Reach),lastZ=Bin(Max(p.y,q.y)+Reach);
++                for(int j=Bin(Min(p.y,q.y)-Reach);j<=lastZ;j++)
++                    for(int i=Bin(Min(p.x,q.x)-Reach);i<=lastX;i++)
++                        (bins[j*Side+i]??=new List<Stroke>()).Add(stroke);
++            }
++            void Road(float w,params Vector2[] points)
++            {
++                Vector2 p=points[0];
++                for(int i=0;i<points.Length-1;i++){
++                    Vector2 a=points[Max(0,i-1)],b=points[i],c=points[i+1],d=points[Min(i+2,points.Length-1)];
++                    int n=Max(3,CeilToInt((c-b).magnitude/5));
++                    for(int j=1;j<=n;j++){
++                        float t=(float)j/n;
++                        Vector2 q=b+.5f*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)));
++                        Append(p,q,w);p=q;
++                    }
++                }
++            }
++            public float Distance(float x,float z)
++            {
++                var list=bins[Bin(z)*Side+Bin(x)];
++                float d=17;
++                if(list!=null) for(int i=0;i<list.Count;i++) d=list[i].Closer(x,z,d);
++                return d;
++            }
++            public Tracks()
++            {
++                // Bridge approach, western marches and the long climb to the abbey.
++                Road(1.54f,new(-68,-12),new(-80,-14),new(-98,-24),new(-117,-28),new(-125,-26),
++                    new(-138,-11),new(-164,-13),new(-185,-8),new(-203,-10),new(-228,-2),new(-255,14),new(-287,12));
++                Road(1.22f,new(-98,-24),new(-104,2),new(-120,24),new(-125,42),new(-119,63),
++                    new(-123,79),new(-132,96),new(-127,108),new(-112,108));
++                Road(1.08f,new(-164,-13),new(-157,-32),new(-152,-50),new(-159,-72),
++                    new(-149,-103),new(-151,-131),new(-154,-147),new(-146,-158),new(-122,-156));
++                Road(.94f,new(-123,79),new(-147,72),new(-165,61),new(-174,44),new(-180,27),new(-182,13));
++                Road(.95f,new(-125,42),new(-118,43),new(-114,44));
++                Road(.85f,new(-157,-32),new(-161,-39),new(-165,-44));
++                // East road turns round the low ridges, west of the lake outflow.
++                Road(1.52f,new(39,-8.9f),new(54,-6),new(76,-12),new(100,-3),
++                    new(125,-8),new(144,-16),new(169,-22),new(189,-18),new(206,-14));
++                Road(1.14f,new(169,-22),new(161,0),new(159,19),new(143,41),new(147,63),
++                    new(168,80),new(174,98),new(165,110),new(171,117),new(181,112),new(191,111));
++                Road(.86f,new(165,110),new(158,107),new(148,108));
++                Road(.99f,new(55,32),new(64,47),new(87,63),new(112,51),new(132,46),new(143,41));
++                Road(.86f,new(64,47),new(56,65),new(60,81),new(62,87));
++                Road(.84f,new(87,63),new(94,85),new(113,113),new(119,143),new(130,158),new(129,172));
++                Road(.95f,new(125,-8),new(108,-33),new(130,-61),new(118,-88),
++                    new(126,-110),new(127,-127),new(139,-147),new(158,-155),new(177,-157));
++                // Forecourts join the roads without crossing any construction parcel.
++                Road(1.2f,new(-127,124),new(-127,117),new(-132,111),new(-127,108));
++                Road(1.16f,new(-199,10),new(-198,3),new(-203,-4),new(-203,-10));
++                Road(1.21f,new(-181,-147),new(-182,-155),new(-170,-165),new(-154,-164),new(-146,-158));
++                Road(1.19f,new(165,-138),new(165,-146),new(162,-152),new(158,-155));
++                Road(1.25f,new(190,3),new(188,-5),new(193,-12),new(189,-18));
++                Road(1.16f,new(178,128),new(179,122),new(175,118),new(171,117));
++                // Open southern pastures: a single twisting trunk with farm spurs.
++                Road(1.39f,new(1.4f,-45),new(-4,-59),new(-4,-73),new(7,-90),new(15,-109),
++                    new(15,-129),new(8,-151),new(2,-160),new(-9,-166),new(-22,-192),new(-15,-217),new(6,-242),new(20,-267));
++                Road(1.01f,new(7,-90),new(32,-96),new(52,-115),new(83,-126),new(109,-121),new(127,-127));
++                Road(.78f,new(52,-115),new(58,-113),new(60,-109));
++                Road(.79f,new(15,-129),new(44,-143),new(65,-146),new(83,-126));
++                Road(.92f,new(14,28),new(27,43),new(25,63),new(9,78),new(-13,84),new(-25,92));
++            }
++        }
++        Tracks lanes;
++        float CountryRoad(float x,float z)
++        {
++            float w=(lanes??=new Tracks()).Distance(x,z);
++            if(x> -78 && x<70 && z> -53 && z<52) w=Min(w,VillageRoad(x,z));
++            return w;
++        }
++
++        static float HighlandTrees(float x,float z)
++        {
++            float far=Ease(59,103,Max(Abs(x),Abs(z)));
++            if(far<=0) return StudyTrees(x,z);
++            // A darker, continuous western forest. Elsewhere follow elongated
++            // bands of folds and gullies; leave openings in the southern fields.
++            float u=x+.36f*z,v=z-.33f*x+9*Sin(x*.079f);
++            float forest=.58f*N(u,v,.023f)+.24f*N(u*.69f,v*1.66f,.057f)+.18f*N(x,z,.139f);
++            forest+=.107f*Ease(-44,-173,x)+.058f*Ease(18,161,z);
++            forest-=.174f*(1-Ease(.32f,1.04f,Oval(x,z,58,-142,156,88)));
++            forest=Ease(.322f,.616f,forest);
++            return far>=1?forest:Lerp(StudyTrees(x,z),forest,far);
++        }
++
++        // A series of oblique, overlapping folds. Warp the axes before adding
++        // erosion so a ridge has spurs, lee faces and saddles, not a green dome.
++        static float Spine(float u,float v,float cx,float cz,float length,float radius,float tilt)
++        {
++            float x=u-cx,z=v-cz;
++            float along=(x+z*tilt)/length, across=(z-x*tilt)/radius;
++            return 1-Ease(.025f,1,along*along+across*across);
++        }
++        static float MountainBelt(float u,float v)
++        {
++            float rear=Ease(100,189,v+12*Sin(.044f*u)-7*Sin(.087f*u));
++            float edge=Ease(181,259,Abs(u+11*Sin(v*.059f)));
++            float m=Max(rear,edge*.81f);
++            // A cleft behind the castle, then receding layers to the skyline.
++            if(v>20){
++                m=Max(m,.94f*Spine(u,v,32,151,145,48,.32f));
++                m=Max(m,.73f*Spine(u,v,105,103,92,29,.51f));
++                m=Max(m,.49f*Spine(u,v,47,83,89,24,-.37f));
++                m=Max(m,.79f*Spine(u,v,-177,66,75,39,-.53f));
++                m=Max(m,.73f*Spine(u,v,-138,155,119,36,.29f));
++            }
++            if(v<85){
++                m=Max(m,.51f*Spine(u,v,130,28,88,23,-.49f));
++                m=Max(m,.57f*Spine(u,v,-191,-64,87,35,.48f));
++                m=Max(m,.41f*Spine(u,v,-120,-61,67,27,-.32f));
++                m=Max(m,.64f*Spine(u,v,180,-65,128,42,.43f));
++                m=Max(m,.49f*Spine(u,v,85,-66,89,28,.33f));
++                m=Max(m,.46f*Spine(u,v,-187,-181,127,44,-.36f));
++                m=Max(m,.39f*Spine(u,v,137,-190,129,42,.29f));
++                m=Max(m,.38f*Ease(-176,-232,v+16*Sin(u*.079f)));
++            }
++            // Limit near foreground elevation to avoid screening the bottom
++            // parcels. Keep the hills below the lower viewport edge at Z=-320.
++            // The foreground ridge must not project over either bandit camp.
++            m*=.22f+.78f*Ease(.53f,1,Oval(u,v,145,-58,32,56));
++            m*=.33f+.67f*Ease(.48f,1,Oval(u,v,-117,-42,28,42));
++            return m*(1-.27f*Ease(-81,-179,v))*(1-.74f*Ease(-246,-289,v));
++        }
++        static float SettlementDistance(float x,float z)
++        {
++            float best=30*30;
++            void Check(Vector2 p)
++            {
++                float a=p.x-x,b=p.y-z;
++                best=Min(best,a*a+b*b);
++            }
++            for(int i=10;i<lots.Length;i++) Check(lots[i]);
++            for(int i=0;i<towers.Length;i++) Check(towers[i]);
++            return Sqrt(best);
++        }
++        static float Bench(float h,float x,float z,float cx,float cz,float radius,float floor)
++        {
++            float a=x-cx,b=z-cz,d=a*a+b*b;
++            return Lerp(floor,h,Ease(radius*radius,5.76f*radius*radius,d));
++        }
++        float Highlands(float x,float z,float bank)
++        {
++            if(bank<=-1.63f) return -.72f;
++            float road=(lanes??=new Tracks()).Distance(x,z);
++            float through=Ease(.38f,16.7f,road);
++            float clearing=Ease(9,30,SettlementDistance(x,z));
++            float meadow=N(x,z,.023f);
++            float rough=N(x,z,.117f)-.5f;
++            float u=x+19*(N(x,z,.016f)-.5f)+6.2f*(N(z,x,.048f)-.5f);
++            float v=z+21*(N(z,x,.019f)-.5f)+6.4f*(N(x,z,.061f)-.5f);
++            float belt=MountainBelt(u,v);
++            float low=7.8f+4.75f*(meadow-.47f)+1.3f*(N(u,v,.067f)-.5f);
++            float a=u+.5f*v,b=v-.5f*u;
++            // A softer dip slope and a broken scarp share the same crest line.
++            float fold=N(a,b*1.62f,.022f)-.465f;
++            float spine=1-Clamp01(Abs(fold)*(fold>0?1.89f:3.03f));
++            float shard=1-Abs(2*N(a*.76f,b*1.83f,.051f)-1);
++            float cut=N(a*.69f,b*1.53f,.131f);
++            float ravel=N(x,z,.36f)-.5f;
++            float broken=spine*spine*(.34f+.66f*shard);
++            float uplift=belt*(5+broken*36+9*shard*shard+cut*5+rough*3+ravel*2.6f);
++            float h=low+clearing*((.24f+.76f*through)*uplift+
++                (.46f+.54f*through)*(rough*.88f+ravel*.31f+3.2f*shard*meadow));
++            h=Lerp(8.3f+2.7f*(meadow-.5f),h,.34f+.66f*clearing);
++            if(h>19) h=19+(h-19)*.77f;
++            // Soft shelves for the outlying hamlets and roadside landmarks.
++            if(z>20){
++                h=Bench(h,x,z,-29,98,5.1f,3.35f);
++                h=Bench(h,x,z,57,91,6.8f,18.1f);
++                h=Bench(h,x,z,-111,49,8.1f,11.4f);
++                h=Bench(h,x,z,134,177,6.3f,6.3f);
++            }else{
++                h=Bench(h,x,z,56,-104,6.1f,10.8f);
++                h=Bench(h,x,z,99,8,8.3f,8.1f);
++                h=Bench(h,x,z,-170,-41,8.5f,9.3f);
++                h=Bench(h,x,z,84,-116,8.2f,7.6f);
++            }
++            if(bank<26){
++                float toe=3.3f+3.3f*meadow;
++                float shelf=2.72f+meadow*2.71f+.62f*rough;
++                if(z>83 && z<113 && x< -14 && x> -47){
++                    float mill=1-Ease(.43f,1,Oval(x,z,-29,98,15,15));
++                    shelf=Lerp(shelf,3.35f,mill);
++                    toe=Lerp(toe,3.41f,mill);
++                }
++                h=Lerp(shelf,h,Ease(3.6f,19+6*meadow,bank));
++                return Lerp(-.72f,h,Ease(-1.63f,toe,bank));
++            }
++            return h;
++        }
++
++        // The terrain uses a half-metre grid in the village, widening gradually
++        // outside it. Global coordinates plus a one-cell halo keep positions
++        // and normals bit-identical across tile boundaries at every zoom level.
++        static float[] ValeAxis(int count,float edge)
++        {
++            var table=new float[count+3];
++            for(int k=0;k<table.Length;k++){
++                int s=k-1-count/2;
++                int a=Abs(s);
++                float x=a*.5f;
++                if(a>144){
++                    float t=(a-144f)/(count*.5f-144);
++                    x=72+(edge-72)*t*(.79f+.21f*t);
++                }
++                table[k]=s<0?-x:x;
++            }
++            return table;
++        }
++        void ValleyEarth(Material turf)
++        {
++            Material flow=Mat("Valley water",Type,"stony_dirt_path",2);
++            flow.SetTexture("_Path",Tile("grassy_cobblestone"));
++            if(detailed){ turf.SetFloat("_Detail",1); flow.SetFloat("_Detail",1); }
++
++            const int cols=8,rows=10,w=96,h=92,stride=w+1,total=stride*(h+1),pitch=w+3;
++            var east=ValeAxis(cols*w,280);
++            var north=ValeAxis(rows*h,320);
++            var terrain=new float[pitch*(h+3)];
++            var pos=new Vector3[total];
++            var normal=new Vector3[total];
++            var roads=new Vector2[total];
++            var stoneMap=new Vector2[total];
++            var tint=new Color32[total];
++            var triangles=Grid(w,h);
++            var wetIndices=new int[total];
++            var water=new List<Vector3>();
++            var depth=new List<Vector2>();
++            var faces=new List<int>();
++            int Wet(int key)
++            {
++                if(wetIndices[key]!=0) return wetIndices[key]-1;
++                var p=pos[key];
++                water.Add(new Vector3(p.x,0,p.z));
++                depth.Add(new Vector2(Clamp01(-Shore(p.x,p.z)/5.6f),0));
++                wetIndices[key]=water.Count;
++                return water.Count-1;
++            }
++
++            // Tiles cull separately when examining a field or camp; reuse all
++            // staging buffers, upload once and release Unity's CPU mesh copies.
++            for(int ty=0;ty<rows;ty++) for(int tx=0;tx<cols;tx++){
++                int left=tx*w,bottom=ty*h;
++                for(int j=0,k=0;j<h+3;j++) for(int i=0;i<w+3;i++,k++)
++                    terrain[k]=Hill(east[left+i],north[bottom+j]);
++                for(int j=1,k=0;j<=h+1;j++) for(int i=1;i<=w+1;i++,k++){
++                    int a=left+i,b=bottom+j,id=j*pitch+i;
++                    float x=east[a],z=north[b],y=terrain[id];
++                    float dx=(terrain[id+1]-terrain[id-1])/(east[a+1]-east[a-1]);
++                    float dz=(terrain[id+pitch]-terrain[id-pitch])/(north[b+1]-north[b-1]);
++                    Vector3 n=new Vector3(-dx,1,-dz).normalized;
++                    pos[k]=new Vector3(x,y,z);
++                    normal[k]=n;
++                    bool home=Abs(x)<60 && Abs(z)<53;
++                    float road=CountryRoad(x,z);
++                    if(road<4) road=Max(road,-Shore(x,z)+.28f);
++                    float slope=1-n.y;
++                    float crag=Ease(12.4f,30,y)*.83f+Ease(.09f,.44f,slope)*.69f;
++                    crag*=Ease(2.6f,9.8f,y)*Ease(-.8f,2.2f,road);
++                    float forest=Trees(x,z);
++                    roads[k]=new Vector2(Clamp(road,-4,4),home?Court(x,z):0);
++                    stoneMap[k]=new Vector2(home?Clamp(Crop(x,z),-3,3):3,Clamp01(crag));
++                    float hollow=terrain[id-1]+terrain[id+1]+terrain[id+pitch]+terrain[id-pitch]-4*y;
++                    float occlusion=.145f*Ease(.07f,2.6f,hollow);
++                    float wear=0;
++                    if(!home){
++                        // Ground the masonry in a worn apron of gravel rather
++                        // than a flat green square. Exclude foliage beneath it.
++                        foreach(var hold in towers){
++                            float gapX=Abs(x-hold.x),gapZ=Abs(z-hold.y);
++                            if(gapX>17 || gapZ>17) continue;
++                            float d=.49f*Max(gapX,gapZ)+.51f*Sqrt(gapX*gapX+gapZ*gapZ);
++                            wear=Max(wear,1-Ease(9.5f,14.7f,d+2.1f*(N(x,z,.33f)-.5f)));
++                            occlusion+=.45f*(1-Ease(8.1f,11.25f,d));
++                        }
++                        foreach(var v in vistas){
++                            float gapX=x-v.x,gapZ=z-v.z;
++                            if(Abs(gapX)>15 || Abs(gapZ)>15) continue;
++                            float d=Sqrt(gapX*gapX+gapZ*gapZ)/v.width;
++                            wear=Max(wear,.79f*(1-Ease(.41f,.7f,d)));
++                            occlusion+=.3f*(1-Ease(.35f,.6f,d));
++                        }
++                        forest*=1-wear;
++                    }
++                    tint[k]=home?TurfTint(x,z,forest):(Color32)new Color(forest,1-.28f*forest-occlusion,wear);
++                }
++                var ground=new Mesh { name=$"Valley {tx}.{ty}",vertices=pos,normals=normal,uv=roads,
++                    uv2=stoneMap,colors32=tint,triangles=triangles };
++                ground.UploadMeshData(true);
++                ShowMesh(ground,turf);
++
++                // A single skin at water level, restricted to the cells cut by
++                // the river, its tributaries or the lake. Include every cell with
++                // a submerged corner; the terrain itself clips the irregular edge.
++                System.Array.Clear(wetIndices,0,total);
++                water.Clear();depth.Clear();faces.Clear();
++                for(int j=0;j<h;j++) for(int i=0;i<w;i++){
++                    int k=j*stride+i;
++                    if(pos[k].y>0 && pos[k+1].y>0 && pos[k+stride].y>0 && pos[k+stride+1].y>0) continue;
++                    int a=Wet(k),b=Wet(k+stride),c=Wet(k+1),d=Wet(k+stride+1);
++                    faces.Add(a);faces.Add(b);faces.Add(c);
++                    faces.Add(c);faces.Add(b);faces.Add(d);
++                }
++                if(faces.Count==0) continue;
++                var river=new Mesh { name=$"Rivers and tarn {tx}.{ty}" };
++                river.SetVertices(water);
++                river.SetUVs(0,depth);
++                river.SetTriangles(faces,0);
++                river.RecalculateNormals();
++                river.UploadMeshData(true);
++                ShowMesh(river,flow,false);
++            }
++        }
++    }
++}
+diff --git a/Stage/Assets/Scripts/Manor3D/ManorStudy.Highlands.cs.meta b/Stage/Assets/Scripts/Manor3D/ManorStudy.Highlands.cs.meta
+new file mode 100644
+index 0000000..164417c
+--- /dev/null
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Highlands.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 5eb4161aed4a0d740b37a183414219f2
+\ No newline at end of file
+diff --git a/Research/Scripts/Manor3D/ManorStudy.Land.cs b/Stage/Assets/Scripts/Manor3D/ManorStudy.Land.cs
+index f52352b..7e67c58 100644
+--- a/Research/Scripts/Manor3D/ManorStudy.Land.cs
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Land.cs
+@@ -19,13 +19,27 @@ namespace Fief
+         static float Seat(float x,float z) => Oval(x,z,SeatX,SeatZ,14,11);
+         static float Well(float x,float z) => Oval(x,z,6,-5,14,10);
+         static float Meadow(float x,float z) => Oval(x,z,6,0,58,43);
+-        static float Middle(float z) {
++        static float StudyMiddle(float z) {
+             float v=z-Ford;
+             return -57+Ease(0,34,Abs(v))*(9*Sin(.068f*v)+4*Sin(.113f*v)+.065f*v);
+         }
+-        static float Breadth(float z) => 7.75f+Ease(4,25,Abs(z-Ford))*(1.1f*Sin(z*.159f)+1.3f*Cos(z*.06f));
+-        static float Shore(float x,float z) => Abs(x-Middle(z))-Breadth(z)+(N(x,z,.22f)-.5f)*1.7f+(N(x,z,.63f)-.5f)*.53f;
+-        static float Untouched(float x,float z)
++        static float StudyBreadth(float z) => 7.75f+Ease(4,25,Abs(z-Ford))*(1.1f*Sin(z*.159f)+1.3f*Cos(z*.06f));
++        float Middle(float z) => integrated ? ChannelsAt(z).mid : StudyMiddle(z);
++        float Breadth(float z) => integrated ? ChannelsAt(z).span : StudyBreadth(z);
++        float Shore(float x,float z) {
++            float bank=integrated ? ChannelsAt(z).Bank(x,z) : Abs(x-StudyMiddle(z))-StudyBreadth(z);
++            if(integrated && bank>32) return bank;
++            return bank+(N(x,z,.22f)-.5f)*1.7f+(N(x,z,.63f)-.5f)*.53f;
++        }
++        float Untouched(float x,float z) {
++            float bank=Shore(x,z);
++            if(!integrated) return Heartland(x,z,bank);
++            float outer=Ease(68,102,Max(Abs(x),Abs(z)));
++            if(outer<=0) return Heartland(x,z,bank);
++            float h=Highlands(x,z,bank);
++            return outer>=1?h:Lerp(Heartland(x,z,bank),h,outer);
++        }
++        static float Heartland(float x,float z,float bank)
+         {
+             float d=Meadow(x,z),high=Ease(.76f,2,d);
+             float b=2.7f+.26f*(N(x,z,.066f)-.5f)+.1f*(N(x,z,.29f)-.5f);
+@@ -34,7 +48,6 @@ namespace Fief
+             b=Lerp(b,SeatH,1-Ease(1.12f,2.42f,Seat(x,z)));
+             float pad=1-Ease(.65f,1.08f,Oval(x,z,12,25,9,10));
+             b=Lerp(b,4.65f,pad);
+-            float bank=Shore(x,z);
+             float ford=1-Ease(2.4f,7,Abs(z-Ford));
+             float toe=Lerp(5.3f+N(x,z,.08f)*3,2.52f,ford);
+             b=Lerp(b,2.45f,ford*(1-Ease(5,18,bank)));
+@@ -44,14 +57,19 @@ namespace Fief
+         }
+         Vector3 At(float x,float z,float lift=0)=>new(x,Hill(x,z)+lift,z);
+         float Access(float x,float z)
++        {
++            float road=integrated?CountryRoad(x,z):VillageRoad(x,z);
++            return Max(road,-Shore(x,z)+.28f);
++        }
++        float VillageRoad(float x,float z)
+         {
+             // Roads end on the banks and lead to the two bridge abutments.
+             float w=Abs(z-(Ford+Ease(0,38,x+46)*(6+3.1f*Sin(x*.13f))))-1.87f;
+-            if(integrated && x>42) w=Abs(z-(Ford+6+3.1f*Sin(x*.13f)-8*Ease(15,6,Abs(x-61))))-1.87f;
+             if(x<-69) w=Abs(z-Ford+Ease(-69,-104,x)*10*Sin(x*.09f))-1.73f;
++            if(integrated) w=Max(w,Max(x-44,-x-71));
+             if(x>-47 && x<22) {
+                 if(z>-10 && z<19) w=Min(w,Abs(x+19-6*Sin((z+8)*.126f)) - 1.57f);
+-                if(z<-6) w=Min(w,Abs(x-3-3.5f*Sin(z*.15f)+(integrated?12*Ease(22,9,Abs(z+64)):0)) - 1.5f);
++                if(z<-6) w=Min(w,Abs(x-3-3.5f*Sin(z*.15f)) - 1.5f);
+                 if(z>0 && z<24) w=Min(w,Abs(x-11-1.65f*Sin(z*.25f))-1.1f);
+                 if(z>-5 && z<4) w=Min(w,Abs(x+4-.42f*z)-1.13f);
+                 if(z<-6 && z>-16) w=Min(w,Abs(x+6+.33f*z)-1.1f);
+@@ -64,7 +82,7 @@ namespace Fief
+                 if(integrated) track-=7.5f*Ease(16,5,Abs(z-5));
+                 w=Min(w,Abs(x-track)+Ease(42,50,z)-1.22f);
+             }
+-            return Max(w,-Shore(x,z)+.28f);
++            return integrated?Max(w,-z-48):w;
+         }
+         static float Court(float x,float z) => Max(1-Ease(.70f,1.16f,Well(x,z)),1-Ease(.88f,1.09f,Seat(x,z)));
+         static float Crop(float x,float z) {
+@@ -72,7 +90,12 @@ namespace Fief
+             float a=x*.970f+z*.243f, b=z*.970f-x*.243f;
+             return Max(Abs(a)-13.6f,Abs(b)-10.8f);
+         }
+-        static float Trees(float x,float z)
++        float Trees(float x,float z)
++        {
++            if(!integrated) return StudyTrees(x,z);
++            return HighlandTrees(x,z);
++        }
++        static float StudyTrees(float x,float z)
+         {
+             float q=Min(Meadow(x,z),Seat(x,z)*.81f);
+             float edge=Ease(.83f,1.34f,q);
+@@ -113,9 +136,11 @@ namespace Fief
+         void Earth()
+         {
+             var turf=Mat("Pasture",Type,"grass_ground",1);
++            if(integrated) turf.SetTexture("_Escarpment",Tile("Granite"));
+             turf.SetTexture("_Leaf",Tile("leafy_grass")); turf.SetTexture("_Path",Tile("stony_dirt_path"));
+             turf.SetTexture("_Court",Tile("grassy_cobblestone")); turf.SetTexture("_Groves",Tile("forest_ground_04"));
+             turf.SetTexture("_Furrow",Tile("farm_furrows"));
++            if(integrated) { ValleyEarth(turf); return; }
+             const int n=536;
+             var v=new Vector3[(n+1)*(n+1)];
+             var paths=new Vector2[v.Length];
+@@ -126,20 +151,7 @@ namespace Fief
+                 v[k]=At(x,z);
+                 paths[k]=new Vector2(Clamp(Access(x,z),-4,4),Court(x,z));
+                 field[k]=new Vector2(Clamp(Crop(x,z),-3,3),0);
+-                float forest=Trees(x,z);
+-                float under=Exp(-Pow((Seat(x,z)-1)*10,2));
+-                float d=Foot(x,z), ao=1-Ease(.65f,1.28f,d);
+-                float grit=Max(1-Ease(.95f,1.7f,d),.82f*(1-Ease(.1f,2.7f,Abs(Crop(x,z)))));
+-                if(detailed) {
+-                    float kitchen=1-Ease(.87f,1.19f,Max(Abs(x+7.31f)/4.22f,Abs(z+22.4f)/2.89f)+.19f*(N(x,z,.8f)-.5f));
+-                    grit=Max(grit,.77f*kitchen);
+-                    ao=Max(ao,.62f*kitchen);
+-                    // Tight contact shadows for objects in the well court.
+-                    float props=Min(Oval(x,z,3.39f,.72f,2.45f,1.23f),Oval(x,z,10.5f,-11.14f,2.09f,1.19f));
+-                    props=Min(props,Oval(x,z,3.19f,-10.55f,1.65f,1.14f));
+-                    ao=Max(ao,.69f*(1-Ease(.31f,1.31f,props)));
+-                }
+-                m[k]=new Color(forest,1-.28f*forest-.30f*under-.42f*ao,grit);
++                m[k]=TurfTint(x,z,Trees(x,z));
+             }
+             var mesh=new Mesh {name="Ridges and meadow",indexFormat=IndexFormat.UInt32,
+                 vertices=v,uv=paths,uv2=field,colors32=m,triangles=Grid(n,n)};
+@@ -163,5 +175,21 @@ namespace Fief
+             }
+             ShowMesh(river,flow,false);
+         }
++        Color32 TurfTint(float x,float z,float forest)
++        {
++            float under=Exp(-Pow((Seat(x,z)-1)*10,2));
++            float d=Foot(x,z), ao=1-Ease(.65f,1.28f,d);
++            float grit=Max(1-Ease(.95f,1.7f,d),.82f*(1-Ease(.1f,2.7f,Abs(Crop(x,z)))));
++            if(detailed) {
++                float kitchen=1-Ease(.87f,1.19f,Max(Abs(x+7.31f)/4.22f,Abs(z+22.4f)/2.89f)+.19f*(N(x,z,.8f)-.5f));
++                grit=Max(grit,.77f*kitchen);
++                ao=Max(ao,.62f*kitchen);
++                // Tight contact shadows for objects in the well court.
++                float props=Min(Oval(x,z,3.39f,.72f,2.45f,1.23f),Oval(x,z,10.5f,-11.14f,2.09f,1.19f));
++                props=Min(props,Oval(x,z,3.19f,-10.55f,1.65f,1.14f));
++                ao=Max(ao,.69f*(1-Ease(.31f,1.31f,props)));
++            }
++            return new Color(forest,1-.28f*forest-.30f*under-.42f*ao,grit);
++        }
+     }
+ }
+diff --git a/Stage/Assets/Scripts/Manor3D/ManorStudy.Vistas.cs b/Stage/Assets/Scripts/Manor3D/ManorStudy.Vistas.cs
+new file mode 100644
+index 0000000..aa9083b
+--- /dev/null
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Vistas.cs
+@@ -0,0 +1,97 @@
++using UnityEngine;
++using static UnityEngine.Mathf;
++
++namespace Fief
++{
++    public sealed partial class ManorStudy
++    {
++        // Scenic only. No change to the player’s holdings, yields, or site IDs.
++        static readonly (int model,float x,float z,float width,float rotation)[] vistas={
++            (7,56,-104,15,82),
++            (8,-30.65f,98,13.95f,145),
++            (9,-111,49,20,-9),
++            (10,57,91,16,17),
++            (11,99,8,18.3f,-8),
++            (11,-170,-41,16,78),
++            (11,84,-116,16,-41),
++            (0,134,177,9,0)
++        };
++        readonly Vector3[] floors=new Vector3[vistas.Length];
++        void SurveyVistas(){
++            for(int i=0;i<vistas.Length;i++){
++                var v=vistas[i];
++                floors[i]=new Vector3(v.x,Untouched(v.x,v.z),v.z);
++            }
++        }
++        float ValeHeight(float x,float z,float h){
++            for(int i=0;i<floors.Length;i++){
++                Vector3 p=floors[i];
++                float dx=Abs(x-p.x);
++                if(dx>18) continue;
++                float dz=Abs(z-p.z);
++                if(dz>18) continue;
++                float flat=vistas[i].width*.56f;
++                float d=Max(dx,dz);
++                if(i==1){ // Only level the bank at the mill. The wheel projects over water.
++                    d=Max(d,flat+(p.x-2.75f-x)*2.7f);
++                }
++                h=Lerp(p.y,h,Ease(flat,flat+5,d));
++            }
++            return h;
++        }
++        bool ValeReserved(float x,float z,float extra=0){
++            foreach(var v in vistas){
++                float r=v.width*.54f+extra;
++                if(Abs(x-v.x)<r && z>v.z-r-(v.model==8 ? 16 : 7) && z<v.z+r) return true;
++            }
++            return false;
++        }
++        internal Vector2 LandmarkOffset(int index,Rect area){
++            var d=floors[index]+Vector3.up*3.5f-Datum;
++            return new Vector2(d.x,-Vector3.Dot(d,lens.transform.up))*(area.width/ValeSpan);
++        }
++
++        // A few distinct silhouettes on the high ridges. Embed massive scree
++        // well below its base and leave the exposed strata facing the valley.
++        void Spur(float x,float z,float width,float yaw,float lift)
++        {
++            var p=At(x,z);
++            if(p.y<13 || Reserved(x,z,width*.51f) || Shore(x,z)<width*.38f) return;
++            var spire=kit.Place(transform,"V12",p-Vector3.up*(width*.216f),width,yaw);
++            var sc=spire.transform.localScale;
++            sc.y*=lift;
++            spire.transform.localScale=sc;
++            spire.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(.85f,.824f,.738f);
++        }
++
++        void PlaceVistas(){
++            // A small sentry on the old road, distinct from the lord's citadels.
++            Place("O02",134,177,6.1f,11,-.36f);
++            for(int i=0;i<vistas.Length-1;i++){
++                var v=vistas[i];
++                float sink=v.model switch {8=>1.51f,11=>.4f,9=>.61f,_=>.48f};
++                var village=Place("V"+v.model.ToString("00"),v.x,v.z,v.width,v.rotation,-sink);
++                var r=village.GetComponent<MeshRenderer>();
++                r.sharedMaterial.color=v.model==11?new Color(.87f,.87f,.832f):new Color(.948f,.954f,.922f);
++                // Short split rails give the detached holdings a common vernacular.
++                if(v.model==11){
++                    Vector2 corner=new(v.x+v.width*.6f,v.z-v.width*.62f);
++                    Fence(corner,corner+Vector2.left*(v.width*.57f));
++                    Fence(corner,corner+Vector2.up*(v.width*.39f));
++                }
++            }
++            Spur(-172,159,36,87,1.52f);
++            Spur(-202,84,23,73,1.5f);
++            Spur(-76,183,32,-97,1.63f);
++            Spur(4,139,31,66,1.61f);
++            Spur(42,150,41,-85,1.56f);
++            Spur(80,174,35,104,1.45f);
++            Spur(107,102,31,64,1.6f);
++            Spur(239,70,36,-103,1.38f);
++            Spur(205,-55,27,88,1.64f);
++            Spur(-233,-77,37,94,1.35f);
++            Spur(-171,-69,22,-112,1.31f);
++            Debug.Log($"[Fief:vale] span={ValeSpan} depth={ValeSpan*821/1600f/Sine:F2} seats={towers.Length}");
++        }
++    }
++}
+diff --git a/Stage/Assets/Scripts/Manor3D/ManorStudy.Vistas.cs.meta b/Stage/Assets/Scripts/Manor3D/ManorStudy.Vistas.cs.meta
+new file mode 100644
+index 0000000..442aace
+--- /dev/null
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Vistas.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 805e41a4ef913314f9249fe420f60d40
+\ No newline at end of file
+diff --git a/Stage/Assets/Scripts/Manor3D/ManorStudy.Wildwood.cs b/Stage/Assets/Scripts/Manor3D/ManorStudy.Wildwood.cs
+new file mode 100644
+index 0000000..a0b9240
+--- /dev/null
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Wildwood.cs
+@@ -0,0 +1,276 @@
++using System.Collections.Generic;
++using UnityEngine;
++using UnityEngine.Rendering;
++using static UnityEngine.Mathf;
++
++namespace Fief
++{
++    public sealed partial class ManorStudy
++    {
++        void Wildwood()
++        {
++            // The study and its close-up specimen trees retain their original seed.
++            if (integrated) new Woodlot(this).Grow();
++        }
++
++        // One harvest of static geometry per valley, not a component per tree.
++        // The cells index neighbours and bound draw calls, never dictate planting.
++        sealed class Woodlot
++        {
++            readonly ManorStudy map;
++            readonly System.Random seed = new(47091);
++            float R(float lo=0, float hi=1) => lo+(hi-lo)*(float)seed.NextDouble();
++            static Vector3 Ray(float a) => new(Cos(a),0,Sin(a));
++            static readonly Vector3 Up = Vector3.up;
++            static readonly float Rise = Cos(Pitch*Deg2Rad);
++            const int W=72, D=84;
++            const float South=-309, North=252, Side=268;
++            enum Kind { Specimen, Fir, Beech, Scrub, Scree }
++            struct Plant
++            {
++                public Kind kind;
++                public Vector3 root;
++                public float radius, height;
++                public Color tint;
++            }
++            readonly List<Plant>[,] cells = new List<Plant>[W,D];
++            static int I(float x) => FloorToInt(x/8)+W/2;
++            static int J(float z) => FloorToInt(z/8)+D/2;
++            void Add(Plant p)
++            {
++                var cell=cells[I(p.root.x),J(p.root.z)] ??= new List<Plant>(5);
++                cell.Add(p);
++            }
++            bool Crowded(float x, float z, float size)
++            {
++                int i=I(x),j=J(z);
++                for (int u=i-1;u<=i+1;u++) for (int v=j-1;v<=j+1;v++)
++                {
++                    var local=cells[u,v];
++                    if (local==null) continue;
++                    foreach (var other in local)
++                    {
++                        float d=(size+other.radius)*.64f;
++                        float dx=x-other.root.x, dz=z-other.root.z;
++                        if (dx*dx+dz*dz<d*d) return true;
++                    }
++                }
++                return false;
++            }
++            // From the south, a crown on a higher bank can obscure the entrance
++            // even several metres outside the flat construction pad.
++            bool MasksSite(Vector3 p, float r, float h)
++            {
++                for (int i=0;i<map.pads.Length;i++)
++                {
++                    var site=map.pads[i];
++                    float width=i<lots.Length-7 ? 7 : 11.5f;
++                    if (Abs(p.x-site.x)>width+r || p.z>site.z+width) continue;
++                    float top=(p.z-site.z+r)*Sine+(p.y+h-site.y)*Rise;
++                    if (top>-width*.55f) return true;
++                }
++                return false;
++            }
++            bool Excluded(float x,float z,float r)
++            {
++                // Reserved also covers the landmark footprints (ValeReserved).
++                return map.Reserved(x,z,r)
++                    || map.Shore(x,z)<r*.49f+.7f || map.Access(x,z)<r*.88f+.32f;
++            }
++            float Grade(Vector3 p)
++            {
++                float dx=map.Hill(p.x+1.7f,p.z)-p.y, dz=map.Hill(p.x,p.z+1.7f)-p.y;
++                return Sqrt(dx*dx+dz*dz)/1.7f;
++            }
++            static Color Autumn(float warmth)
++            {
++                warmth=.9f*warmth-.025f;
++                if (warmth<.49f) return Color.Lerp(Dye(0x364920),Dye(0x777c27),Ease(.19f,.49f,warmth));
++                if (warmth<.68f) return Color.Lerp(Dye(0x777c27),Dye(0xb88826),Ease(.49f,.68f,warmth));
++                return Color.Lerp(Dye(0xb88826),Dye(0x963d18),Ease(.68f,.85f,warmth));
++            }
++            void Forest()
++            {
++                // Fade into the actual surviving trees on both sides of the ford.
++                // No rectangular exclusion mask around Wilderness().
++                foreach (var tree in map.GetComponentsInChildren<MeshRenderer>())
++                {
++                    if (tree.name is not ("Tripo D02" or "Tripo D06" or "Tripo L03" or "Tripo L04")) continue;
++                    var b=tree.bounds;
++                    if (Abs(b.center.x)<Side && b.center.z>South && b.center.z<North)
++                        Add(new Plant {root=b.center,radius=b.extents.x,kind=Kind.Specimen});
++                }
++                // A fir has 155 triangles and a broadleaf has 210. Draw from a
++                // common pool over the whole map so the last tile is never bare.
++                int budget=1520000;
++                for (int i=0;i<125000 && budget>=210;i++)
++                {
++                    float x=R(-Side,Side), z=R(South,North);
++                    if (Seat(x,z)<2.3f || Crop(x,z)<7 || Meadow(x,z)<1.31f) continue;
++                    float cover=map.Trees(x,z);
++                    float close=Ease(1.31f,2.52f,Meadow(x,z));
++                    if (R()>(.003f+.97f*cover*cover)*close) continue;
++                    float scale=R(.69f,1.24f)*Lerp(.74f,1.06f,cover);
++                    if (Crowded(x,z,1.9f*scale)) continue;
++                    Vector3 p=map.At(x,z);
++                    if (p.y<1.4f || p.y>R(31,42)) continue;
++                    float granite=Ease(15,34,p.y);
++                    // Neighbouring trees share the same climate but not the same
++                    // height, species or moment of turning from green to copper.
++                    float cool=N(x+138,z-57,.027f);
++                    bool pine=R()<.28f+.59f*Ease(.28f,.73f,cool)+.34f*granite;
++                    float r=scale*(pine ? R(1.95f,2.83f) : R(2.61f,3.91f));
++                    float h=r*(pine ? R(3.12f,4.53f) : R(1.85f,2.64f));
++                    if (Crowded(x,z,r) || Excluded(x,z,r) || MasksSite(p,r,h) ||
++                        Grade(p)>R(.47f,1.07f)) continue;
++                    float warmth=N(x-34,z+157,.041f)+R(-.116f,.116f)-.07f;
++                    Color c=pine ? Color.Lerp(Dye(0x203f37),Dye(0x566328),Ease(.23f,.68f,warmth))
++                                 : Autumn(warmth);
++                    Add(new Plant {kind=pine?Kind.Fir:Kind.Beech,root=p,radius=r,height=h,tint=c*R(.79f,1.01f)});
++                    budget-=pine?155:210;
++                }
++            }
++            void Fringes()
++            {
++                // Keep the larger openings as meadow. Lower shrubs follow the
++                // ragged woodland margins, including the banks below the treeline.
++                for (int i=0,n=0;i<25000 && n<3000;i++)
++                {
++                    float x=R(-Side,Side), z=R(South,North);
++                    if (Meadow(x,z)<1.55f || Seat(x,z)<2.8f) continue;
++                    float cover=map.Trees(x,z);
++                    if (R()>.075f+.73f*(1-Ease(.07f,.51f,Abs(cover-.42f)))) continue;
++                    float r=R(.65f,1.82f);
++                    if (Crowded(x,z,r*.48f) || Excluded(x,z,r)) continue;
++                    var p=map.At(x,z);
++                    if (p.y<.35f || p.y>R(26,36) || MasksSite(p,r,r)) continue;
++                    var c=Autumn(N(x+28,z-81,.053f)*.76f+R(-.06f,.16f));
++                    Add(new Plant {kind=Kind.Scrub,root=p,radius=r,height=r*R(.65f,1.2f),tint=c});
++                    n++;
++                }
++                // Broken ribs of stone with smaller fragments at each foot.
++                for (int i=0,n=0;i<8500 && n<2800;i++)
++                {
++                    float x=R(-Side+8,Side-8), z=R(South+8,North-8);
++                    if (Meadow(x,z)<1.95f || N(x,z,.067f)<.41f) continue;
++                    var p=map.At(x,z);
++                    float ridge=Max(Ease(17,36,p.y),Ease(.32f,.95f,Grade(p)));
++                    if (R()>.066f+.56f*ridge) continue;
++                    float size=R(.66f,1.8f)*(1+ridge);
++                    var axis=Ray(R(-.2f,.84f));
++                    var c=Color.Lerp(Dye(0x635c4a),Dye(0x8f8a7b),R(.18f,.62f)+.36f*ridge);
++                    for (int j=0;j<5 && n<2800;j++)
++                    {
++                        float r=j==0 ? size : size*R(.14f,.64f);
++                        Vector3 q=p+size*(axis*R(-1.7f,1.7f)+Ray(R(0,6.28f))*.49f);
++                        if (Excluded(q.x,q.z,r*1.17f)) continue;
++                        q=map.At(q.x,q.z);
++                        float h=r*R(.54f,1.35f);
++                        if (q.y<.15f || MasksSite(q,r,h)) continue;
++                        Add(new Plant {kind=Kind.Scree,root=q,radius=r,height=h,tint=c*R(.83f,1.07f)});
++                        n++;
++                    }
++                }
++            }
++
++            // Indexed, shaded lobes. One neutralised humus tile supplies fine
++            // leaf and stone grain; the larger variation lives on the vertices.
++            readonly List<Vector3> pos=new(), normal=new();
++            readonly List<Vector2> uv=new();
++            readonly List<Color32> col=new();
++            readonly List<int> tri=new();
++            int Point(Vector3 p,Vector3 n,Color c)
++            {
++                int k=pos.Count;
++                pos.Add(p); normal.Add(n.normalized); col.Add(c);
++                uv.Add(new Vector2(p.x+p.z*.41f,p.y+p.z*.64f)*.131f);
++                return k;
++            }
++            void Face(int i,int j,int k) {tri.Add(i);tri.Add(j);tri.Add(k);}
++            void Join(int lower,int upper,int count)
++            {
++                for (int k=0;k<count;k++)
++                {
++                    int j=(k+1)%count;
++                    Face(lower+k,upper+k,lower+j);
++                    Face(lower+j,upper+k,upper+j);
++                }
++            }
++            void Lobe(Vector3 p,float r,float h,Color c,int sides=6,bool slab=false)
++            {
++                float turn=R(0,6.28f);
++                var drift=Ray(turn)*r*.21f;
++                int top=Point(p+Up*h+drift,Up,c*1.13f);
++                int low=Point(p-Up*h-drift,-Up,c*.39f);
++                int first=pos.Count;
++                for (int i=0;i<2*sides;i++)
++                {
++                    bool high=i>=sides;
++                    var d=Ray(turn+2*PI*(i+R(-.12f,.12f)+(high?.39f:0))/sides);
++                    var n=d+Up*(high?R(.35f,1.15f):R(-.36f,.15f));
++                    float y=high?R(.18f,.69f):R(-.64f,-.24f);
++                    if (slab) {d.z*=.67f;d.x+=d.z*.47f;}
++                    var q=p+d*r*R(.67f,1.14f)+(Up*h+drift)*y;
++                    Point(q,n,c*(high?R(.8f,1.14f):R(.44f,.73f)));
++                }
++                Join(first,first+sides,sides);
++                for (int i=0;i<sides;i++)
++                {
++                    int next=first+(i+1)%sides;
++                    Face(first+i,next,low);
++                    Face(first+sides+i,top,next+sides);
++                }
++            }
++            int Flush(Material material,int x,int z)
++            {
++                if (tri.Count==0) return 0;
++                var mesh=new Mesh {name=$"Woodland {x}:{z}"};
++                if (pos.Count>=65535) mesh.indexFormat=IndexFormat.UInt32;
++                mesh.SetVertices(pos); mesh.SetNormals(normal); mesh.SetColors(col);
++                mesh.SetUVs(0,uv); mesh.SetTriangles(tri,0);
++                mesh.UploadMeshData(true);
++                map.ShowMesh(mesh,material);
++                int count=tri.Count/3;
++                pos.Clear(); normal.Clear(); col.Clear(); uv.Clear(); tri.Clear();
++                return count;
++            }
++            public Woodlot(ManorStudy source) {map=source;}
++            public void Grow()
++            {
++                var pine=new GroveBatch(map,"D06",true);
++                var oak=new GroveBatch(map,"D02",false);
++                map.woods.Add(pine);map.woods.Add(oak);
++                Forest();
++                Fringes();
++                var m=map.Mat("Wildwood • autumn",new Color(2.38f,2.81f,3.72f),"forest_ground_04");
++                int trees=0,bushes=0,rocks=0,faces=0,batches=0;
++                const int block=9;
++                for (int x=0;x<W;x+=block) for (int z=0;z<D;z+=block)
++                {
++                    for (int i=x;i<Min(W,x+block);i++) for (int j=z;j<Min(D,z+block);j++)
++                    {
++                        if (cells[i,j]==null) continue;
++                        foreach (var p in cells[i,j])
++                        {
++                            float r=p.radius,h=p.height;
++                            switch (p.kind)
++                            {
++                                case Kind.Fir: case Kind.Beech:
++                                    (p.kind==Kind.Fir?pine:oak).Plant(p.root,r,h,R(0,360));
++                                    trees++;break;
++                                case Kind.Scrub:
++                                    oak.Plant(p.root-Up*h*.26f,r,h*1.44f,R(0,360));
++                                    bushes++;break;
++                                case Kind.Scree:
++                                    Lobe(p.root-Up*h*.18f,r,h*1.18f,p.tint,6,true);
++                                    rocks++; break;
++                            }
++                        }
++                    }
++                    if (tri.Count>0) {faces+=Flush(m,x,z);batches++;}
++                }
++                Debug.Log($"Wildwood: trees={trees} shrubs={bushes} rocks={rocks} batches={batches} screeFaces={faces}");
++            }
++        }
++    }
++}
+diff --git a/Stage/Assets/Scripts/Manor3D/ManorStudy.Wildwood.cs.meta b/Stage/Assets/Scripts/Manor3D/ManorStudy.Wildwood.cs.meta
+new file mode 100644
+index 0000000..52ce5ae
+--- /dev/null
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.Wildwood.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 00fb45bed03fc4b4f973236f13c8f786
+\ No newline at end of file
+diff --git a/Research/Scripts/Manor3D/ManorStudy.cs b/Stage/Assets/Scripts/Manor3D/ManorStudy.cs
+index 4828c05..c39c551 100644
+--- a/Research/Scripts/Manor3D/ManorStudy.cs
++++ b/Stage/Assets/Scripts/Manor3D/ManorStudy.cs
+@@ -6,7 +6,7 @@ using static UnityEngine.Mathf;
+ 
+ namespace Fief
+ {
+-    // This isolated art study has no Riverbend controller, audio or save store.
++    // Shared by the independent studies and the main Riverbend scene.
+     public sealed partial class ManorStudy : MonoBehaviour
+     {
+         public Object[] art;
+@@ -43,7 +43,7 @@ namespace Fief
+             QualitySettings.vSyncCount=0;
+             oldPipeline=QualitySettings.renderPipeline;
+             pipeline=Instantiate((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline);
+-            pipeline.shadowDistance=370;
++            pipeline.shadowDistance=integrated?630:370;
+             pipeline.mainLightShadowmapResolution=4096;
+             pipeline.shadowNormalBias=.34f;
+             pipeline.shadowDepthBias=.48f;
+@@ -54,7 +54,7 @@ namespace Fief
+             lens.transform.rotation=Quaternion.Euler(Pitch,0,0);
+             lens.orthographic=true;
+             lens.nearClipPlane=1;
+-            lens.farClipPlane=420;
++            lens.farClipPlane=integrated?720:420;
+             var key=new GameObject("West • afternoon").AddComponent<Light>();
+             key.transform.SetParent(transform);
+             key.type=LightType.Directional;
+@@ -103,6 +103,10 @@ namespace Fief
+                     if(r.name=="Tripo D06" || r.name=="Tripo L04") r.sharedMaterial.SetFloat("_Detail",4);
+                 }
+             }
++            if(integrated){
++                PlaceVistas();
++                Wildwood();
++            }
+             Stitch();
+             if(!integrated) Focus(2);
+         }
+@@ -116,6 +120,7 @@ namespace Fief
+             foreach(var mesh in GetComponentsInChildren<MeshFilter>(true))
+                 if(mesh.sharedMesh && !mesh.sharedMesh.hideFlags.HasFlag(HideFlags.DontSave))
+                     Destroy(mesh.sharedMesh);
++            foreach(var pine in woods) pine.Release();
+             kit?.Dispose();
+             ManorAssets.Clear();
+         }
+diff --git a/Research/Scripts/Manor3D/TripoKit.cs b/Stage/Assets/Scripts/Manor3D/TripoKit.cs
+index d7de810..762f5cd 100644
+--- a/Research/Scripts/Manor3D/TripoKit.cs
++++ b/Stage/Assets/Scripts/Manor3D/TripoKit.cs
+@@ -95,7 +95,7 @@ namespace Fief
+             if (!texture) throw new InvalidDataException("Missing Manor3D texture: " + id);
+             var mesh = ReadMesh(ManorAssets.Get<TextAsset>(id), "Tripo " + id, out var points);
+             texture.filterMode = FilterMode.Trilinear;
+-            texture.anisoLevel = 4;
++            texture.anisoLevel = 4;
+             texture.wrapMode = TextureWrapMode.Clamp;
+             var materials = new Material[mesh.subMeshCount];
+             materials[0] = Surface("Tripo " + id, texture, Color.white);
+@@ -110,6 +110,21 @@ namespace Fief
+             return result;
+         }
+ 
++        // Geometry lives in the same frame as Place, even for a rotated hold.
++        public (Mesh mesh,Material material) Shared(string id)
++        {
++            if(!models.TryGetValue(id,out var m)) m=Load(id);
++            return (m.mesh,m.materials[0]);
++        }
++
++        public Vector3 Summit(string id)
++        {
++            var points=models[id].points;
++            var peak=points[0];
++            foreach(var p in points) if(p.y>peak.y) peak=p;
++            return peak;
++        }
++
+         // Inputs are in world space; use an unscaled or uniformly scaled scene root.
+         // The baked orientation already has a centred pivot at ground height, X span 1.
+         public GameObject Place(Transform parent, string id, Vector3 basePosition, float width, float extraYaw = 0f)
+@@ -162,4 +177,4 @@ namespace Fief
+         }
+     }
+ }
+-
++
+diff --git a/Research/Scripts/Riverbend.Boundaries.cs b/Stage/Assets/Scripts/Riverbend.Boundaries.cs
+index 39d7bf1..441f9b6 100644
+--- a/Research/Scripts/Riverbend.Boundaries.cs
++++ b/Stage/Assets/Scripts/Riverbend.Boundaries.cs
+@@ -4,65 +4,71 @@ namespace Fief
+ {
+     public sealed partial class Riverbend
+     {
+-        // Fixed-camera survey, in Border's 1672 x 941 space. At 1x a screen
+-        // pin (x,y) becomes (x*1672/1600, (y-79)*941/821). Each shared chain
+-        // appears in reverse order on the far side. Strips of high ground
+-        // between the northern fiefs are deliberate: 4-5 and 8-9 are not links.
+-        // This is presentation only; District remains the source of all routes.
++        // 520 m valley at 1x, in logical HUD points (1600 x 900, map y=79..900).
++        // Border applies the same centred zoom and pan as Anchor. Shared chains
++        // run in reverse on the other side; the gaps at 4/5 and 8/9 are ridges.
++        // Presentation only: the route graph remains in District.
+         static readonly Vector2[][] groveBorders={
+             null,
+-            // 1 West bank, from the northern ridge to the stone crossing.
++            // 1 West bank between the stone crossing and the high pass.
+             new Vector2[]{
+-                new(302,158),new(378,184),new(422,225),new(530,244),
+-                new(483,305),new(435,346),new(479,405),new(494,463),new(429,537),
+-                new(385,573),new(243,542),new(192,491),new(184,402),new(264,346),new(296,249)
++                new(311,326),new(368,356),new(425,348),new(473,363),new(546,336),
++                new(570,388),new(603,417),new(620,473),new(591,491),new(585,534),
++                new(546,582),new(479,615),new(405,584),new(340,612),new(312,547),
++                new(324,512),new(302,474),new(334,412),new(330,369)
+             },
+-            // 2 Southern camp, below the crofts and the wheat field.
++            // 2 Southern camp, below the manor fields.
+             new Vector2[]{
+-                new(636,659),new(745,624),new(856,631),new(946,654),new(1049,662),
+-                new(997,725),new(968,792),new(870,822),new(823,857),
+-                new(742,813),new(697,758),new(678,699)
++                new(578,635),new(652,609),new(727,627),new(801,611),new(844,638),
++                new(919,626),new(971,641),new(931,679),new(917,755),new(863,779),
++                new(824,821),new(734,842),new(678,821),new(659,769),new(626,739),
++                new(615,684)
+             },
+-            // 3 East bank. The bend skirts the home plot at site 8.
++            // 3 Eastern hills, west of the river watch.
+             new Vector2[]{
+-                new(1110,309),new(1219,275),new(1301,291),new(1363,255),
+-                new(1396,312),new(1374,399),new(1405,497),new(1327,535),new(1273,584),
+-                new(1227,599),new(1208,527),new(1215,478),new(1209,399)
++                new(1036,354),new(1106,368),new(1163,338),new(1235,362),new(1281,333),
++                new(1324,340),new(1306,399),new(1338,438),new(1326,498),new(1355,534),
++                new(1349,585),new(1322,622),new(1255,605),new(1193,637),new(1102,622),
++                new(1074,565),new(1001,533),new(1023,460),new(995,421)
+             },
+-            // 4 Pine ridge encloses sites 13 and 19, north of the keep.
++            // 4 Pine ridge encloses 13 and 19 on opposite sides of its tower.
+             new Vector2[]{
+-                new(4,4),new(875,4),new(919,90),new(874,226),new(788,237),
+-                new(674,195),new(608,233),new(530,244),new(422,225),
+-                new(378,184),new(302,158),new(170,111),new(4,145)
++                new(4,83),new(790,83),new(751,161),new(702,193),new(691,260),
++                new(623,314),new(546,336),new(473,363),new(425,348),new(368,356),
++                new(311,326),new(239,305),new(188,273),new(113,319),new(4,295)
+             },
+-            // 5 Red plain
++            // 5 Red plain, south of the northern ridge.
+             new Vector2[]{
+-                new(4,185),new(143,158),new(302,158),new(296,249),new(264,346),
+-                new(184,402),new(192,491),new(243,542),new(385,573),
+-                new(279,596),new(141,563),new(4,609)
++                new(4,376),new(112,354),new(195,373),new(240,344),new(311,326),
++                new(330,369),new(334,412),new(302,474),new(324,512),new(312,547),
++                new(340,612),new(268,637),new(178,599),new(124,620),new(75,612),
++                new(4,638)
+             },
+-            // 6 Wheat bend spans both banks and includes the eastern lot at 20.
++            // 6 Wheat bend, including both the western and eastern plots.
+             new Vector2[]{
+-                new(4,609),new(141,563),new(279,596),new(385,573),new(502,628),
+-                new(636,659),new(678,699),new(697,758),new(742,813),new(823,857),
+-                new(799,937),new(4,937)
++                new(4,638),new(75,612),new(124,620),new(178,599),new(268,637),
++                new(340,612),new(402,639),new(491,648),new(578,635),new(615,684),
++                new(626,739),new(659,769),new(678,821),new(734,842),new(710,896),
++                new(4,896)
+             },
+-            // 7 Blue valley; pass south of the home wheat field.
++            // 7 Blue valley and its foothills.
+             new Vector2[]{
+-                new(799,937),new(823,857),new(870,822),new(968,792),new(997,725),
+-                new(1049,662),new(1151,649),new(1273,584),new(1380,601),
+-                new(1504,556),new(1668,573),new(1668,937)
++                new(710,896),new(734,842),new(824,821),new(863,779),new(917,755),
++                new(931,679),new(971,641),new(1023,658),new(1157,665),new(1237,648),
++                new(1322,622),new(1398,635),new(1479,589),new(1535,619),new(1596,607),
++                new(1596,896)
+             },
+-            // 8 Silver ford
++            // 8 Silver ford, up to the watchtower in the east.
+             new Vector2[]{
+-                new(1363,255),new(1508,297),new(1668,260),new(1668,573),new(1504,556),
+-                new(1380,601),new(1273,584),new(1327,535),new(1405,497),
+-                new(1374,399),new(1396,312)
++                new(1324,340),new(1381,381),new(1451,388),new(1533,365),new(1596,385),
++                new(1596,607),new(1535,619),new(1479,589),new(1398,635),new(1322,622),
++                new(1349,585),new(1355,534),new(1326,498),new(1338,438),new(1306,399)
+             },
+-            // 9 Lake heights: site 22 lies west of the tower, site 18 east.
++            // 9 The lake heights include both plots 18 and 22.
+             new Vector2[]{
+-                new(1030,4),new(1668,4),new(1668,217),new(1539,252),new(1443,238),
+-                new(1363,255),new(1301,291),new(1219,275),new(1110,309),new(1007,184)
++                new(960,83),new(1596,83),new(1596,311),new(1532,302),new(1463,339),
++                new(1396,309),new(1324,340),new(1281,333),new(1235,362),new(1163,338),
++                new(1106,368),new(1036,354),new(982,267),new(991,214),new(952,172)
+             }
+         };
+     }
+diff --git a/Research/Scripts/Riverbend.Cards.cs b/Stage/Assets/Scripts/Riverbend.Cards.cs
+index dad1ae7..7e9db84 100644
+--- a/Research/Scripts/Riverbend.Cards.cs
++++ b/Stage/Assets/Scripts/Riverbend.Cards.cs
+@@ -12,13 +12,14 @@ namespace Fief
+             default, default, new(-121,-56), new(0,90), new(-127,35), new(28,-76)
+         };
+ 
+-        // A separate fan for every plot: in the 3D valley a secondary plot
+-        // can be hundreds of pixels from its district's coat of arms.
++        // Work labels are 138 x 48 HUD points. Fan the seven village jobs
++        // out around the small central cluster; keep the southern row above
++        // the hand and give every secondary field its own label and leader.
+         static readonly Vector2[] groveWorkOffsets = {
+-            default,new(20,-66),new(25,-73),new(-88,54),new(-8,53),default,default,
+-            new(-40,56),new(10,-78),new(-50,-67),new(50,59),new(46,-65),new(-6,-61),
+-            new(0,-51),new(-5,60),new(4,-67),new(8,-61),new(-7,-71),new(5,75),
+-            new(4,-49),new(-97,0),new(61,-61),new(-14,-50)
++            default,new(-62,-81),new(74,-85),new(-67,103),new(69,80),default,default,
++            new(-109,55),new(122,-18),new(-105,-39),new(12,-86),new(-20,-74),new(0,-67),
++            new(71,57),new(5,73),new(-25,-110),new(16,-91),new(6,70),new(32,83),
++            new(-84,83),new(24,-71),new(-31,-78),new(-82,63)
+         };
+ 
+         int heldRank = -1, origin;
+@@ -247,8 +248,11 @@ namespace Fief
+                     Label(a,M.SiteName(i)+"  "+state,aide?16:18,tint,Center);
+                 }
+                 if (OverMapUI(R(pin.x-10,pin.y-10,20,20))) continue;
+-                Jewel(pin.x,pin.y,allowed?28:18,deep);
+-                Jewel(pin.x,pin.y,allowed?22:12,tint);
++                // Barracks and market are only 24 points apart at 1x. Scale
++                // their artwork, not the actual WorkAt distance or drop area.
++                float scale=InGrove && (i==2 || i==3) ? Mathf.Min(1,zoom*.4f) : 1;
++                Jewel(pin.x,pin.y,(allowed?28:18)*scale,deep);
++                Jewel(pin.x,pin.y,(allowed?22:12)*scale,tint);
+             }
+             string action=origin<0?"拖到亮起的建筑":"拖到建筑换岗，拖回底部撤回";
+             string info=hover<0?action:M.MoveReason(origin,heldRank,hover);
+diff --git a/Research/Scripts/Riverbend.Frontier.cs b/Stage/Assets/Scripts/Riverbend.Frontier.cs
+index 9cf3b1f..045ebef 100644
+--- a/Research/Scripts/Riverbend.Frontier.cs
++++ b/Stage/Assets/Scripts/Riverbend.Frontier.cs
+@@ -61,27 +61,138 @@ namespace Fief
+             if (Hit(r,"查看九片领土、进军方向和收复进度")) Show(Page.Frontier);
+         }
+ 
++        // In the wide valley the six towers stand north-west of their lots.
++        // Place banners off the towers and leave the paired lots unobstructed.
+         static readonly Vector2[] groveBanners={
+-            default,new(61,-69),new(0,-77),new(30,-71),
+-            new(-17,-70),new(-11,59),new(-9,-75),new(38,-82),new(-5,-78),new(-270,-78)
++            default,new(20,-78),new(18,-84),new(-58,69),
++            new(121,-58),new(-12,74),new(89,-112),new(96,-111),new(38,-108),new(-217,-82)
+         };
+-        Rect BannerRect(District a)
++        Rect PreferredBanner(District a)
+         {
+             Vector2 pin=Anchor(a.Site);
+-            Vector2 shift=Vector2.Lerp(InGrove ? groveBanners[a.Id] : banners[a.Id],new Vector2(0,-64),Mathf.Clamp01(zoom-1));
++            var offset=InGrove ? groveBanners[a.Id] : banners[a.Id];
++            // Stay above or below the same pin through the zoom transition.
++            float dy=InGrove && offset.y>0 ? 64 : -64;
++            Vector2 shift=Vector2.Lerp(offset,new Vector2(0,dy),Mathf.Clamp01(zoom-1));
+             Vector2 p=pin+shift;
+             p.x=Mathf.Clamp(p.x,111,W-111);
+             p.y=Mathf.Clamp(p.y,122,732);
++            if(InGrove && Mathf.Abs(p.x-pin.x)<120 && Mathf.Abs(p.y-pin.y)<56)
++                p.y=pin.y+(pin.y<mapArea.center.y ? 64 : -64);
+             if(page==Page.None && p.y<351 && p.x<434) p.x=445;
+             if(p.x>1150 && p.y<(chapter.Threat?308:226)) p.x=1140;
+             return R(p.x-95,p.y-29,190,58);
+         }
+ 
++        // The six keeps are fixed in survey space. Reuse the drawn rectangles
++        // for pointer tests, including when an owned banner gives way to names.
++        readonly Vector2[] keepOffsets=new Vector2[District.Count+1];
++        readonly Rect[] keepBodies=new Rect[District.Count+1], groveCards=new Rect[District.Count+1];
++        readonly Rect[] reserved=new Rect[2*(District.LastSite+1)+2*District.Count];
++        int cardFrame=-1, reservedCount, reservedSites;
++        float cardZoom;
++        Vector2 cardPan;
++
++        bool RoomForBanner(Rect r)
++        {
++            if(!VisibleLabel(r)) return false;
++            for(int k=0;k<reservedCount;k++) if(reserved[k].Overlaps(r)) return false;
++            return true;
++        }
++
++        Rect PlaceBanner(Rect preferred,Vector2 pin)
++        {
++            if(RoomForBanner(preferred)) return preferred;
++            // Only search when clipping or the HUD would force two controls
++            // together. Use the nearest clear spot on a small, fixed grid.
++            Rect best=preferred;
++            float distance=float.PositiveInfinity;
++            for(int x=-3;x<=3;x++) for(int y=-5;y<=5;y++)
++            {
++                var p=new Vector2(Mathf.Clamp(pin.x+128*x,111,W-111),Mathf.Clamp(pin.y+72*y,122,732));
++                float d=(p-pin).sqrMagnitude;
++                if(d>=distance) continue;
++                var r=R(p.x-95,p.y-29,190,58);
++                if(!RoomForBanner(r)) continue;
++                best=r;
++                distance=d;
++            }
++            return best;
++        }
++
++        void ArrangeGroveCards()
++        {
++            if(cardFrame==Time.frameCount && cardZoom==zoom && cardPan==pan) return;
++            cardFrame=Time.frameCount;
++            cardZoom=zoom;
++            cardPan=pan;
++            reservedCount=0;
++            for(int site=0;site<=District.LastSite;site++)
++            {
++                bool open=M.OpenLand(site);
++                if(!open && District.OfSite(site).Extra==site) continue;
++                Vector2 p=Anchor(site);
++                if(!mapArea.Contains(p)) continue;
++                float radius=!open ? 27 : site==Manor.EastBank ? 25 : NamesVisible ? 22 : 14;
++                reserved[reservedCount++]=R(p.x-radius,p.y-radius,radius*2,radius*2);
++                if(!open || !NamesVisible) continue;
++                var name=MarkerRect(site,SiteTitle(site));
++                if(VisibleLabel(name)) reserved[reservedCount++]=name;
++            }
++            reservedSites=reservedCount;
++            float unit=1/grove.MetresPerPoint(mapArea,zoom);
++            for(int i=4;i<=District.Count;i++)
++            {
++                if(keepOffsets[i]==Vector2.zero) keepOffsets[i]=grove.CitadelOffset(i,mapArea);
++                Vector2 p=mapArea.center+pan+keepOffsets[i]*zoom;
++                // 20 m base plus wall height, foreshortened at 36 degrees.
++                keepBodies[i]=R(p.x-10*unit,p.y-11*unit,20*unit,22*unit);
++                reserved[reservedCount++]=keepBodies[i];
++            }
++            for(int i=1;i<=District.Count;i++)
++            {
++                var a=District.At(i);
++                var pin=Anchor(a.Site);
++                if(!mapArea.Contains(pin) || (M.Owns(i) && (!a.Lord || NamesVisible))) continue;
++                groveCards[i]=PlaceBanner(PreferredBanner(a),pin);
++                reserved[reservedCount++]=In(groveCards[i],-4);
++            }
++        }
++
++        Rect BannerRect(District a)
++        {
++            if(!InGrove) return PreferredBanner(a);
++            ArrangeGroveCards();
++            return groveCards[a.Id];
++        }
++
++        void InspectKeep()
++        {
++            if(block || pointerUsed || !mapArea.Contains(mouse) || OverMapUI(R(mouse.x,mouse.y,1,1))) return;
++            for(int i=4;i<=District.Count;i++)
++            {
++                if(!keepBodies[i].Contains(mouse)) continue;
++                // The building marker, its text and its actual footprint win
++                // over the tower, even when both are visible in close-up.
++                for(int k=0;k<reservedSites;k++) if(reserved[k].Contains(mouse)) return;
++                if(GroveBodyAt(false)>=0) return;
++                var a=District.At(i);
++                Border(a);
++                tooltip=RegionTip(a);
++                if(Hit(keepBodies[i])) Show(Page.Camp,i);
++                return;
++            }
++        }
++
++        string RegionTip(District a) => M.Owns(a.Id) ? a.Name+"  ·  已归属庄园" :
++            M.CanAttack(a.Id) ? a.Name+"  ·  "+a.Estimate+"  ·  建造点 "+a.Plots+" 处" : a.Name+"  ·  "+a.Holder;
++
+         void Border(District a)
+         {
+             Vector2[] loop=(InGrove?groveBorders:borders)[a.Id];
+             Color tint=M.Owns(a.Id)?mint:M.CanAttack(a.Id)?coral:gold;
+-            Vector2 Pos(Vector2 pt) => mapArea.center+pan+zoom*new Vector2(
++            Vector2 Pos(Vector2 pt) => InGrove ? mapArea.center+pan+zoom*(pt-mapArea.center) :
++                mapArea.center+pan+zoom*new Vector2(
+                 (pt.x/1672f-.5f)*mapArea.width,(pt.y/941f-.5f)*mapArea.height);
+             Vector2 prev=Pos(loop[loop.Length-1]);
+             foreach(var vertex in loop)
+@@ -103,6 +214,7 @@ namespace Fief
+ 
+         void FrontierLayer()
+         {
++            if(InGrove) ArrangeGroveCards();
+             for(int i=1;i<=District.Count;i++)
+             {
+                 var a=District.At(i);
+@@ -141,11 +253,12 @@ namespace Fief
+                 Label(R(r.x+55,r.y+2,131,29),ours?a.Name:a.Holder,19,ivory);
+                 Label(R(r.x+55,r.y+29,131,25),ours?"已收复  ·  查看":ready?"可攻  "+a.Estimate:"未接壤",16,accent);
+                 if (!hover) continue;
+-                tooltip=ours?a.Name+"  ·  已归属庄园":ready?$"{a.Name}  ·  {a.Estimate}  ·  建造点 {a.Plots} 处":a.Name+"  ·  "+a.Holder;
++                tooltip=RegionTip(a);
+                 // After conquest the visible pin belongs to the building lot;
+                 // the separate heraldic card still opens territory information.
+                 if(Hit(r) || ((!ours || !InGrove) && Hit(R(pin.x-27,pin.y-27,54,54)))) Show(Page.Camp,i);
+             }
++            if(InGrove) InspectKeep();
+         }
+ 
+         // The command board and the clickable map use the exact same adjacency graph.
+diff --git a/Research/Scripts/Riverbend.GroveReview.cs b/Stage/Assets/Scripts/Riverbend.GroveReview.cs
+index 2e4565a..f7651f8 100644
+--- a/Research/Scripts/Riverbend.GroveReview.cs
++++ b/Stage/Assets/Scripts/Riverbend.GroveReview.cs
+@@ -28,7 +28,10 @@ namespace Fief
+                 "Tripo D01","Tripo D02","Tripo D03","Tripo D04","Tripo D05","Tripo D06",
+                 "Tripo B04","Tripo B05","Tripo L01","Tripo L02","Tripo O01","Tripo O02"
+             };
++            for(int i=1;i<=12;i++) required.Add("Tripo V"+i.ToString("00"));
+             int count=0, bad=0;
++            Debug.Log($"[Fief:lod] overview far={grove.CanopyCount(0)} mid={grove.CanopyCount(1)} near={grove.CanopyCount(2)}");
++            if(grove.CanopyCount(0)==0) bad++;
+             foreach(var renderer in grove.GetComponentsInChildren<MeshRenderer>())
+             {
+                 if (!renderer.enabled) continue;
+@@ -43,7 +46,20 @@ namespace Fief
+                 if(required.Contains(mesh.name) && renderer.sharedMaterial.mainTexture)
+                     required.Remove(mesh.name);
+             }
+-            bool ok=count>0 && bad==0 && required.Count==0;
++            int ridges=0, tiles=0, fine=0;
++            var stamps=new HashSet<string>();
++            foreach(var f in grove.GetComponentsInChildren<MeshFilter>()){
++                var mesh=f.sharedMesh;
++                if(!mesh) continue;
++                if(mesh.name.StartsWith("Valley ")) tiles++;
++                if(mesh.name=="Tripo V12") ridges++;
++                if(!mesh.name.StartsWith("Tripo V") || !stamps.Add(mesh.name)) continue;
++                var t=f.GetComponent<MeshRenderer>().sharedMaterial.mainTexture as Texture2D;
++                if(t && t.width==4096 && t.height==4096 && t.mipmapCount==13 &&
++                   t.format==TextureFormat.BC7 && mesh.indexFormat==UnityEngine.Rendering.IndexFormat.UInt32) fine++;
++            }
++            Debug.Log($"[Fief:valley-art] terrain={tiles} cliffInstances={ridges} fullResolution={fine}/12");
++            bool ok=count>0 && bad==0 && required.Count==0 && fine==12 && tiles==80 && ridges>0;
+             Debug.Log($"[Fief:grove-assets] renderers={count} bad={bad} missing=[{string.Join(",",required)}] pass={ok}");
+             return ok;
+         }
+@@ -151,6 +167,31 @@ namespace Fief
+             ResetMap();
+         }
+ 
++        IEnumerator Citadels(bool owned)
++        {
++            int hits=0;
++            for(int i=4;i<=District.Count;i++)
++            {
++                ResetMap();
++                ZoomAt(mapArea.center,3.5f);
++                MoveMap(-grove.CitadelOffset(i,mapArea)*zoom);
++                yield return new WaitForEndOfFrame();
++                var p=mapArea.center+pan+grove.CitadelOffset(i,mapArea)*zoom;
++                if(!owned) {
++                    yield return Shot("Keep"+i);
++                    Debug.Log($"[Fief:lod] at={i} far={grove.CanopyCount(0)} mid={grove.CanopyCount(1)} near={grove.CanopyCount(2)}");
++                }
++                yield return Tap(p.x,p.y);
++                if(page==Page.Camp && campId==i && M.Owns(i)==owned) hits++;
++                else Debug.LogError($"[Fief:keep] missed={i} hit={campId} page={page} at={p}");
++                Show(Page.None);
++            }
++            bool ok=hits==6;
++            Debug.Log($"[Fief:keeps] owned={owned} hits={hits} pass={ok}");
++            grovePassed &= ok;
++            ResetMap();
++        }
++
+         IEnumerator GroveSurfaces()
+         {
+             bool ok=true;
+@@ -316,7 +357,20 @@ namespace Fief
+             yield return GroveTargets(1,false);
+             yield return GroveTargets(2,false);
+             yield return GroveTargets(3.5f,false);
++            yield return GroveTargets(MaxZoom,false);
++            yield return Citadels(false);
++            for(int k=0;k<5;k++){
++                ResetMap();
++                ZoomAt(mapArea.center,6);
++                MoveMap(-grove.LandmarkOffset(k,mapArea)*zoom);
++                yield return Shot("Landmark"+(k+7));
++                Debug.Log($"[Fief:lod] vista={k} far={grove.CanopyCount(0)} mid={grove.CanopyCount(1)} near={grove.CanopyCount(2)}");
++            }
++            ResetMap();
+             yield return GroveSurfaces();
++            ZoomAt(mapArea.center,3.5f);
++            yield return Shot("Manor35");
++            ResetMap();
+             for(int i=1;i<=District.Count;i++) M.Reclaim(District.At(i));
+             yield return Shot("UnifiedFixture");
+             grovePassed &= M.Unified && M.LandCount==9 && M.Gold==12;
+@@ -325,6 +379,8 @@ namespace Fief
+             yield return GroveTargets(1,true);
+             yield return GroveTargets(2,true);
+             yield return GroveTargets(3.5f,true);
++            yield return GroveTargets(MaxZoom,true);
++            yield return Citadels(true);
+             yield return GroveConstruction();
+             yield return GroveWorkTargets();
+             Debug.Log($"[Fief:grove-review] pass={grovePassed} held={M.LandCount} plot19={M.Level(19)} plot22={M.SiteWorkers(22,0)}");
+diff --git a/Research/Scripts/Riverbend.Map.cs b/Stage/Assets/Scripts/Riverbend.Map.cs
+index d1e6deb..a210c9e 100644
+--- a/Research/Scripts/Riverbend.Map.cs
++++ b/Stage/Assets/Scripts/Riverbend.Map.cs
+@@ -21,7 +21,8 @@ namespace Fief
+             new(0,-58),new(-25,53),new(-12,59),new(21,52),new(3,-50),
+             new(-5,-58),new(-25,57)
+         };
+-        const float LabelZoom=2, MaxZoom=3.5f;
++        const float LabelZoom=2;
++        float MaxZoom => InGrove ? 8f : 3.5f;
+         static readonly Rect mapArea=new Rect(0,79,W,H-79);
+         bool NamesVisible => zoom>=LabelZoom;
+         Vector2 MapOffset(int id)
+@@ -37,8 +38,8 @@ namespace Fief
+             if(InGrove) shift=id switch{
+                 0=>new(-72,-44),1=>new(65,-47),2=>new(60,-56),3=>new(86,22),
+                 4=>new(28,51),5=>new(-79,-27),6=>new(42,58),
+-                7=>new(-69,34),8=>new(-12,-63),9=>new(9,63),
+-                13=>new(0,55),18=>new(-24,56),19=>new(15,57),22=>new(-12,58),
++                7=>new(-69,34),8=>new(75,-63),9=>new(9,63),
++                13 or 14 or 15 or 16 or 17=>new(0,55),18=>new(-24,56),19=>new(15,57),22=>new(-12,58),
+                 _=>new(0,-56)};
+             else if(scenery!=null)
+             {

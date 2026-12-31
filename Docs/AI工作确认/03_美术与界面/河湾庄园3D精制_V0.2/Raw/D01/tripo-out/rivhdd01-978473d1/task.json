@@ -1,0 +1,33 @@
+{
+  "task_id": "978473d1-8c61-4052-bea8-f1e1d3cd27da",
+  "type": "text_to_model",
+  "status": "success",
+  "input": {
+    "pbr": false,
+    "prompt": "A single compact late medieval Norman manor keep, a square three-storey fortified stone tower, width 8 metres, height 13 metres including roof. Proud simple silhouette. Steep charcoal blue slate hipped roof with overlapping shingles, delicate copper ridge finials and a slender side flue. Narrow carved mullioned windows and red shutters, pale warm limestone coursed ashlar masonry, projecting corbels, stout oak arched door with iron straps, shallow stone steps. Carved stone quoins. A modest rural lord's residence, solid continuous roof. Standalone tower, no outer walls, no adjoining buildings. Finely modelled historic European countryside, realistic strategy game miniature, hand-crafted believable materials, natural muted palette. Isolated textured 3D asset, seen in full from a three-quarter view slightly above.",
+    "delight": true,
+    "texture": true,
+    "export_uv": true,
+    "face_limit": 140000,
+    "model_version": "v3.5-20261108",
+    "negative_prompt": "plastic, abstract low poly, cartoon, bright saturated colors, diorama base, pedestal, platform, landscape, grass patch, people, flags, lettering, decals, baked shadow, cutaway, ruins, holes, floating fragments, fantasy spikes",
+    "texture_quality": "extreme",
+    "texture_version": "v3.5-20260815",
+    "geometry_quality": "detailed",
+    "texture_alignment": "geometry"
+  },
+  "output_fields": [
+    "model_url",
+    "rendered_image_url",
+    "generated_image_url"
+  ],
+  "credits_consumed": 75,
+  "created_at": "2026-12-30T16:27:29.294914Z",
+  "completed_at": "2026-12-30T16:31:17.379374Z",
+  "files": [
+    "model.glb",
+    "rendered_image.webp",
+    "generated_image.jpeg",
+    "preview.png"
+  ]
+}

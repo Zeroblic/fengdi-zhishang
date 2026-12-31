@@ -127,7 +127,7 @@ namespace Fief
                 Label(R(361,y,144,103),i==0?"自动档":$"手动档  {i}",22,i==0?mint:gold);
                 Label(R(510,y+9,529,42),SlotTitle(i),21,ivory);
                 string sub=game==null?(occupied[i]?"文件损坏或版本不兼容":"尚未写入进度"):
-                    $"{game.SavedAt.ToLocalTime():yyyy-MM-dd  HH:mm:ss}    ·    人口 {game.Chapter.M.Population}    ·    兵力 {game.Chapter.M.Troops}";
+                    $"{game.SavedAt.ToLocalTime():yyyy-MM-dd  HH:mm:ss}    人口 {game.Chapter.M.Population}    可战 {game.Chapter.M.Troops}    伤兵 {game.Chapter.M.Wounded}";
                 if(useBackup[i]) sub="主档异常，显示备份   "+game.SavedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
                 Label(R(510,y+50,529,39),sub,17,useBackup[i]||game==null&&occupied[i]?coral:muted);
                 string action=saving?(i==0?"月末自动":occupied[i]?"覆盖":"保存"):(useBackup[i]?"读取备份":"读取");

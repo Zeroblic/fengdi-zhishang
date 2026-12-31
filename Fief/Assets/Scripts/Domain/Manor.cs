@@ -13,7 +13,10 @@ namespace Fief
         public int Food { get; private set; } = B.StartingFood;
         public int Gold { get; private set; } = B.StartingGold;
         public int Science { get; private set; }
+        // Troops are available to fight now. Wounded soldiers remain on the payroll.
         public int Troops { get; private set; } = B.StartingTroops;
+        public int Wounded { get; private set; }
+        public int Roster => Troops + Wounded;
         public string Message { get; private set; } = "";
 
         public Manor()
@@ -42,9 +45,11 @@ namespace Fief
                 return grain;
             }
         }
-        public int GrainSaved => Researched(Tech.Granary) ? Math.Min(6, Population / 10) : 0;
+        public int GranaryPotential => Math.Min(6, Population / 10);
+        public int GrainSaved => Researched(Tech.Granary) ? GranaryPotential : 0;
         public int Rations => Population * B.Ration - GrainSaved;
-        int MarketBonus(int staff) => Researched(Tech.Weights) && staff >= 2 ? 1 : 0;
+        public static int WeightsPotential(int merchants) => merchants >= 2 ? 1 : 0;
+        int MarketBonus(int staff) => Researched(Tech.Weights) ? WeightsPotential(staff) : 0;
         public int TradeBonus => MarketBonus(MainWorkers(3));
         public int TradeIncome => FacilityOutput(3);
         public int Training => FacilityOutput(2);
@@ -54,36 +59,39 @@ namespace Fief
 
         public int TroopCap => B.KeepCapacity + B.CampCapacity
             + B.CapacityBonus * (Level(2) - 1 + (Researched(Tech.Camp) ? 1 : 0));
-        public int Upkeep
+        public int Upkeep => UpkeepFor(Roster);
+        public int UpkeepFor(int roster)
         {
-            get
-            {
-                int excess = Math.Max(0, Troops - TroopCap);
-                int cost = Troops - excess + excess * B.ExtraCostFactor;
-                return (cost + B.TroopsPerGold - 1) / B.TroopsPerGold;
-            }
+            int excess = Math.Max(0, roster - TroopCap);
+            int cost = roster - excess + excess * B.ExtraCostFactor;
+            return (cost + B.TroopsPerGold - 1) / B.TroopsPerGold;
         }
 
         // 超容量的补兵小数累存；停补月份既不补发、也不累积。
         double recruitRemainder;
         double RecruitPool => recruitRemainder + (B.BaseRecruits + Training)
-            * (double)TroopCap / Math.Max(Troops, TroopCap);
+            * (double)TroopCap / Math.Max(Roster, TroopCap);
         bool CanReinforce => Gold + GoldDelta >= 0 && (!GoldShort || GoldRecovery == 1);
-        public int MusterBonus => CanReinforce && Researched(Tech.Muster) && Troops * 2 < TroopCap
-            ? Math.Clamp(TroopCap - Troops - (int)RecruitPool, 0, 2) : 0;
+        public int MusterPotential => CanReinforce && Roster * 2 < TroopCap
+            ? Math.Clamp(TroopCap - Roster - (int)RecruitPool, 0, 2) : 0;
+        public int MusterBonus => Researched(Tech.Muster) ? MusterPotential : 0;
         public int Recruits => CanReinforce ? (int)RecruitPool + MusterBonus : 0;
 
-        internal void ApplyLosses(int casualties)
+        internal void ApplyLosses(int casualties, int wounded)
         {
             if (casualties < 0 || casualties > Troops) throw new ArgumentOutOfRangeException(nameof(casualties));
+            if (wounded < 0 || wounded > casualties) throw new ArgumentOutOfRangeException(nameof(wounded));
             Troops -= casualties;
+            Wounded += wounded;
         }
 
         public bool Dismiss(int n)
         {
-            if (n <= 0 || n > Troops) return Reject("裁减人数须在现有兵力范围内");
+            if (n <= 0 || n > Roster) return Reject("裁减人数不能超过在册兵力");
             int paid = Upkeep;
-            Troops -= n;
+            int dischargedWounded = Math.Min(n, Wounded);
+            Wounded -= dischargedWounded;
+            Troops -= n - dischargedWounded;
             Message = $"裁减 {n} 人，本月军费减少 {paid - Upkeep} 金";
             return true;
         }
@@ -139,10 +147,13 @@ namespace Fief
             Science += tech;
             grain.Settle(Food);
             treasury.Settle(Gold);
-            Troops += recruited;
+            // Service resumes even in a gold shortage. No second payment or recruitment slot.
+            int returned = Wounded;
+            Troops += returned + recruited;
+            Wounded = 0;
 
             Message = $"{Month} 月结算  粮 {Signed(food)} · 金 {Signed(gold)} · 科技 +{tech}"
-                + $" · 补兵 {recruited}";
+                + (returned > 0 ? $" · 伤兵归队 {returned}" : "") + $" · 新兵 {recruited}";
             if (++Month > 12) { Month = 1; Year++; }
             return Message;
         }

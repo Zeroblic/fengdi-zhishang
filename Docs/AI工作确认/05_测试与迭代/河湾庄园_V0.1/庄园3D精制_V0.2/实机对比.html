@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>河湾庄园 · 3D 样区实机对比｜封地之上</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:dark;--text:#f2eedf;--muted:#b1c0b5;--gold:#f1cb8b;--line:#324c43}
+body{margin:0;background:#0e1c19;color:var(--text);font:15px/1.5 "Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:2060px;margin:auto;padding:0 clamp(12px,2vw,44px) 14px}
+header,nav,.group,footer,.tools,.open,.heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,footer,nav{justify-content:space-between}
+header{min-height:66px;border-bottom:1px solid var(--line);padding:9px 0}
+h1{font:600 25px/1.45 "KaiTi","STKaiti","SimSun",serif;letter-spacing:1px;margin:0}
+.heading{gap:16px}
+.heading span{border-left:1px solid #587063;padding-left:16px;color:var(--gold);font-size:14px}
+nav{padding:10px 0;gap:6px 16px}
+.group{gap:4px}
+.group span{font-size:13px;color:var(--muted);margin-right:5px;letter-spacing:1px}
+button,a{color:inherit;font:inherit;white-space:nowrap;cursor:pointer;text-decoration:none}
+button{padding:5px 11px;border:1px solid transparent;border-radius:5px;background:transparent;line-height:1.45}
+button:hover{background:#234036}
+button[aria-pressed=true]{background:var(--gold);color:#1d251f;font-weight:700}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.open a{font-size:13px;color:var(--gold);padding:5px 10px;border:1px solid #546755;border-radius:4px}
+.open a:hover{background:#2c4036}
+#stage{position:relative;margin:0 auto;aspect-ratio:16/9;background:#081310;overflow:hidden;
+  width:min(100%,max(67vw,calc((100dvh - 188px)*16/9)));--cut:50%;
+  user-select:none;-webkit-user-select:none;isolation:isolate;box-shadow:0 0 0 1px #536458}
+#stage img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#line{position:absolute;left:var(--cut);top:0;bottom:0;width:2px;transform:translateX(-50%);
+  background:#fff1bc;box-shadow:0 0 5px #0b1713;pointer-events:none}
+#grip{position:absolute;top:50%;left:clamp(22px,var(--cut),100% - 22px);transform:translate(-50%,-50%);
+  width:40px;height:40px;border:2px solid #fff1bc;border-radius:50%;background:#102c24de;
+  display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 2px 8px #0006;pointer-events:none}
+#grip:before,#grip:after{content:"";border:solid #fff1bc;border-width:0 2px 2px 0;width:7px;height:7px;transform:rotate(135deg)}
+#grip:after{transform:rotate(-45deg)}
+#split{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y;z-index:2}
+#split::-webkit-slider-thumb{-webkit-appearance:none;width:2px;height:24px}
+#split::-moz-range-thumb{width:2px;height:24px;border:0}
+#split:focus-visible~#grip{outline:3px solid white;outline-offset:4px}
+#stage.busy img,#stage.busy #control{visibility:hidden}
+#notice{position:absolute;inset:0;display:grid;place-items:center;max-width:90%;margin:auto;color:var(--gold)}
+footer{padding-top:10px;color:var(--muted);font-size:14px}
+#position{color:var(--text);font-weight:600;white-space:nowrap}
+.tools{gap:5px}
+.tools button{background:#172e27;border-color:var(--line);padding:4px 11px}
+.tools button:hover{color:var(--gold);border-color:#947c55}
+.tools button[aria-pressed=true]{background:#334539;color:var(--gold);border-color:#92784c}
+.hint{margin:0}
+@media(max-width:1130px){
+  #stage{width:100%}nav{justify-content:flex-start}.group{flex-wrap:wrap}.group button{padding:4px 8px}
+  footer{font-size:13px}.hint{order:3;width:100%}
+}
+@media(max-width:650px){
+  body{font-size:14px}header{align-items:flex-start}h1{font-size:22px}
+  .heading{gap:10px}.heading span{font-size:12px;padding-left:10px}
+  .open a{padding:3px 8px}.group span{flex-basis:100%;font-size:12px}
+  .group{gap:3px}.group button{padding:4px 7px}
+  #grip{width:32px;height:32px;gap:5px}.tools button{padding:4px 8px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  header{display:none}main{padding:0 8px}nav{padding:3px 0}nav button{font-size:12px}
+  .group{gap:0}.group span{font-size:11px}#stage{width:min(100%,calc((100dvh - 49px)*16/9))}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="heading"><h1>河湾庄园</h1><span>3D 样区 · 实机对比</span></div>
+  <div class="open">
+    <a id="oldFile" href="../庄园3D样区_V0.1/View0.png" target="_blank" rel="noopener">初版原图 ↗</a>
+    <a id="newFile" href="View0.png" target="_blank" rel="noopener">精制版原图 ↗</a>
+  </div>
+</header>
+<nav aria-label="选择实机画面">
+  <div id="paired" class="group"><span>同机位</span></div>
+  <div id="single" class="group"><span>仅精制版</span></div>
+</nav>
+<div id="stage" class="busy">
+  <img id="after" alt="精制版" draggable="false">
+  <img id="before" alt="初版" draggable="false">
+  <div id="control">
+    <input id="split" type="range" min="0" max="100" step="1" value="50" aria-label="左侧初版的显示比例" aria-describedby="help">
+    <div id="line"></div><div id="grip"></div>
+  </div>
+  <div id="notice" role="status">正在载入原图…</div>
+</div>
+<footer>
+  <div id="position" aria-live="polite"></div>
+  <p class="hint" id="help"></p>
+  <div class="tools" id="tools">
+    <button data-cut="100">初版 V0.1</button>
+    <button data-cut="50">居中</button>
+    <button data-cut="0">精制 V0.2</button>
+  </div>
+</footer>
+<noscript>请在浏览器中允许本地脚本，或点击右上角链接分别查看原图。</noscript>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const scenes=[
+  ['河湾', '1.73', 'View0.png', '../庄园3D样区_V0.1/View0.png'],
+  ['全景', '1', 'View1.png', '../庄园3D样区_V0.1/View1.png'],
+  ['井院中景', '2', 'View7.png', '../庄园3D样区_V0.1/View7.png'],
+  ['主堡', '3.5', 'View3.png', '../庄园3D样区_V0.1/View3.png'],
+  ['井院', '3.5', 'View4.png', '../庄园3D样区_V0.1/View4.png'],
+  ['石桥', '3.5', 'View5.png', '../庄园3D样区_V0.1/View5.png'],
+  ['农田', '3.5', 'View6.png', '../庄园3D样区_V0.1/View6.png'],
+  ['无界面', '1.73', 'View2.png'],
+  ['主堡特写', '5.55', 'View8.png'],
+  ['市集', '7', 'View9.png'],
+  ['农舍', '7', 'View10.png']
+];
+const stage=$('stage'),split=$('split'), presets=[...document.querySelectorAll('[data-cut]')];
+function divide(value){
+  split.value=value;
+  stage.style.setProperty('--cut',value+'%');
+  split.setAttribute('aria-valuetext','初版 '+value+'%，精制版 '+(100-value)+'%');
+  for(const b of presets) b.setAttribute('aria-pressed',b.dataset.cut===String(value));
+}
+split.oninput=()=>divide(split.value);
+for(const b of presets) b.onclick=()=>divide(b.dataset.cut);
+let request=0;
+async function select(index){
+  const ticket=++request;
+  const [name,scale,next,old]=scenes[index];
+  const pair=Boolean(old);
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',index===i));
+  for(const id of ['control','tools','oldFile','before']) $(id).hidden=!pair;
+  $('position').textContent=name+'　'+scale+' ×';
+  $('help').textContent=pair?'左为初版，右为精制版。横向拖动分界线，或聚焦后按 ← → 微调。':'仅展示 V0.2 实机截图，初版没有这一张同机位画面。';
+  $('newFile').setAttribute('href',next);
+  if(pair) $('oldFile').setAttribute('href',old);
+  stage.classList.add('busy');
+  $('notice').hidden=false;
+  $('notice').textContent='正在载入原图…';
+  const files=[[$('after'),next,'精制版']];
+  if(pair) files.push([$('before'),old,'初版']);
+  try{
+    await Promise.all(files.map(async([img,path,version])=>{
+      img.alt=name+' '+scale+' 倍 · '+version;
+      img.src=path;
+      await img.decode();
+    }));
+    if(ticket!==request) return;
+    $('notice').hidden=true;
+    stage.classList.remove('busy');
+  }catch(e){
+    if(ticket===request) $('notice').textContent='原图未载入，请检查两版截图的文件名和相对路径。';
+  }
+}
+const buttons=scenes.map(([label,scale,,old],i)=>{
+  const b=document.createElement('button');
+  b.textContent=label;
+  b.title=label+'　'+scale+' ×';
+  b.onclick=()=>select(i);
+  $(old?'paired':'single').append(b);
+  return b;
+});
+divide(50);
+select(0);
+</script>
+</body>
+</html>

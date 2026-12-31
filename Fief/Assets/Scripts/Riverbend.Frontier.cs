@@ -8,10 +8,6 @@ namespace Fief
         int raised;
         float raisedAt=-10;
         static readonly Rect GoalRect=new Rect(28,214,303,96);
-        static readonly Vector2[] banners={
-            default,new(0,-65),new(0,-72),new(-42,-66),
-            new(0,-66),new(-14,-65),new(0,-66),new(0,-95),new(-23,-71),new(-260,-14)
-        };
         // Map-space boundaries. Geography is presentation only: routes come from District.
         static readonly Vector2[][] borders={
             null,
@@ -61,23 +57,141 @@ namespace Fief
             if (Hit(r,"查看九片领土、进军方向和收复进度")) Show(Page.Frontier);
         }
 
-        Rect BannerRect(District a)
+        // A single hit surface replaces the pin + leader + two-line card.
+        // Owned lots keep their own building target, even in the overview.
+        bool ShortPlate => Tier==MapTier.Routes || Tier==MapTier.Jobs;
+        bool ShowBanner(District a) => !M.Owns(a.Id) || Tier==MapTier.Routes ||
+            (Tier==MapTier.Crests && a.Lord);
+        Rect PreferredBanner(District a)
         {
             Vector2 pin=Anchor(a.Site);
-            Vector2 shift=Vector2.Lerp(banners[a.Id],new Vector2(0,-64),Mathf.Clamp01(zoom-1));
-            Vector2 p=pin+shift;
-            p.x=Mathf.Clamp(p.x,111,W-111);
-            p.y=Mathf.Clamp(p.y,122,732);
-            if(page==Page.None && p.y<351 && p.x<434) p.x=445;
-            if(p.x>1150 && p.y<(chapter.Threat?308:226)) p.x=1140;
-            return R(p.x-95,p.y-29,190,58);
+            bool ours=M.Owns(a.Id);
+            if(!ShortPlate && !ours) return R(pin.x-20,pin.y-22,40,44);
+            float width=ShortPlate ? (M.CanAttack(a.Id) ? 126 : 82) : 40;
+            float height=ShortPlate ? 36 : 44;
+            float direction=pin.y<175 || (a.Lord && pin.y<650) ? 1 : -1;
+            var p=pin+new Vector2(0,direction*50);
+            return R(p.x-width/2,p.y-height/2,width,height);
         }
+
+        // The six keeps are fixed in survey space. Reuse the drawn rectangles
+        // for pointer tests, including when an owned banner gives way to names.
+        readonly Vector2[] keepOffsets=new Vector2[District.Count+1];
+        readonly Rect[] keepBodies=new Rect[District.Count+1], groveCards=new Rect[District.Count+1];
+        readonly Rect[] reserved=new Rect[2*(District.LastSite+1)+2*District.Count];
+        int cardFrame=-1, reservedCount, reservedSites;
+        float cardZoom;
+        Vector2 cardPan;
+
+        bool RoomForBanner(Rect r)
+        {
+            if(!VisibleLabel(r)) return false;
+            for(int k=0;k<reservedCount;k++) if(reserved[k].Overlaps(r)) return false;
+            return true;
+        }
+
+        Rect PlaceBanner(Rect preferred,Vector2 pin)
+        {
+            if(RoomForBanner(preferred)) return preferred;
+            // Use the actual footprint, not the retired 190 x 58 card.
+            Rect best=default;
+            float distance=float.PositiveInfinity;
+            for(int x=-2;x<=2;x++) for(int y=-3;y<=3;y++)
+            {
+                var spot=pin+new Vector2((preferred.width*.5f+32)*x,52*y);
+                float d=(spot-pin).sqrMagnitude;
+                if(d>=distance) continue;
+                var r=preferred;
+                r.center=spot;
+                if(!RoomForBanner(r)) continue;
+                best=r;
+                distance=d;
+            }
+            return best;
+        }
+
+        void ArrangeGroveCards()
+        {
+            if(cardFrame==Time.frameCount && cardZoom==zoom && cardPan==pan) return;
+            cardFrame=Time.frameCount;
+            cardZoom=zoom;
+            cardPan=pan;
+            reservedCount=0;
+            for(int site=0;site<=District.LastSite;site++)
+            {
+                bool open=M.OpenLand(site);
+                if(!open && District.OfSite(site).Extra==site) continue;
+                Vector2 p=Anchor(site);
+                if(!mapArea.Contains(p)) continue;
+                float radius=open ? PinRadius(site) : 27;
+                reserved[reservedCount++]=R(p.x-radius,p.y-radius,radius*2,radius*2);
+                if(!open || !NamesVisible) continue;
+                var name=MarkerRect(site,SiteTitle(site));
+                if(VisibleLabel(name)) reserved[reservedCount++]=name;
+            }
+            reservedSites=reservedCount;
+            float unit=1/grove.MetresPerPoint(mapArea,zoom);
+            for(int i=4;i<=District.Count;i++)
+            {
+                if(keepOffsets[i]==Vector2.zero) keepOffsets[i]=grove.CitadelOffset(i,mapArea);
+                Vector2 p=mapArea.center+pan+keepOffsets[i]*zoom;
+                // 20 m base plus wall height, foreshortened at 36 degrees.
+                keepBodies[i]=R(p.x-10*unit,p.y-11*unit,20*unit,22*unit);
+                reserved[reservedCount++]=keepBodies[i];
+            }
+            for(int i=1;i<=District.Count;i++)
+            {
+                var a=District.At(i);
+                var pin=Anchor(a.Site);
+                groveCards[i]=default;
+                if(!mapArea.Contains(pin) || pin.y>=deck.yMax || !ShowBanner(a)) continue;
+                var preferred=PreferredBanner(a);
+                // Enemy shields sit on the existing target. The reservation
+                // for their own pin already keeps the other controls away.
+                if(!ShortPlate && !M.Owns(i)){
+                    groveCards[i]=preferred;
+                    continue;
+                }
+                groveCards[i]=PlaceBanner(preferred,pin);
+                if(groveCards[i].width>0) reserved[reservedCount++]=In(groveCards[i],-4);
+            }
+        }
+
+        Rect BannerRect(District a)
+        {
+            if(!InGrove) return PreferredBanner(a);
+            ArrangeGroveCards();
+            return groveCards[a.Id];
+        }
+
+        void InspectKeep()
+        {
+            if(block || pointerUsed || !mapArea.Contains(mouse) || OverMapUI(R(mouse.x,mouse.y,1,1))) return;
+            for(int i=4;i<=District.Count;i++)
+            {
+                if(!keepBodies[i].Contains(mouse)) continue;
+                // The building marker, its text and its actual footprint win
+                // over the tower, even when both are visible in close-up.
+                for(int k=0;k<reservedSites;k++) if(reserved[k].Contains(mouse)) return;
+                if(GroveBodyAt(false)>=0) return;
+                var a=District.At(i);
+                Border(a);
+                tooltip=RegionTip(a);
+                if(Hit(keepBodies[i])) Show(Page.Camp,i);
+                return;
+            }
+        }
+
+        string RegionTip(District a) => M.Owns(a.Id) ? a.Name+"  ·  已归属庄园" :
+            M.CanAttack(a.Id) ? a.ShortName+"  ·  "+a.Holder+"\n可攻 "+a.Estimate+"  ·  建造点 "+a.Plots+" 处" :
+                a.ShortName+" · "+a.Holder+" · 未接壤";
 
         void Border(District a)
         {
-            Vector2[] loop=borders[a.Id];
+            Vector2[] loop=(InGrove?groveBorders:borders)[a.Id];
             Color tint=M.Owns(a.Id)?mint:M.CanAttack(a.Id)?coral:gold;
-            Vector2 Pos(Vector2 pt) => mapArea.center+pan+zoom*new Vector2(
+            Vector2 Pos(Vector2 pt) => InGrove ? mapArea.center+pan+zoom*(pt-mapArea.center) :
+                mapArea.center+pan+zoom*new Vector2(
                 (pt.x/1672f-.5f)*mapArea.width,(pt.y/941f-.5f)*mapArea.height);
             Vector2 prev=Pos(loop[loop.Length-1]);
             foreach(var vertex in loop)
@@ -94,26 +208,25 @@ namespace Fief
         {
             if (!mapArea.Contains(mouse) || OverMapUI(R(mouse.x,mouse.y,1,1))) return false;
             Vector2 pin=Anchor(a.Site);
-            return !block && (BannerRect(a).Contains(mouse) || (pin-mouse).sqrMagnitude<27*27);
+            return !block && (BannerRect(a).Contains(mouse) || (!M.Owns(a.Id) && (pin-mouse).sqrMagnitude<27*27));
         }
 
         void FrontierLayer()
         {
+            if(InGrove) ArrangeGroveCards();
             for(int i=1;i<=District.Count;i++)
             {
                 var a=District.At(i);
                 bool ours=M.Owns(i);
                 Vector2 pin=Anchor(a.Site);
-                if (!mapArea.Contains(pin)) continue;
+                if (!mapArea.Contains(pin) || pin.y>=deck.yMax) continue;
                 if (raised==i && Now-raisedAt<1.8f)
                 {
                     float t=(Now-raisedAt)/1.8f;
                     Jewel(pin.x,pin.y,32+110*t,C(0x92efbc,(int)(255*(1-t))),true);
                 }
-                if (ours && (!a.Lord || NamesVisible))
+                if(!ShowBanner(a))
                 {
-                    if (a.Lord && !OverMapUI(R(pin.x-22,pin.y-54,44,44)))
-                        Seal(a,pin+new Vector2(0,-38),true,.72f);
                     if(!block && (pin-mouse).sqrMagnitude<22*22) Border(a);
                     continue;
                 }
@@ -123,23 +236,40 @@ namespace Fief
                 bool ready=M.CanAttack(i);
                 Color accent=ours?mint:ready?coral:gold;
                 if(hover) Border(a);
-                Line(pin.x,pin.y,r.center.x,r.center.y,deep,4);
-                Line(pin.x,pin.y,r.center.x,r.center.y,accent,1.5f);
-                if(!OverMapUI(R(pin.x-9,pin.y-9,18,18)))
+                if(!ShortPlate)
                 {
-                    Jewel(pin.x,pin.y,17,deep);
-                    Jewel(pin.x,pin.y,12,accent);
+                    // Draw a smaller crest than the active pointer area.
+                    float scale=Tier==MapTier.Detail ? .46f : .68f;
+                    if(VisibleLabel(r))
+                        Seal(a,r.center-Vector2.up*2,ours,hover ? .81f : scale);
+                    else if(!ours && !OverMapUI(R(pin.x-6,pin.y-6,12,12)))
+                        Jewel(pin.x,pin.y,9,accent);
                 }
-                Fill(R(r.x+2,r.y+4,r.width,r.height),C(0x07100c,114));
-                Fill(r,ours?C(0x153a30,241):ready?C(0x411e19,242):C(0x211e1c,235));
-                Stroke(r,hover?ivory:accent,hover?2.3f:1.2f);
-                Seal(a,new Vector2(r.x+26,r.center.y),ours,.84f);
-                Label(R(r.x+55,r.y+2,131,29),ours?a.Name:a.Holder,19,ivory);
-                Label(R(r.x+55,r.y+29,131,25),ours?"已收复  ·  查看":ready?"可攻  "+a.Estimate:"未接壤",16,accent);
-                if (!hover) continue;
-                tooltip=ours?a.Name+"  ·  已归属庄园":ready?$"{a.Name}  ·  {a.Estimate}  ·  建造点 {a.Plots} 处":a.Name+"  ·  "+a.Holder;
-                if(Hit(r) || Hit(R(pin.x-27,pin.y-27,54,54))) Show(Page.Camp,i);
+                else if(r.width>0)
+                {
+                    if(!ours && !OverMapUI(R(pin.x-7,pin.y-7,14,14)))
+                    {
+                        Line(pin.x,pin.y,r.center.x,r.center.y,deep,2.8f);
+                        Line(pin.x,pin.y,r.center.x,r.center.y,accent,1.2f);
+                        Jewel(pin.x,pin.y,10,deep);
+                        Jewel(pin.x,pin.y,6,accent);
+                    }
+                    Fill(r,ours?C(0x153a30,231):ready?C(0x391c18,236):C(0x14211f,232));
+                    Stroke(r,hover?ivory:accent,hover?2:1);
+                    Seal(a,new Vector2(r.x+18,r.center.y-1),ours,.54f);
+                    Label(R(r.x+32,r.y,46,r.height),a.ShortName,18,ivory,Center);
+                    if(ready)
+                    {
+                        Fill(R(r.x+80,r.y+6,1,24),C(0xffbb86,140));
+                        Label(R(r.x+81,r.y,43,r.height),"可攻",16,accent,Center);
+                    }
+                }
+                if(!hover) continue;
+                tooltip=RegionTip(a);
+                // The adjacent plot, not the crest, handles construction after conquest.
+                if(Hit(r) || (!ours && Hit(R(pin.x-27,pin.y-27,54,54)))) Show(Page.Camp,i);
             }
+            if(InGrove) InspectKeep();
         }
 
         // The command board and the clickable map use the exact same adjacency graph.
@@ -150,7 +280,7 @@ namespace Fief
         void Campaign()
         {
             Head(R(169,98,1262,714),"统一完整领土",M.Unified?"主线完成   /   河湾重归一统":"主线任务   /   收复庄园外围的九片领土");
-            Label(R(761,134,581,49),$"已收复 {chapter.TerritoryGain} / 9      威望 +{chapter.Prestige}      常规兵 {M.Troops} 人",22,gold,Right);
+            Label(R(761,134,581,49),$"已收复 {chapter.TerritoryGain} / 9      威望 +{chapter.Prestige}      可战 {M.Troops} 人",22,gold,Right);
             for(int i=1;i<=District.Count;i++)
             {
                 District a=District.At(i);
@@ -191,17 +321,23 @@ namespace Fief
             bool own=M.Owns(area.Id), ready=M.CanAttack(area.Id);
             Head(R(432,176,736,540),area.Name,own?"主庄园   /   已收复":ready?"外围军情   /   可出征":"外围军情   /   未接壤");
             Seal(area,new Vector2(506,343),own,1.35f);
-            Label(R(568,296,555,48),own?manorName:area.Holder,29,ivory,Left,true);
+            bool arrivals=ready && area.Freemen>0;
+            Label(R(568,arrivals?284:296,555,48),own?manorName:area.Holder,29,ivory,Left,true);
             string claim=own?$"建造点 {area.Plots} 处   ·   {area.Terrain}":ready?
                 $"敌军{area.Estimate}    /    建造点 {area.Plots} 处": "与已控制的土地接壤后，才能探明守军。";
-            Label(R(568,344,558,46),claim,20,own?mint:ready?coral:muted);
+            Label(R(568,arrivals?323:344,558,46),claim,20,own?mint:ready?coral:muted);
+            if(arrivals) ArrivalPreview(R(568,365,558,34),area);
             Divide(470,405,658);
             string road=area.Borders(0)?"主庄园":"";
             for(int j=1;j<=District.Count;j++) if(area.Borders(j))
                 road+=(road==""?"":"、")+District.At(j).Name;
-            Label(R(470,418,661,70),(ready||own?"相邻：":"需先收复其中一处：")+road,19,gold);
-            Label(R(470,490,658,70),own?"选择地块查看建设情况，建造费用以金币支付。":
-                ready?$"我军 {M.Troops} 人     ·     本月预计补兵 {NextTroops} 人": "可在行军图中查看其他路线。",21,ivory);
+            Label(R(470,414,661,ready?42:70),(ready||own?"相邻：":"需先收复其中一处：")+road,19,gold);
+            if(ready)
+            {
+                FieldBrief(area,457);
+                Label(R(470,535,658,40),$"可战 {M.Troops} 人    /    {ReinforcementForecast}",20,ivory);
+            }
+            else Label(R(470,490,658,70),own?"选择地块查看建设情况，建造费用以金币支付。":"可在行军图中查看其他路线。",21,ivory);
             Divide(470,582,658);
             if (Button(R(470,612,190,57),"行军图")) Show(Page.Frontier);
             if (own && area.Extra>=0)
@@ -216,7 +352,43 @@ namespace Fief
             }
         }
 
+        void ArrivalPreview(Rect r,District area)
+        {
+            int need=TrialBalance.Space[1]*area.Freemen, free=M.HousingCap-M.HousingUsed;
+            Label(r,$"收复可得  {area.Grain} 粮、{area.Freemen} 名自由民",18,mint,Left,true);
+            string housing=free>=need ? $"住房需 {need}，余 {free}" : $"住房缺 {need-free}，先住帐篷";
+            Label(r,housing,18,free>=need?ivory:gold,Right);
+        }
+
+        void TraitLine(Rect r,FieldPlan plan)
+        {
+            var badge=R(r.x,r.center.y-15,104,30);
+            Fill(badge,gold);
+            Label(badge,plan.Style,20,deep,Center,true);
+            Label(R(r.x+118,r.y,r.width-118,r.height),plan.Tactic,19,ivory);
+        }
+
+        void FieldBrief(District area,float y)
+        {
+            var plan=area.Plan;
+            Fill(R(470,y,658,76),C(0x213832));
+            TraitLine(R(486,y+3,625,36),plan);
+            Label(R(486,y+39,104,34),area.Battlefield,18,muted,Center);
+            Label(R(604,y+39,507,34),plan.Ground,18,ivory);
+        }
+
         void ReturnFromVictory(bool build)
+        {
+            // Only leaving the ninth victory report triggers the interlude, never viewing a saved map.
+            if (M.Unified)
+            {
+                BeginStory(build ? StoryExit.Plot : StoryExit.Routes);
+                return;
+            }
+            ShowVictoryDestination(build);
+        }
+
+        void ShowVictoryDestination(bool build)
         {
             raised=chapter.Target.Id;
             raisedAt=Now;

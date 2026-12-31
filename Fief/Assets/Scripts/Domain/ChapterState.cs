@@ -17,7 +17,7 @@ namespace Fief
     [Serializable]
     public sealed class ManorState
     {
-        public int Year, Month, Food, Gold, Science, Troops;
+        public int Year, Month, Food, Gold, Science, Troops, Wounded;
         public long RecruitRemainderBits;
         public bool FoodShort, GoldShort;
         public int FoodRecovery, GoldRecovery;
@@ -76,7 +76,7 @@ namespace Fief
             };
         }
 
-        public const int SaveVersion = 5;
+        public const int SaveVersion = 6;
         public static Chapter Restore(ChapterState data) => Restore(data, SaveVersion);
 
         internal static Chapter Restore(ChapterState data, int version)
@@ -121,7 +121,7 @@ namespace Fief
     {
         internal ManorState Capture() => new ManorState
         {
-            Year = Year, Month = Month, Food = Food, Gold = Gold, Science = Science, Troops = Troops,
+            Year = Year, Month = Month, Food = Food, Gold = Gold, Science = Science, Troops = Troops, Wounded = Wounded,
             RecruitRemainderBits = BitConverter.DoubleToInt64Bits(recruitRemainder),
             FoodShort = FoodShort, GoldShort = GoldShort, FoodRecovery = FoodRecovery, GoldRecovery = GoldRecovery,
             Reclaimed = Reclaimed, Holdings = holdings, BuildCount = BuildCount, Message = Message,
@@ -142,7 +142,10 @@ namespace Fief
                 throw new InvalidDataException("存档外围领地不相连或与东岸状态不符");
             // Use raw IEEE bits so a JSON number round-off cannot move a recruit across a month.
             double remainder = BitConverter.Int64BitsToDouble(data.RecruitRemainderBits);
+            // v1–5 already deducted all battle losses; never recreate them on import.
+            int wounded = version < 6 ? 0 : data.Wounded;
             if (!(remainder >= 0 && remainder < 1) || data.Troops < 0 || data.Troops > 1_000_000 ||
+                wounded < 0 || wounded > 1_000_000 - data.Troops ||
                 data.Science < 0 || data.BuildCount < 0 || data.Message == null ||
                 data.FoodRecovery < 0 || data.FoodRecovery > (data.FoodShort ? 1 : 0) ||
                 data.GoldRecovery < 0 || data.GoldRecovery > (data.GoldShort ? 1 : 0))
@@ -216,6 +219,7 @@ namespace Fief
             if (HousingUsed > HousingCap) throw new InvalidDataException("存档入住人数超出住房容量");
             Year = data.Year; Month = data.Month;
             Food = data.Food; Gold = data.Gold; Science = data.Science; Troops = data.Troops;
+            Wounded = wounded;
             recruitRemainder = remainder;
             grain.Active = data.FoodShort; grain.Recovery = data.FoodRecovery;
             treasury.Active = data.GoldShort; treasury.Recovery = data.GoldRecovery;

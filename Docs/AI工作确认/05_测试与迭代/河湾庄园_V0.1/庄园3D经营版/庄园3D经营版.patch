@@ -1,0 +1,2062 @@
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Borders.cs" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Borders.cs"
+index dd299ab..5737096 100644
+--- "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Borders.cs"
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Borders.cs"
+@@ -41,7 +41,7 @@ namespace Fief
+                 for(int k=0;k<count;k++){
+                     float a=Pick(0,2*PI),radius=r*Sqrt(Pick());
+                     Vector3 p=At(x+radius*Cos(a),z+radius*Sin(a),-.045f);
+-                    if(p.y<.22f || Access(p.x,p.z)<-.2f) continue;
++                    if(Reserved(p.x,p.z)||p.y<.22f || Access(p.x,p.z)<-.2f) continue;
+                     Vector3 head=p+new Vector3(Pick(-.12f,.12f),Pick(.22f,.58f),Pick(-.13f,.13f));
+                     herbs.Blade(p,.038f*Vector3.right,head,Moss*Pick(.62f,1.11f));
+                     Color petal=shade*Pick(.82f,1.25f);
+@@ -67,7 +67,7 @@ namespace Fief
+             // A mixed orchard behind the crofts and isolated mature specimens.
+             for(int j=0;j<2;j++)for(int i=0;i<3;i++)
+                 Place("D02",-6.3f+i*4.63f+Pick(-.52f,.52f),11.9f+j*4.42f+Pick(-.3f,.3f),Pick(3.2f,4.3f),Pick(55,112),-.24f);
+-            Place("D02",-33,-4,7.3f,115,-.38f);
++            Place("D02",integrated?-39:-33,integrated?-5.4f:-4,7.3f,115,-.38f);
+             Place("D02",33,22,8.7f,58,-.3f);
+             Place("D02",11.55f,-29.7f,6.6f,118,-.36f);
+             // Small planted accents along two edges of the field, not over it.
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Frontier.cs" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Frontier.cs"
+new file mode 100644
+index 0000000..710ccfd
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Frontier.cs"
+@@ -0,0 +1,241 @@
++using UnityEngine;
++using static UnityEngine.Mathf;
++
++namespace Fief
++{
++    public sealed partial class ManorStudy
++    {
++        // Outposts survive conquest and are separate from the buildable land.
++        // Camps, on the other hand, vacate the actual lot when it is reclaimed.
++        readonly Transform[] frontierMarks=new Transform[District.Count+1];
++        readonly MeshRenderer[] frontierFlags=new MeshRenderer[District.Count+1];
++        readonly Transform[] frontierLots=new Transform[District.LastSite+1];
++        readonly (int level,int job,int workers,int capacity,bool winter)[] frontierState=
++            new (int,int,int,int,bool)[District.LastSite+1];
++        Material campSmoke;
++
++        // Same tinctures as Riverbend.Frontier.cs. Do not recolour the common
++        // Tripo material: two neighbouring lords can have different owners.
++        static Color Livery(int id, bool held) => Dye(held ? 0x235746 : id switch {
++            4=>0x385766, 5=>0x75333b, 6=>0x876421, 7=>0x304b77, 8=>0x3d6968, _=>0x683e6f
++        });
++
++        static void Retire(ref Transform group)
++        {
++            if(!group) return;
++            // Destroy is deferred. Stop rendering immediately, even on a load
++            // and subsequent rebuild in one frame. TripoKit owns shared meshes.
++            group.gameObject.SetActive(false);
++            group.SetParent(null,false);
++            foreach(var filter in group.GetComponentsInChildren<MeshFilter>(true))
++            {
++                var mesh=filter.sharedMesh;
++                if(mesh && (mesh.hideFlags & HideFlags.DontSave)==0) Destroy(mesh);
++            }
++            Destroy(group.gameObject);
++            group=null;
++        }
++
++        void SyncFrontier(Manor manor)
++        {
++            for(int id=1;id<=District.Count;id++)
++            {
++                var region=District.At(id);
++                bool held=manor.Owns(id);
++                if(region.Lord)
++                {
++                    if(!frontierMarks[id])
++                    {
++                        var root=JobGroup(transform,"Watch • "+region.ShortName);
++                        frontierFlags[id]=RaiseOutpost(root,id);
++                        frontierMarks[id]=root;
++                    }
++                    frontierFlags[id].sharedMaterial.color=Livery(id,held);
++                }
++                else if(held) Retire(ref frontierMarks[id]);
++                else if(!frontierMarks[id])
++                {
++                    var root=JobGroup(transform,"Encampment • "+region.ShortName);
++                    MakeCamp(root,region);
++                    frontierMarks[id]=root;
++                }
++            }
++            for(int site=Manor.EastBank;site<=District.LastSite;site++)
++            {
++                if(!manor.OpenLand(site))
++                {
++                    Retire(ref frontierLots[site]);
++                    continue;
++                }
++                int level=manor.Level(site);
++                bool farm=level>0 && manor.JobOf(site)==0;
++                var state=(level,manor.JobOf(site),farm?manor.MainWorkers(site):0,
++                    manor.Capacity(site),farm && (manor.Month is 12 or 1 or 2));
++                if(frontierLots[site] && state==frontierState[site]) continue;
++                Retire(ref frontierLots[site]);
++                var root=JobGroup(transform,"Holding • "+site);
++                PopulateParcel(root,manor,site);
++                frontierState[site]=state;
++                frontierLots[site]=root;
++            }
++        }
++
++        MeshRenderer RaiseOutpost(Transform root,int id)
++        {
++            var p=Outpost(id);
++            var foot=At(p.x,p.y,-.19f);
++            float yaw=(id%3-1)*13;
++            var tower=kit.Place(root,"O02",foot,6.16f,yaw);
++            var body=tower.transform;
++            // O02's roof finial lies at model (0,1.542,0). Anchor the pole
++            // in the roof, not at the top of a rotated, axis-aligned box.
++            Vector3 peak=body.TransformPoint(new Vector3(0,1.54f,0));
++            var pole=new Batch();
++            pole.Board(peak-Vector3.up*.64f,peak+Vector3.up*2.82f,.14f,.14f,Type);
++            pole.Board(peak+Vector3.up*2.78f,peak+Vector3.up*3.02f,.225f,.223f,Gold);
++            // Deep backing behind the stone arch in the open-ended GLB.
++            var turn=Quaternion.Euler(0,26,0);
++            Vector3 Arch(float x)=>body.TransformPoint(turn*new Vector3(x,.215f,-.18f));
++            pole.Board(Arch(-.245f),Arch(.245f),.055f,.46f*body.localScale.y,Type*.33f);
++            JobMesh(root,pole.Bake("Finial and inset"),wood);
++
++            const int strips=16;
++            var points=new Vector3[2*(strips+1)];
++            var dye=new Color32[points.Length];
++            var faces=new int[6*strips];
++            for(int i=0;i<=strips;i++)
++            {
++                int j=2*i;
++                float u=i/(float)strips;
++                var lower=peak+new Vector3(3.65f*u,.83f+.17f*Sin(u*7.7f)-.38f*u,
++                    .28f*Sin(8.8f*u));
++                points[j]=lower;
++                points[j+1]=lower+new Vector3(.12f*u,1.8f-.12f*u,.12f*u);
++                // Alpha is the wind weight in Dale, not a transparency value.
++                dye[j]=dye[j+1]=new Color(1,1,1,u);
++                if(i==strips) break;
++                int t=6*i;
++                faces[t]=j; faces[t+1]=j+1; faces[t+2]=j+2;
++                faces[t+3]=j+2; faces[t+4]=j+1; faces[t+5]=j+3;
++            }
++            var mesh=new Mesh{name="District colours "+id,vertices=points,colors32=dye,triangles=faces};
++            mesh.RecalculateNormals();
++            var cloth=Mat("Watch livery "+id,Livery(id,false));
++            if(detailed) cloth.SetFloat("_Detail",2);
++            return JobMesh(root,mesh,cloth);
++        }
++
++        void MakeCamp(Transform root,District district)
++        {
++            Vector2 p=Parcel(district.Site);
++            Vector3 Point(float x,float z,float height=0) => At(p.x+x,p.y+z,height);
++            kit.Place(root,"O01",Point(-3.35f,.55f,-.13f),5.13f,-24);
++            kit.Place(root,"O01",Point(3.31f,-.48f,-.11f),4.57f,29);
++            if(district.Id==2) kit.Place(root,"O01",Point(.42f,3.45f,-.12f),3.98f,7);
++
++            var stakes=new Batch(); var embers=new Batch();
++            var up=Vector3.up;
++            var hearthPoint=Point(0,-2.37f,.035f);
++            Vector3 Radial(float angle)=>new(Cos(angle),0,Sin(angle));
++            for(int i=0;i<10;i++)
++            {
++                var r=Radial(i*.2f*PI);
++                var a=hearthPoint+r*.79f;
++                var b=hearthPoint+Radial((i+1)*.2f*PI)*.79f;
++                embers.Board(a,b,.28f,.23f+.047f*Sin(i),Dye(0x806d55)*(.82f+.18f*Cos(i)));
++                var basePoint=hearthPoint+r*.24f;
++                var tip=hearthPoint+up*(.78f+.33f*Sin(5*i))+r*.16f;
++                embers.Blade(basePoint,Vector3.right*.19f,tip,Dye(0xff8627));
++                embers.Blade(basePoint,Vector3.forward*.18f,tip*.72f+basePoint*.28f,Dye(0xffd467));
++                if(i%2==0) stakes.Board(hearthPoint+r*.63f,hearthPoint+up*.38f-r*.19f,
++                    .135f,.152f,Type*.58f);
++            }
++            for(int side=-1;side<=1;side+=2)
++            {
++                var centre=Point(side*3.51f,-3.52f,.43f);
++                var axis=new Vector3(.91f,0,-side*.24f);
++                stakes.Board(centre-axis,centre+axis,.46f,.18f,Type);
++                foreach(int end in new[]{-1,1})
++                {
++                    var f=centre+axis*(end*.72f);
++                    stakes.Board(f-up*.55f,f,.22f,.19f,Type*.88f);
++                }
++            }
++            JobMesh(root,stakes.Bake("Camp benches and logs"),wood);
++            JobMesh(root,embers.Bake("Hearth stones and embers"),foliage);
++            if(!hearth) return;
++            if(!campSmoke) {campSmoke=new Material(hearth);made.Add(campSmoke);}
++            var east=Vector3.right*.97f;
++            var bottom=hearthPoint+up*.49f;
++            var smoke=new Mesh {name="Campfire smoke",
++                vertices=new[]{bottom-east,bottom-east+up*4.36f,bottom+east*6,bottom+east*6+up*4.36f},
++                uv=new[]{new Vector2(-1,0),new Vector2(-1,1),new Vector2(6,0),new Vector2(6,1)},
++                triangles=new[]{0,1,2,2,1,3}};
++            JobMesh(root,smoke,campSmoke,false);
++        }
++
++        // Read the actual renderer instances, not just the input snapshot.
++        // Off-screen objects are expected; Renderer.isVisible is not a test of
++        // whether a district has the correct assets at its world coordinates.
++        internal bool CheckFrontier(Manor manor,out string summary)
++        {
++            int tents=0, towers=0, green=0, open=0, houses=0, farms=0, workers=0;
++            string errors="";
++            for(int id=1;id<=District.Count;id++)
++            {
++                var district=District.At(id);
++                bool ours=manor.Owns(id);
++                var root=frontierMarks[id];
++                var here=district.Lord ? Outpost(id) : Parcel(district.Site);
++                int models=0;
++                if(root) foreach(var r in root.GetComponentsInChildren<MeshRenderer>())
++                {
++                    if(!r.enabled || r.name!=(district.Lord?"Tripo O02":"Tripo O01")) continue;
++                    var c=r.bounds.center;
++                    if(Vector2.Distance(new Vector2(c.x,c.z),here)>(district.Lord?.15f:4.5f)) continue;
++                    if(r.GetComponent<MeshFilter>().sharedMesh.vertexCount>0) models++;
++                }
++                if(!district.Lord)
++                {
++                    if(models!=(ours?0:id==2?3:2) || (ours && root)) errors+=" camp"+id;
++                    tents+=models;
++                    continue;
++                }
++                var flag=frontierFlags[id];
++                towers+=models;
++                if(models!=1 || !flag || !flag.enabled || !flag.transform.IsChildOf(root)
++                    || flag.GetComponent<MeshFilter>().sharedMesh.vertexCount==0
++                    || flag.sharedMaterial.color!=Livery(id,ours)) errors+=" tower"+id;
++                else if(flag.sharedMaterial.color==Livery(id,true)) green++;
++            }
++            for(int site=Manor.EastBank;site<=District.LastSite;site++)
++            {
++                var lot=frontierLots[site];
++                if(!manor.OpenLand(site))
++                {
++                    if(lot) errors+=" hidden"+site;
++                    continue;
++                }
++                if(!lot || !CheckParcel(lot,manor,site)) {errors+=" lot"+site;continue;}
++                var p=Parcel(site);
++                bool centered=false;
++                foreach(var renderer in lot.GetComponentsInChildren<MeshRenderer>())
++                {
++                    var c=renderer.bounds.center;
++                    if(renderer.enabled && Vector2.Distance(new Vector2(c.x,c.z),p)<.2f)
++                    {
++                        centered=true;
++                        break;
++                    }
++                }
++                if(!centered) errors+=" offset"+site;
++                open++;
++                if(manor.Level(site)==0) continue;
++                if(manor.JobOf(site)==0) {farms++;workers+=manor.MainWorkers(site);}
++                else houses++;
++            }
++            summary=$"tents={tents} towers={towers} green={green} open={open} houses={houses} farms={farms} workers={workers}"+errors;
++            return errors.Length==0;
++        }
++    }
++}
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Frontier.cs.meta" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Frontier.cs.meta"
+new file mode 100644
+index 0000000..7ab806f
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Frontier.cs.meta"
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 14e5516c1d645404b90d3de792b220fc
+\ No newline at end of file
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Game.cs" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Game.cs"
+new file mode 100644
+index 0000000..3707987
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Game.cs"
+@@ -0,0 +1,109 @@
++using UnityEngine;
++using UnityEngine.Rendering.Universal;
++using static UnityEngine.Mathf;
++
++namespace Fief
++{
++    public sealed partial class ManorStudy
++    {
++        public bool integrated;
++        // Stable save IDs. Z points north; the extra plots belong to their
++        // districts even when the army and its tents have departed.
++        static readonly Vector2[] lots={
++            new(-22,28),new(12,25),new(19.8f,5),new(20,-9),new(35,-24),
++            new(-4.2f,1.45f),new(-4,-15.5f),new(-25,-24),new(45,5),new(-31,4),
++            new(61,-6),new(-79,1),new(1,-64),
++            new(-38,55),new(-99,23),new(-92,-67),new(81,-69),new(97,1),new(78,52),
++            new(-8,58),new(-36,-59),new(48,-65),new(49,54)
++        };
++        static readonly Vector2[] towers={
++            new(-23,61),new(-85,28),new(-80,-58),new(68,-60),new(85,8),new(63,58)
++        };
++        static Vector2 Parcel(int id)=>lots[id];
++        static Vector2 Outpost(int area)=>towers[area-4];
++        readonly Vector3[] sites=new Vector3[lots.Length];
++        readonly Vector3[] pads=new Vector3[lots.Length-7+towers.Length];
++        internal Vector3 SiteWorld(int site)=>sites[site];
++        internal float MetresPerPoint(Rect area, float zoom)=>Span/(area.width*zoom);
++        internal float GroundDepth(float screenMetres)=>-screenMetres/Sine;
++        internal Vector2 Project(int site){
++            var v=lens.WorldToViewportPoint(sites[site]);
++            return fieldOfView.min+Vector2.Scale(fieldOfView.size,new Vector2(v.x,1-v.y));
++        }
++        internal Vector2 SurveyOffset(int site,Rect area){
++            var d=sites[site]-Datum;
++            return new Vector2(d.x,-Vector3.Dot(d,lens.transform.up))*(area.width/Span);
++        }
++        static readonly Vector3 Datum=new Vector3(0,2.7f,0);
++        Rect fieldOfView;
++        UniversalAdditionalCameraData cameraData;
++        bool? shown;
++
++        // Do not let a second camera, the study's 1–9 shortcuts, or a downsampled
++        // map texture compete with the game's own HUD, hit testing and scroll.
++        internal void Survey(Rect area,float zoom,Vector2 pan){
++            fieldOfView=area;
++            float scale=Min(Screen.width/1600f,Screen.height/900f);
++            if(scale<=0) return;
++            var margin=new Vector2((Screen.width-1600*scale)*.5f,(Screen.height-900*scale)*.5f);
++            // The viewport is rasterized on whole pixels. Round both edges,
++            // not its width, so the engine's own projection matches our HUD.
++            lens.pixelRect=Rect.MinMaxRect(Round(margin.x+area.xMin*scale),Round(margin.y+(900-area.yMax)*scale),
++                Round(margin.x+area.xMax*scale),Round(margin.y+(900-area.yMin)*scale));
++            lens.aspect=area.width/area.height;
++            float m=Span/area.width/zoom;
++            lens.orthographicSize=area.height*.5f*m;
++            lens.transform.position=Datum+new Vector3(-pan.x,0,pan.y/Sine)*m-lens.transform.forward*186;
++        }
++
++        internal void Present(Manor manor,bool show,Rect area,float zoom,Vector2 pan){
++            if(show!=shown){
++                shown=show;
++                lens.cullingMask=show ? 1 : 0;
++                if(!cameraData) cameraData=lens.GetUniversalAdditionalCameraData();
++                cameraData.renderPostProcessing=show;
++                lens.backgroundColor=show ? Slate : Dye(0x172121);
++            }
++            if(!show) return;
++            Survey(area,zoom,pan);
++            // These methods cache per-parcel state. Covers construction,
++            // demolition, reassignment, conquest, a fresh chapter and save loads.
++            SyncJobs(manor);
++            SyncFrontier(manor);
++        }
++
++        void SurveyLand(){
++            for(int i=0;i<pads.Length;i++){
++                var p=i<lots.Length-7 ? lots[i+7] : towers[i-(lots.Length-7)];
++                pads[i]=new Vector3(p.x,Untouched(p.x,p.y),p.y);
++            }
++            for(int i=0;i<lots.Length;i++){
++                var p=lots[i];
++                float height=i switch {0=>5.7f,1=>3.5f,2=>2.2f,3=>2.5f,5 or 6=>2.35f,4=>.55f,_=>.55f};
++                sites[i]=At(p.x,p.y,height);
++            }
++        }
++        float Hill(float x,float z){
++            float h=Untouched(x,z);
++            if(!integrated) return h;
++            for(int i=0;i<pads.Length;i++){
++                var p=pads[i];
++                float dx=Abs(p.x-x),dz=Abs(p.z-z);
++                if(dx>=12 || dz>=11) continue;
++                float d=Max(dx,dz*1.16f);
++                float half=i<lots.Length-7 ? 7f : 3.8f;
++                h=Lerp(h,p.y,1-Ease(half,half+4.6f,d));
++            }
++            return h;
++        }
++        bool Reserved(float x,float z,float margin=0){
++            if(!integrated) return false;
++            for(int i=0;i<pads.Length;i++){
++                var p=pads[i];
++                float w=(i<lots.Length-7?7.3f:3.9f)+margin;
++                if(Abs(x-p.x)<w && z>p.z-w*1.16f && z<p.z+w*.86f) return true;
++            }
++            return false;
++        }
++    }
++}
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Game.cs.meta" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Game.cs.meta"
+new file mode 100644
+index 0000000..af5a5f7
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Game.cs.meta"
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 64600ecd531bcb349aacdcaaaf114ebf
+\ No newline at end of file
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Jobs.cs" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Jobs.cs"
+new file mode 100644
+index 0000000..494b564
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Jobs.cs"
+@@ -0,0 +1,360 @@
++using UnityEngine;
++using UnityEngine.Rendering;
++using static UnityEngine.Mathf;
++
++namespace Fief
++{
++    public sealed partial class ManorStudy
++    {
++        // The keep (0) belongs to the permanent scenery. Never infer occupants
++        // from the housing model: the manor pools beds, but assigns jobs by site.
++        readonly Transform[] villageLots = new Transform[Manor.EastBank];
++        readonly (int level, int use, int workers, int capacity, int wing, bool winter)[] villageState =
++            new (int, int, int, int, int, bool)[Manor.EastBank];
++        Material barley, lush, straw, soil, richSoil, lantern, channel;
++        GameObject familyTent, homeSmoke;
++        Vector3 smokeAnchor;
++
++        void JobMaterials()
++        {
++            if (barley) return;
++            Material CropTint(string name, Color tint)
++            {
++                var material = Mat(name, tint, null, 3);
++                material.SetFloat("_Detail", 1);
++                return material;
++            }
++            barley = CropTint("Golden wheat", Type);
++            lush = CropTint("Fertile wheat", new Color(.67f,1.04f,.69f));
++            straw = CropTint("Winter straw", new Color(.84f,.81f,1.08f));
++            soil = Mat("Tilled rows", new Color(1.17f,1.07f,.91f), "farm_furrows");
++            richSoil = Mat("Alluvial rows", new Color(.81f,.88f,.68f), "farm_furrows");
++            lantern = Mat("Warm lantern glass", new Color(6.4f,2.75f,.52f));
++            channel = Mat("Irrigation water", Dye(0x78acaf));
++        }
++
++        static Transform JobGroup(Transform parent, string name)
++        {
++            var group = new GameObject(name) { layer = parent.gameObject.layer };
++            group.transform.SetParent(parent, false);
++            return group.transform;
++        }
++
++        static MeshRenderer JobMesh(Transform parent, Mesh mesh, Material material, bool shadow = true)
++        {
++            var group = JobGroup(parent, mesh.name);
++            group.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
++            var renderer = group.gameObject.AddComponent<MeshRenderer>();
++            renderer.sharedMaterial = material;
++            if (!shadow) renderer.shadowCastingMode = ShadowCastingMode.Off;
++            mesh.UploadMeshData(true);
++            return renderer;
++        }
++
++        GameObject JobModel(Transform parent, string name, string asset, Vector2 p, float width,
++                            float angle, float lift = -.13f)
++        {
++            var part = kit.Place(parent, asset, At(p.x,p.y,lift), width, angle);
++            part.name = name;
++            return part;
++        }
++
++        void SyncJobs(Manor manor)
++        {
++            JobMaterials();
++            if (!familyTent)
++                familyTent = JobModel(transform, "Settler tent", "O01", new(-14.7f,-3.7f), 4.7f, 18);
++            familyTent.SetActive(manor.Tents > 0);
++            for (int id = 1; id < Manor.EastBank; id++)
++            {
++                int level = manor.Level(id), use = level == 0 ? -1 : manor.JobOf(id);
++                var state = (level, use, use >= 0 ? manor.MainWorkers(id) : 0, manor.Capacity(id),
++                             manor.AideLevel(id), use == 0 && (manor.Month is 12 or 1 or 2));
++                if (villageLots[id] && villageState[id] == state) continue;
++                if (id == 4)
++                {
++                    SyncHomeField(manor);
++                }
++                else
++                {
++                    // Only discard the changed parcel's generated geometry. The kit
++                    // owns all shared Tripo meshes; the study owns shared materials.
++                    Retire(ref villageLots[id]);
++                    var group = villageLots[id] = JobGroup(transform, $"Village lot {id}");
++                    if (Manor.HasAideWing(id)) Facility(group, manor, id);
++                    else PopulateParcel(group, manor, id);
++                }
++                villageState[id] = state;
++            }
++        }
++
++        void Facility(Transform parent, Manor manor, int id)
++        {
++            var p = Parcel(id);
++            string tag = $"Site {id} ";
++            int level = manor.Level(id), wing = manor.AideLevel(id);
++            (string asset, float span, float yaw, Vector2 annex, Vector2 helper, float front) = id switch
++            {
++                1 => ("B04", 6.6f, 0f, new Vector2(-4.3f,2.5f), new Vector2(5.6f,-.6f), 3.8f),
++                2 => ("B05",12.3f, 7f, new Vector2(1.6f,4.4f), new Vector2(8.7f,.45f), 3.45f),
++                _ => ("D03",9.75f,18f, new Vector2(2.8f,3.7f), new Vector2(8.4f,2.2f), 2.25f)
++            };
++            float gain = 1 + .064f*(level-1);
++            var main = JobModel(parent, tag+"Facility", asset, p, span*gain, yaw);
++            if (id == 2) main.GetComponent<MeshRenderer>().sharedMaterial.color = new Color(1.29f,1.24f,1.21f);
++            if (level >= 3) JobModel(parent, tag+"Annex", asset, p+annex, span*.61f, yaw);
++            if (wing > 0) JobModel(parent, tag+"Aide", "B06", p+helper, 3.18f+wing*.43f, 5);
++            // A staffed assistant wing without a main worker never lights a lantern.
++            for (int i = 0; i < manor.MainWorkers(id); i++)
++            {
++                float dx = (i-(manor.Capacity(id)-1)*.5f)*1.06f;
++                var q = Quaternion.Euler(0,yaw,0)*new Vector3(dx,0,-front*gain);
++                var foot = At(p.x+q.x, p.y+q.z);
++                var top = foot + Vector3.up*1.97f;
++                var post = new Batch();
++                post.Board(foot-Vector3.up*.1f, top, .135f, .135f, Type);
++                post.Board(top,top+Vector3.up*.10f,.62f,.62f,Type);
++                post.Board(top+Vector3.up*.65f,top+Vector3.up*.78f,.66f,.66f,Type);
++                JobMesh(parent, post.Bake("Lantern stand"), wood);
++                var flame = new Batch();
++                flame.Board(top+Vector3.up*.10f, top+Vector3.up*.65f,.46f,.46f, Type);
++                JobMesh(parent, flame.Bake(tag+"Lamp "+(i+1)), lantern, false);
++            }
++        }
++
++        // Called for both the village and the reclaimed frontier. Always create
++        // transient objects under parent so demolition also clears their meshes.
++        void PopulateParcel(Transform parent, Manor manor, int id)
++        {
++            if (!manor.OpenLand(id)) return;
++            JobMaterials();
++            int level = manor.Level(id);
++            var p = Parcel(id);
++            string tag = $"Site {id} ";
++            if (level == 0)
++            {
++                var posts = new Batch();
++                for (int i = 0; i < 4; i++)
++                {
++                    int sx = i%2 == 0 ? -1 : 1, sz = i < 2 ? -1 : 1;
++                    Vector3 f = At(p.x+sx*4.65f,p.y+sz*3.15f);
++                    var rope = f+Vector3.up*.51f;
++                    posts.Board(f-Vector3.up*.12f,f+Vector3.up*.87f,.16f,.16f,Type);
++                    posts.Board(rope,rope-Vector3.right*sx*1.21f,.09f,.13f,Gold);
++                    posts.Board(rope,rope-Vector3.forward*sz*.82f,.09f,.13f,Gold);
++                }
++                JobMesh(parent, posts.Bake(tag+"Empty"), wood);
++            }
++            else if (manor.JobOf(id) < 0)
++            {
++                float yaw = id == 5 ? 102 : id == 6 ? 70 : 70 + (id*13)%41;
++                float w = (id == 5 ? 7.4f : id == 6 ? 7.9f : 8.1f) + (level-1)*.56f;
++                var cottage = JobModel(parent, tag+"House", "D04", p, w, yaw);
++                cottage.GetComponent<MeshRenderer>().sharedMaterial.color = new Color(.93f,.884f,.827f);
++                if (level >= 3)
++                    JobModel(parent, tag+"Annex", "D04", p+new Vector2(id==6 ? -3.26f : 3.26f,2.96f), w*.57f,yaw-10);
++                if (id == 5)
++                {
++                    // The preview's wisp vertices are in map coordinates. Keep one
++                    // wisp for the permanent dwelling and move it on upgrade/load.
++                    var exit = new Vector3(-.0745f,1.173f,-.485f);
++                    var now = cottage.transform.TransformPoint(exit);
++                    if (!homeSmoke) homeSmoke = Chimney(cottage.transform,exit,.875f);
++                    else homeSmoke.transform.position += now-smokeAnchor;
++                    smokeAnchor = now;
++                }
++            }
++            else
++            {
++                var field = JobGroup(parent,tag+"Field");
++                bool rich = manor.FarmBonus(id) > 0;
++                JobMesh(field, Furrows(p,id), rich ? richSoil : soil, false);
++                if (level >= 2) JobModel(field,tag+"Shed","B06",FieldPoint(p,id,4.35f,3.05f),2.68f,8);
++                if (level >= 3) Ditch(field,p,id);
++                int cap = manor.Capacity(id);
++                for (int i=0;i<manor.MainWorkers(id);i++)
++                    Sow(field,p,id,24*i/cap,24*(i+1)/cap,tag+"Grain "+(i+1),CropMaterial(manor,id));
++            }
++        }
++
++        Material CropMaterial(Manor manor,int id) => manor.Month is 12 or 1 or 2 ? straw :
++            manor.FarmBonus(id)>0 ? lush : barley;
++
++        // Six equal strips exactly partition the permanent field at capacities
++        // 1, 2 and 3. Reassigning workers never bakes the large wheat mesh again.
++        readonly Transform[] grainBands = new Transform[Manor.MaxLevel];
++        readonly MeshRenderer[] wheatStrips = new MeshRenderer[6];
++        GameObject homeShed, homeDitch;
++        void SyncHomeField(Manor manor)
++        {
++            const int id = 4;
++            var p = Parcel(id);
++            if (!villageLots[id])
++            {
++                var field = villageLots[id] = JobGroup(transform,"Site 4 Field");
++                JobMesh(field, Furrows(p,id), soil, false);
++                for (int i=0;i<grainBands.Length;i++)
++                    grainBands[i]=JobGroup(field,"Site 4 Grain "+(i+1));
++                homeShed = JobModel(field,"Site 4 Shed","B06",FieldPoint(p,id,16.15f,4.25f),4.1f,-12);
++                homeDitch = Ditch(field,p,id);
++                for (int i=0;i<wheatStrips.Length;i++)
++                    wheatStrips[i]=Sow(field,p,id,i*10,(i+1)*10,"Wheat rows "+i,barley);
++            }
++            homeShed.SetActive(manor.Level(id)>=2);
++            homeDitch.SetActive(manor.Level(id)>=3);
++            int cap=manor.Capacity(id), occupied=manor.MainWorkers(id);
++            var grain = CropMaterial(manor,id);
++            for (int i=0;i<wheatStrips.Length;i++)
++            {
++                var strip=wheatStrips[i];
++                strip.transform.SetParent(grainBands[i*cap/wheatStrips.Length],false);
++                strip.sharedMaterial=grain;
++            }
++            for (int i=0;i<grainBands.Length;i++) grainBands[i].gameObject.SetActive(i<occupied);
++        }
++
++        static Vector2 FieldPoint(Vector2 p,int id,float u,float v)
++        {
++            if (id==4) return Plot(u,v);
++            float s = id%2==0 ? .091f : -.091f;
++            return p + new Vector2(.996f*u-s*v,s*u+.996f*v);
++        }
++
++        Mesh Furrows(Vector2 p,int id)
++        {
++            // One ridge per planted row. Sink the lip into the painted terrain
++            // so an empty field is still visible when all the workers leave.
++            bool main = id==4;
++            int nx=main ? 120 : 48, nz=main ? 48 : 20;
++            var v=new Vector3[(nx+1)*(nz+1)];
++            var uv=new Vector2[v.Length];
++            var tint=new Color32[v.Length];
++            for (int z=0,k=0;z<=nz;z++) for (int x=0;x<=nx;x++,k++)
++            {
++                float a=(x/(float)nx-.5f)*(main ? 26.4f : 10.08f);
++                float b=(z/(float)nz-.5f)*(main ? 21.4f : 7.92f);
++                var q=FieldPoint(p,id,a,b);
++                float grit=N(q.x,q.y,1.2f);
++                bool edge=x==0 || z==0 || x==nx || z==nz;
++                v[k]=At(q.x,q.y,edge ? -.07f : .028f+.036f*grit+(x%2)*.041f);
++                uv[k]=new Vector2(a,b)/3.8f;
++                tint[k]=Color.white*(.77f+.23f*grit);
++            }
++            var ground=new Mesh {name="Tilled soil", vertices=v, uv=uv, colors32=tint, triangles=Grid(nx,nz)};
++            ground.RecalculateNormals();
++            return ground;
++        }
++
++        GameObject Ditch(Transform field,Vector2 p,int id)
++        {
++            float half=id==4 ? 13.25f : 4.98f;
++            float front=id==4 ? -10.53f : -3.54f;
++            var water=new Batch();
++            var walls=new Batch();
++            for (int i=0;i<3;i++)
++            {
++                Vector3 prev=default;
++                for (int j=0;j<=24;j++)
++                {
++                    var q=FieldPoint(p,id,Lerp(-half,half,j/24f),front+(i-1)*.225f);
++                    var point=At(q.x,q.y,i==1 ? .13f : .15f);
++                    if (j>0)
++                    {
++                        if (i==1) water.Board(prev,point,.36f,.028f,Color.white);
++                        else walls.Board(prev,point,.13f,.16f,Type);
++                    }
++                    prev=point;
++                }
++            }
++            var ditch=JobGroup(field,$"Site {id} Ditch");
++            JobMesh(ditch,water.Bake("Leat"),channel,false);
++            JobMesh(ditch,walls.Bake("Leat sides"),stone);
++            return ditch.gameObject;
++        }
++
++        MeshRenderer Sow(Transform field,Vector2 p,int id,int first,int end,string name,Material grain)
++        {
++            bool main=id==4;
++            int rows=main ? 165 : 53;
++            var heads=new Batch();
++            for (int i=first;i<end;i++)
++            {
++                // Stable columns across loading, upgrading and switching staff.
++                var random=new System.Random(42013+id*113+i);
++                float Jitter(float a,float b) => Lerp(a,b,(float)random.NextDouble());
++                for (int j=0;j<rows;j++)
++                {
++                    float u=(main ? (i-29.5f)*.44f : (i-11.5f)*.42f)+Jitter(-.05f,.05f);
++                    float v=(j/(float)(rows-1)-.5f)*(main ? 20.2f : 6.41f)+Jitter(-.06f,.06f);
++                    var q=FieldPoint(p,id,u,v);
++                    float f=N(q.x,q.y,.74f);
++                    var root=At(q.x,q.y,main ? -.057f : .025f);
++                    Color kernel=Color.Lerp(Dye(0xd39b3b),Dye(0xffdf87),f)*Jitter(.77f,1.17f);
++                    for (int k=0;k<(main?3:2);k++)
++                    {
++                        var tip=root+new Vector3(Jitter(-.16f,.14f),Jitter(.6f,.91f)+f*.24f,Jitter(-.18f,.18f));
++                        var edge=Vector3.right*.046f;
++                        if (main && (i==19 || i==39) && j%7!=0)
++                        {
++                            heads.Blade(root,edge,Vector3.Lerp(root,tip,.25f),kernel*.7f);
++                            continue;
++                        }
++                        var joint=tip-Vector3.up*.18f;
++                        heads.Blade(root,Vector3.right*.052f,tip,kernel*.84f);
++                        heads.Blade(root,edge,joint+new Vector3(.18f,-.11f,.03f),kernel*.73f);
++                        heads.Blade(tip,edge,joint,kernel);
++                        heads.Blade(tip,edge,tip+(tip-root)*.144f,kernel*1.11f);
++                    }
++                }
++            }
++            return JobMesh(field,heads.Bake(name),grain,false);
++        }
++
++        // For the review run: inspect the installed renderers, not just the state cache.
++        bool CheckParcel(Transform parent, Manor manor, int id)
++        {
++            if (!parent) return false;
++            var nodes=parent.GetComponentsInChildren<Transform>();
++            bool Drawn(string key)
++            {
++                string name=$"Site {id} {key}";
++                foreach (var node in nodes)
++                    if (node.name==name)
++                        foreach (var r in node.GetComponentsInChildren<MeshRenderer>())
++                            if (r.enabled && r.sharedMaterial && r.GetComponent<MeshFilter>().sharedMesh) return true;
++                return false;
++            }
++            int level=manor.Level(id);
++            bool farm=level>0 && manor.JobOf(id)==0, hall=Manor.HasAideWing(id);
++            if (Drawn("Empty")!=(level==0) || Drawn("Facility")!=hall ||
++                Drawn("House")!=(level>0 && !farm && !hall) || Drawn("Field")!=farm ||
++                Drawn("Aide")!=(manor.AideLevel(id)>0) || Drawn("Annex")!=(!farm && level>=3) ||
++                Drawn("Shed")!=(farm && level>=2) || Drawn("Ditch")!=(farm && level>=3)) return false;
++            int workers=manor.MainWorkers(id);
++            for (int i=1;i<=Manor.MaxLevel;i++)
++                if (Drawn("Grain "+i)!=(farm && i<=workers) || Drawn("Lamp "+i)!=(hall && i<=workers)) return false;
++            return true;
++        }
++
++        internal bool CheckVillage(Manor manor, out string summary)
++        {
++            int lamps=0, aides=0, crops=0, fields=0, houses=0;
++            bool ok=familyTent && familyTent.activeSelf==(manor.Tents>0);
++            for (int id=1;id<Manor.EastBank;id++)
++            {
++                if (!CheckParcel(villageLots[id],manor,id)) { summary="failed lot "+id; return false; }
++                if (Manor.HasAideWing(id)) {lamps+=manor.MainWorkers(id); if (manor.AideLevel(id)>0) aides++;}
++                else if (manor.Level(id)>0)
++                {
++                    if (manor.JobOf(id)==0) { fields++; crops+=manor.MainWorkers(id); }
++                    else houses++;
++                }
++            }
++            int shown=0;
++            foreach (var strip in wheatStrips)
++                if (strip && strip.enabled && strip.gameObject.activeInHierarchy) shown++;
++            summary=$"lamps={lamps} wings={aides} houses={houses} fields={fields} planted={crops} strips={shown}/6 tents={manor.Tents}";
++            return ok && shown*manor.Capacity(4)==manor.MainWorkers(4)*wheatStrips.Length;
++        }
++    }
++}
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Jobs.cs.meta" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Jobs.cs.meta"
+new file mode 100644
+index 0000000..bf493fe
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Jobs.cs.meta"
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 1bb938ff053be9f42bfef1e84afb7609
+\ No newline at end of file
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Land.cs" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Land.cs"
+index 71e809c..f52352b 100644
+--- "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Land.cs"
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Land.cs"
+@@ -25,7 +25,7 @@ namespace Fief
+         }
+         static float Breadth(float z) => 7.75f+Ease(4,25,Abs(z-Ford))*(1.1f*Sin(z*.159f)+1.3f*Cos(z*.06f));
+         static float Shore(float x,float z) => Abs(x-Middle(z))-Breadth(z)+(N(x,z,.22f)-.5f)*1.7f+(N(x,z,.63f)-.5f)*.53f;
+-        static float Hill(float x,float z)
++        static float Untouched(float x,float z)
+         {
+             float d=Meadow(x,z),high=Ease(.76f,2,d);
+             float b=2.7f+.26f*(N(x,z,.066f)-.5f)+.1f*(N(x,z,.29f)-.5f);
+@@ -42,15 +42,16 @@ namespace Fief
+             b=Lerp(b,3.2f+2*high,(1-ford)*(1-Ease(6,22,bank))); // terraced banks, not a vertical cut
+             return Lerp(-.68f,b,Ease(-1.65f,toe,bank));
+         }
+-        static Vector3 At(float x,float z,float lift=0)=>new(x,Hill(x,z)+lift,z);
+-        static float Access(float x,float z)
++        Vector3 At(float x,float z,float lift=0)=>new(x,Hill(x,z)+lift,z);
++        float Access(float x,float z)
+         {
+             // Roads end on the banks and lead to the two bridge abutments.
+             float w=Abs(z-(Ford+Ease(0,38,x+46)*(6+3.1f*Sin(x*.13f))))-1.87f;
++            if(integrated && x>42) w=Abs(z-(Ford+6+3.1f*Sin(x*.13f)-8*Ease(15,6,Abs(x-61))))-1.87f;
+             if(x<-69) w=Abs(z-Ford+Ease(-69,-104,x)*10*Sin(x*.09f))-1.73f;
+             if(x>-47 && x<22) {
+                 if(z>-10 && z<19) w=Min(w,Abs(x+19-6*Sin((z+8)*.126f)) - 1.57f);
+-                if(z<-6) w=Min(w,Abs(x-3-3.5f*Sin(z*.15f)) - 1.5f);
++                if(z<-6) w=Min(w,Abs(x-3-3.5f*Sin(z*.15f)+(integrated?12*Ease(22,9,Abs(z+64)):0)) - 1.5f);
+                 if(z>0 && z<24) w=Min(w,Abs(x-11-1.65f*Sin(z*.25f))-1.1f);
+                 if(z>-5 && z<4) w=Min(w,Abs(x+4-.42f*z)-1.13f);
+                 if(z<-6 && z>-16) w=Min(w,Abs(x+6+.33f*z)-1.1f);
+@@ -60,6 +61,7 @@ namespace Fief
+             if(x>14 && z>-10 && z<6) w=Min(w,Abs(x-20.3f+z*.15f)-1.19f);
+             if(x>23 && z>-9 && z<50) {
+                 float track=33+(z+8)*.53f+Sin(z*.18f)*2;
++                if(integrated) track-=7.5f*Ease(16,5,Abs(z-5));
+                 w=Min(w,Abs(x-track)+Ease(42,50,z)-1.22f);
+             }
+             return Max(w,-Shore(x,z)+.28f);
+@@ -87,13 +89,14 @@ namespace Fief
+                 }
+             return triangles;
+         }
+-        void ShowMesh(Mesh mesh, Material mat, bool shadows=true) {
++        GameObject ShowMesh(Mesh mesh, Material mat, bool shadows=true) {
+             var go=new GameObject(mesh.name);
+             go.transform.SetParent(transform,false);
+             go.AddComponent<MeshFilter>().sharedMesh=mesh;
+             var r=go.AddComponent<MeshRenderer>();
+             r.sharedMaterial=mat;
+             if(!shadows) r.shadowCastingMode=ShadowCastingMode.Off;
++            return go;
+         }
+         // Small contact shade plus worn soil at entrances; never stamps on top of roofs.
+         static float Foot(float x,float z) {
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Market.cs" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Market.cs"
+index 67d175e..c8c83d9 100644
+--- "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Market.cs"
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Market.cs"
+@@ -10,7 +10,7 @@ namespace Fief
+         // fence mesh. The rest of the market uses one vertex-coloured mesh.
+         void MarketDay()
+         {
+-            var square = new MarketGoods(rails);
++            var square = new MarketGoods(rails,this);
+             square.Booth(3.55f, 1.85f, -13, true);
+             square.Booth(10.9f, -10.25f, 22, false);
+             square.Handcart(3.28f, -10.61f, -22);
+@@ -34,16 +34,17 @@ namespace Fief
+             readonly Color[] harvest = {Dye(0xa94424), Dye(0xd69942), Dye(0x7b923e), Dye(0x987742)};
+             static readonly Vector3 Y = Vector3.up;
+             Vector3 basePoint, along, back;
+-            public MarketGoods(Batch oak) => this.oak = oak;
++            readonly ManorStudy terrain;
++            public MarketGoods(Batch oak,ManorStudy terrain) {this.oak=oak;this.terrain=terrain;}
+             void StartAt(float x, float z, float yaw)
+             {
+-                basePoint = At(x,z);
++                basePoint = terrain.At(x,z);
+                 var turn = Quaternion.Euler(0,yaw,0);
+                 along = turn * Vector3.right;
+                 back = turn * Vector3.forward;
+             }
+             Vector3 P(float x, float y, float z) => basePoint+x*along+z*back+y*Y;
+-            static Vector3 Ground(Vector3 p) => At(p.x,p.z,-.035f);
++            Vector3 Ground(Vector3 p) => terrain.At(p.x,p.z,-.035f);
+ 
+             public Mesh Bake()
+             {
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Planting.cs" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Planting.cs"
+index 18da817..0015cbc 100644
+--- "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Planting.cs"
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Planting.cs"
+@@ -71,6 +71,11 @@ namespace Fief
+             Fence(Plot(14,11.35f),Plot(-14,11.35f));
+             Fence(Plot(-14,11.35f),Plot(-14,6.5f));
+             Fence(Plot(-14,2.5f),Plot(-14,-11.35f));
++            if(integrated){
++                // Keep the study's deterministic forest sequence, not its permanent crop.
++                for(int i=0;i<50*169*12;i++) Pick();
++                return;
++            }
+             for(int i=0;i<50;i++) for(int j=0;j<169;j++){
+                 var p=Plot(-13.1f+i*.408f+Pick(-.05f,.05f),-10.25f+j*.122f+Pick(-.06f,.06f));
+                 float f=N(p.x,p.y,.74f);
+@@ -102,7 +107,7 @@ namespace Fief
+         }
+         GameObject Place(string id,float x,float z,float width,float angle=0,float lift=-.13f) =>
+             kit.Place(transform,id,At(x,z,lift),width,angle);
+-        void Chimney(Transform model,Vector3 local,float scale)
++        GameObject Chimney(Transform model,Vector3 local,float scale)
+         {
+             // Two small translucent wisps, facing our fixed south-facing observer.
+             Vector3 p=model.TransformPoint(local);
+@@ -114,7 +119,7 @@ namespace Fief
+                 triangles=new[]{0,1,2,2,1,3}};
+             var wisp=new Material(hearth);
+             made.Add(wisp);
+-            ShowMesh(mesh,wisp,false);
++            return ShowMesh(mesh,wisp,false);
+         }
+         void Village()
+         {
+@@ -126,12 +131,14 @@ namespace Fief
+                 tower.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(.94f,.945f,.965f);
+                 Bailey.Roof(transform,tower.transform.position,slate,wood,red,true);
+                 Place("D05",-13.8f,28.6f,11.7f,15);
+-                var croft=Place("D04",-4.2f,1.45f,7.4f,102);
+-                Chimney(tower.transform,new(.104f,1.196f,.255f),1.13f);
+-                Chimney(croft.transform,new(-.0745f,1.173f,-.485f),.875f);
+-                croft.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(.93f,.884f,.827f);
++                if(!integrated){
++                    var home=Place("D04",-4.2f,1.45f,7.4f,102);
++                Chimney(home.transform,new(-.0745f,1.173f,-.485f),.875f);
++                home.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(.93f,.884f,.827f);
+                 Place("D04",-4,-15.5f,7.9f,70);
+                 Place("D03",20,-9,9.75f,18);
++                }
++                Chimney(tower.transform,new(.104f,1.196f,.255f),1.13f);
+                 Place("D02",-20.6f,4.9f,11.65f,90,-.34f);
+                 Place("D02",29.2f,6.4f,7.45f,70,-.31f);
+             }else{
+@@ -150,16 +157,20 @@ namespace Fief
+                 Place("L03",-20.6f,4.9f,11.8f,0,-.52f);
+                 Place("L03",29.2f,6.4f,7.75f,51,-.31f);
+             }
++            if(!integrated){
+             Place("B04",12,25,6.6f);
+             var barracks=Place("B05",19.8f,5,12.3f,7);
+             if(detailed) barracks.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(1.29f,1.24f,1.21f);
+             Place("B06",28.4f,detailed?-6.8f:-8.5f,3.8f,5);
++            }
+             Place("L02",6,-5,2.26f,0,-.05f);
+             var bridge=kit.Place(transform,"L01",new Vector3(-54.75f,-2.96f,Ford-.66f),26.6f);
+             if(detailed) bridge.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(.84f,.855f,.864f);
++            if(!integrated){
+             Place("O02",64,50,5.45f,-25,-.6f);
+             Place("O01",-86,20,7.8f,23,-.33f);
+             Place("O01",-94,15,6.42f,-33,-.4f);
++            }
+             Fence(new(-15,-15),new(-12,-27));Fence(new(-12,-27),new(-1,-26));
+             Fence(new(-1,-26),new(0,-21));Fence(new(-14,-14),new(-10,-13));
+             Fence(new(-12,1.8f),new(-9.7f,8));Fence(new(-9.7f,8),new(7.4f,10));
+@@ -211,6 +222,7 @@ namespace Fief
+         {
+             if(type<0) type=rng.Next(3);
+             float heading=Pick(0,360);
++            if(Reserved(x,z,size*.4f)) return;
+             if(x>-14 && x<0 && z>-28 && z<-16) return;
+             if(Abs(x+71)<9 && Abs(z-Ford)<5) return;
+             if(Shore(x,z)<-1.35f) return;
+@@ -218,7 +230,7 @@ namespace Fief
+         }
+         void Thicket(float x,float z,float size)
+         {
+-            if(Shore(x,z)<.75f){Pick();return;}
++            if(Reserved(x,z,size*.45f)||Shore(x,z)<.75f){Pick();return;}
+             var bush=Place("L03",x,z,size,Pick(0,360),-.39f*size);
+             bush.transform.localScale=Vector3.Scale(bush.transform.localScale,new(1,.85f,1));
+         }
+@@ -235,6 +247,7 @@ namespace Fief
+                 bool fir=Pick()<.39f;
+                 float w=fir?Pick(3,7.4f):Pick(4.3f,10.7f);
+                 float heading=Pick(-180,180);
++                if(Reserved(x,z,w*.57f)) continue;
+                 if(Abs(x+71)<12 && Abs(z-Ford+3)<11) continue;
+                 if(Abs(x+23)<6 && z>41 && z<58) continue;
+                 // Keep broad valleys inexpensive; model the front rank of the woods.
+@@ -285,15 +298,16 @@ namespace Fief
+                 for(int j=0;j<5;j++){
+                     var foot=p+new Vector3(Pick(-.18f,.18f),0,Pick(-.16f,.16f));
+                     var tip=foot+new Vector3(Pick(-h,h)*.53f,h*Pick(.56f,1),Pick(-h,h)*.53f);
+-                    herbs.Blade(foot,Vector3.right*.052f,tip,grass);
++                    if(!Reserved(x,z)) herbs.Blade(foot,Vector3.right*.052f,tip,grass);
+                 }
+-                if(i%11==0) herbs.Blade(p+Vector3.up*.27f,Vector3.right*.085f,p+Vector3.up*.42f,Type);
++                if(i%11==0 && !Reserved(x,z)) herbs.Blade(p+Vector3.up*.27f,Vector3.right*.085f,p+Vector3.up*.42f,Type);
+             }
+         }
+         void Stitch()
+         {
+             ShowMesh(rails.Bake("Split rail fences"),wood);
+             ShowMesh(herbs.Bake("Pasture tufts"),foliage,false);
++            if(integrated) return;
+             var grain=foliage;
+             if(detailed){
+                 grain=Mat("Golden wheat",Type,null,3);
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Riverside.cs" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Riverside.cs"
+index fcab03f..4f41bc8 100644
+--- "a/Fief/Assets/Scripts/Manor3D/ManorStudy.Riverside.cs"
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.Riverside.cs"
+@@ -8,7 +8,7 @@ namespace Fief
+     {
+         // Water is at y=0. The visible edge is where the sloping terrain meets
+         // this plane, not the centre of the sand band returned by Shore().
+-        static float Waterline(float z, int side)
++        float Waterline(float z, int side)
+         {
+             float mid=Middle(z), low=Breadth(z)-3, high=low+6;
+             for(int i=0;i<10;i++){
+diff --git "a/Fief/Assets/Scripts/Manor3D/ManorStudy.cs" "b/Fief/Assets/Scripts/Manor3D/ManorStudy.cs"
+index 9dc4fd1..4828c05 100644
+--- "a/Fief/Assets/Scripts/Manor3D/ManorStudy.cs"
++++ "b/Fief/Assets/Scripts/Manor3D/ManorStudy.cs"
+@@ -87,6 +87,7 @@ namespace Fief
+             red=Mat("Madder",Wine);
+             if(detailed) red.SetFloat("_Detail",2);
+             foliage=Mat("Moor grass",Type,null,3);
++            if(integrated) SurveyLand();
+             Earth();
+             Village();
+             Wilderness();
+@@ -103,7 +104,7 @@ namespace Fief
+                 }
+             }
+             Stitch();
+-            Focus(2);
++            if(!integrated) Focus(2);
+         }
+         void OnDestroy()
+         {
+@@ -164,6 +165,7 @@ namespace Fief
+         }
+         void Update()
+         {
++            if(integrated) return;
+             if(Input.GetKeyDown(KeyCode.Escape)) Application.Quit();
+             if(Input.GetKeyDown(KeyCode.H)) Hud=!Hud;
+             if(Input.GetKeyDown(KeyCode.Home)) Focus(2);
+@@ -185,7 +187,7 @@ namespace Fief
+         Rect Strip=>new Rect(Screen.width*.5f-Min(336,Screen.width*.49f),Screen.height-65,Min(672,Screen.width*.98f),47);
+         void OnGUI()
+         {
+-            if(!Hud) return;
++            if(integrated || !Hud) return;
+             if(!body) {
+                 body=Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","SimHei","Arial"},16);
+                 title=Font.CreateDynamicFontFromOSFont(new[]{"KaiTi","SimSun","Microsoft YaHei"},25);
+diff --git "a/Fief/Assets/Scripts/Riverbend.Battle.cs" "b/Fief/Assets/Scripts/Riverbend.Battle.cs"
+index 37c827e..5571b8b 100644
+--- "a/Fief/Assets/Scripts/Riverbend.Battle.cs"
++++ "b/Fief/Assets/Scripts/Riverbend.Battle.cs"
+@@ -111,6 +111,7 @@ namespace Fief
+         // before accepting an order, including when several inputs share a frame.
+         void LateUpdate()
+         {
++            if(InGrove) grove.Present(M,!cover && page!=Page.Battle && page!=Page.Prologue,mapArea,zoom,pan);
+             if (page != Page.Battle || soundedTick < 0) return;
+             var f = chapter.Fight;
+             if (f.Result == Outcome.Active) chapter.AdvanceBattle(BattleTime);
+diff --git "a/Fief/Assets/Scripts/Riverbend.Boundaries.cs" "b/Fief/Assets/Scripts/Riverbend.Boundaries.cs"
+new file mode 100644
+index 0000000..39d7bf1
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Riverbend.Boundaries.cs"
+@@ -0,0 +1,69 @@
++using UnityEngine;
++
++namespace Fief
++{
++    public sealed partial class Riverbend
++    {
++        // Fixed-camera survey, in Border's 1672 x 941 space. At 1x a screen
++        // pin (x,y) becomes (x*1672/1600, (y-79)*941/821). Each shared chain
++        // appears in reverse order on the far side. Strips of high ground
++        // between the northern fiefs are deliberate: 4-5 and 8-9 are not links.
++        // This is presentation only; District remains the source of all routes.
++        static readonly Vector2[][] groveBorders={
++            null,
++            // 1 West bank, from the northern ridge to the stone crossing.
++            new Vector2[]{
++                new(302,158),new(378,184),new(422,225),new(530,244),
++                new(483,305),new(435,346),new(479,405),new(494,463),new(429,537),
++                new(385,573),new(243,542),new(192,491),new(184,402),new(264,346),new(296,249)
++            },
++            // 2 Southern camp, below the crofts and the wheat field.
++            new Vector2[]{
++                new(636,659),new(745,624),new(856,631),new(946,654),new(1049,662),
++                new(997,725),new(968,792),new(870,822),new(823,857),
++                new(742,813),new(697,758),new(678,699)
++            },
++            // 3 East bank. The bend skirts the home plot at site 8.
++            new Vector2[]{
++                new(1110,309),new(1219,275),new(1301,291),new(1363,255),
++                new(1396,312),new(1374,399),new(1405,497),new(1327,535),new(1273,584),
++                new(1227,599),new(1208,527),new(1215,478),new(1209,399)
++            },
++            // 4 Pine ridge encloses sites 13 and 19, north of the keep.
++            new Vector2[]{
++                new(4,4),new(875,4),new(919,90),new(874,226),new(788,237),
++                new(674,195),new(608,233),new(530,244),new(422,225),
++                new(378,184),new(302,158),new(170,111),new(4,145)
++            },
++            // 5 Red plain
++            new Vector2[]{
++                new(4,185),new(143,158),new(302,158),new(296,249),new(264,346),
++                new(184,402),new(192,491),new(243,542),new(385,573),
++                new(279,596),new(141,563),new(4,609)
++            },
++            // 6 Wheat bend spans both banks and includes the eastern lot at 20.
++            new Vector2[]{
++                new(4,609),new(141,563),new(279,596),new(385,573),new(502,628),
++                new(636,659),new(678,699),new(697,758),new(742,813),new(823,857),
++                new(799,937),new(4,937)
++            },
++            // 7 Blue valley; pass south of the home wheat field.
++            new Vector2[]{
++                new(799,937),new(823,857),new(870,822),new(968,792),new(997,725),
++                new(1049,662),new(1151,649),new(1273,584),new(1380,601),
++                new(1504,556),new(1668,573),new(1668,937)
++            },
++            // 8 Silver ford
++            new Vector2[]{
++                new(1363,255),new(1508,297),new(1668,260),new(1668,573),new(1504,556),
++                new(1380,601),new(1273,584),new(1327,535),new(1405,497),
++                new(1374,399),new(1396,312)
++            },
++            // 9 Lake heights: site 22 lies west of the tower, site 18 east.
++            new Vector2[]{
++                new(1030,4),new(1668,4),new(1668,217),new(1539,252),new(1443,238),
++                new(1363,255),new(1301,291),new(1219,275),new(1110,309),new(1007,184)
++            }
++        };
++    }
++}
+diff --git "a/Fief/Assets/Scripts/Riverbend.Boundaries.cs.meta" "b/Fief/Assets/Scripts/Riverbend.Boundaries.cs.meta"
+new file mode 100644
+index 0000000..7c81f73
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Riverbend.Boundaries.cs.meta"
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: ca034306599ff5e4b9419552e5b26eb9
+\ No newline at end of file
+diff --git "a/Fief/Assets/Scripts/Riverbend.Cards.cs" "b/Fief/Assets/Scripts/Riverbend.Cards.cs"
+index e889017..dad1ae7 100644
+--- "a/Fief/Assets/Scripts/Riverbend.Cards.cs"
++++ "b/Fief/Assets/Scripts/Riverbend.Cards.cs"
+@@ -12,6 +12,15 @@ namespace Fief
+             default, default, new(-121,-56), new(0,90), new(-127,35), new(28,-76)
+         };
+ 
++        // A separate fan for every plot: in the 3D valley a secondary plot
++        // can be hundreds of pixels from its district's coat of arms.
++        static readonly Vector2[] groveWorkOffsets = {
++            default,new(20,-66),new(25,-73),new(-88,54),new(-8,53),default,default,
++            new(-40,56),new(10,-78),new(-50,-67),new(50,59),new(46,-65),new(-6,-61),
++            new(0,-51),new(-5,60),new(4,-67),new(8,-61),new(-7,-71),new(5,75),
++            new(4,-49),new(-97,0),new(61,-61),new(-14,-50)
++        };
++
+         int heldRank = -1, origin;
+         Vector2 pressAt;
+         bool moved, picked, bulk;
+@@ -47,7 +56,8 @@ namespace Fief
+             Vector2 at = NamePosition(id);
+             if (!NamesVisible)
+             {
+-                if (id<Manor.EastBank) at=Anchor(id)+workOffsets[id];
++                if (InGrove) at=Anchor(id)+groveWorkOffsets[id];
++                else if (id<Manor.EastBank) at=Anchor(id)+workOffsets[id];
+                 else
+                 {
+                     var area=District.OfSite(id);
+@@ -74,7 +84,12 @@ namespace Fief
+                 float d=Vector2.Distance(mouse,Anchor(i));
+                 if (d<distance) { closest=i; distance=d; }
+             }
+-            return closest;
++            if(InGrove && distance>(NamesVisible?22:14) && drop){
++                // At high zoom an entire field can be far wider than its pin.
++                int surface=GroveBodyAt(true);
++                if(surface>=0) return surface;
++            }
++            return closest<0 && InGrove && !drop ? GroveBodyAt(false) : closest;
+         }
+ 
+         void Drop()
+diff --git "a/Fief/Assets/Scripts/Riverbend.Frontier.cs" "b/Fief/Assets/Scripts/Riverbend.Frontier.cs"
+index 8e6060b..8ee4d6a 100644
+--- "a/Fief/Assets/Scripts/Riverbend.Frontier.cs"
++++ "b/Fief/Assets/Scripts/Riverbend.Frontier.cs"
+@@ -61,10 +61,14 @@ namespace Fief
+             if (Hit(r,"查看九片领土、进军方向和收复进度")) Show(Page.Frontier);
+         }
+ 
++        static readonly Vector2[] groveBanners={
++            default,new(61,-69),new(0,-77),new(30,-71),
++            new(-17,-70),new(-11,59),new(-9,-75),new(38,-82),new(-5,-78),new(-270,-78)
++        };
+         Rect BannerRect(District a)
+         {
+             Vector2 pin=Anchor(a.Site);
+-            Vector2 shift=Vector2.Lerp(banners[a.Id],new Vector2(0,-64),Mathf.Clamp01(zoom-1));
++            Vector2 shift=Vector2.Lerp(InGrove ? groveBanners[a.Id] : banners[a.Id],new Vector2(0,-64),Mathf.Clamp01(zoom-1));
+             Vector2 p=pin+shift;
+             p.x=Mathf.Clamp(p.x,111,W-111);
+             p.y=Mathf.Clamp(p.y,122,732);
+@@ -75,7 +79,7 @@ namespace Fief
+ 
+         void Border(District a)
+         {
+-            Vector2[] loop=borders[a.Id];
++            Vector2[] loop=(InGrove?groveBorders:borders)[a.Id];
+             Color tint=M.Owns(a.Id)?mint:M.CanAttack(a.Id)?coral:gold;
+             Vector2 Pos(Vector2 pt) => mapArea.center+pan+zoom*new Vector2(
+                 (pt.x/1672f-.5f)*mapArea.width,(pt.y/941f-.5f)*mapArea.height);
+@@ -138,7 +142,9 @@ namespace Fief
+                 Label(R(r.x+55,r.y+29,131,25),ours?"已收复  ·  查看":ready?"可攻  "+a.Estimate:"未接壤",16,accent);
+                 if (!hover) continue;
+                 tooltip=ours?a.Name+"  ·  已归属庄园":ready?$"{a.Name}  ·  {a.Estimate}  ·  建造点 {a.Plots} 处":a.Name+"  ·  "+a.Holder;
+-                if(Hit(r) || Hit(R(pin.x-27,pin.y-27,54,54))) Show(Page.Camp,i);
++                // After conquest the visible pin belongs to the building lot;
++                // the separate heraldic card still opens territory information.
++                if(Hit(r) || ((!ours || !InGrove) && Hit(R(pin.x-27,pin.y-27,54,54)))) Show(Page.Camp,i);
+             }
+         }
+ 
+diff --git "a/Fief/Assets/Scripts/Riverbend.GroveReview.cs" "b/Fief/Assets/Scripts/Riverbend.GroveReview.cs"
+new file mode 100644
+index 0000000..2e4565a
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Riverbend.GroveReview.cs"
+@@ -0,0 +1,334 @@
++using System.Collections;
++using System.Collections.Generic;
++using UnityEngine;
++
++namespace Fief
++{
++    public sealed partial class Riverbend
++    {
++        // Called after a rendered map frame. A valid save or a working GUI is
++        // insufficient if the parcel meshes still depict the previous chapter.
++        bool CheckGroveVisuals(string phase)
++        {
++            if (!InGrove || !grove || !grove.detailed || !grove.lens || !grove.lens.orthographic)
++            {
++                Debug.LogError($"[Fief:grove-state] phase={phase} pass=False missing 3D camera or detailed scene");
++                return false;
++            }
++            bool village=grove.CheckVillage(M,out var inside);
++            bool frontier=grove.CheckFrontier(M,out var outside);
++            bool ok=village && frontier;
++            Debug.Log($"[Fief:grove-state] phase={phase} village={village} {inside} frontier={frontier} {outside} pass={ok}");
++            return ok;
++        }
++
++        bool CheckGroveAssets()
++        {
++            var required=new HashSet<string>{
++                "Tripo D01","Tripo D02","Tripo D03","Tripo D04","Tripo D05","Tripo D06",
++                "Tripo B04","Tripo B05","Tripo L01","Tripo L02","Tripo O01","Tripo O02"
++            };
++            int count=0, bad=0;
++            foreach(var renderer in grove.GetComponentsInChildren<MeshRenderer>())
++            {
++                if (!renderer.enabled) continue;
++                count++;
++                var filter=renderer.GetComponent<MeshFilter>();
++                var mesh=filter ? filter.sharedMesh : null;
++                bool valid=mesh && mesh.vertexCount>0 && renderer.sharedMaterial;
++                foreach(var material in renderer.sharedMaterials)
++                    valid &= material && material.shader && material.shader.isSupported &&
++                        material.shader.name!="Hidden/InternalErrorShader" && material.name!="Default-Material";
++                if(!valid) { bad++; continue; }
++                if(required.Contains(mesh.name) && renderer.sharedMaterial.mainTexture)
++                    required.Remove(mesh.name);
++            }
++            bool ok=count>0 && bad==0 && required.Count==0;
++            Debug.Log($"[Fief:grove-assets] renderers={count} bad={bad} missing=[{string.Join(",",required)}] pass={ok}");
++            return ok;
++        }
++
++        // Use the actual camera transform, not Project() a second time. Unity
++        // viewport Y starts at the bottom; IMGUI's map starts below the header.
++        bool CheckProjection(int site,out float error)
++        {
++            var cam=grove.lens;
++            var v=cam.WorldToViewportPoint(grove.SiteWorld(site));
++            var expected=mapArea.min+Vector2.Scale(mapArea.size,new Vector2(v.x,1-v.y));
++            var pin=Anchor(site);
++            error=Mathf.Max(Vector2.Distance(expected,pin),Vector2.Distance(expected,grove.Project(site)));
++            bool ok=v.z>=cam.nearClipPlane && v.z<=cam.farClipPlane && mapArea.Contains(pin) && error<.01f;
++            if(!ok) Debug.LogError($"[Fief:grove-projection] site={site} zoom={zoom} viewport={v} pin={pin} expected={expected} error={error:F6}");
++            return ok;
++        }
++
++        bool CheckFullGrove(string phase)
++        {
++            bool ok=zoom==1 && !NamesVisible && District.LastSite==22;
++            float max=0;
++            for(int site=0;site<=District.LastSite;site++)
++            {
++                ok &= CheckProjection(site,out float error);
++                max=Mathf.Max(max,error);
++                for(int other=0;other<site;other++)
++                    ok &= Vector2.Distance(Anchor(site),Anchor(other))>1;
++            }
++            Debug.Log($"[Fief:grove-full] phase={phase} sites={District.LastSite+1} maxError={max:F6} pass={ok}");
++            return ok;
++        }
++
++        bool GroveOpened(int site)
++        {
++            if(!M.OpenLand(site))
++                return page==Page.Camp && campId==District.OfSite(site).Id;
++            return site switch {
++                0 => page==Page.Ledger,
++                1 => page==Page.Study,
++                2 => page==Page.Army,
++                _ => page==Page.Site && selected==site
++            };
++        }
++
++        bool grovePassed;
++        IEnumerator GroveTargets(float scale,bool unified)
++        {
++            ResetMap();
++            ZoomAt(mapArea.center,scale);
++            string phase=unified?"owned":"initial";
++            bool overview=scale==1;
++            int pins=0,labels=0;
++            bool visibleAll=true;
++            float max=0;
++            string before=JsonUtility.ToJson(chapter.Capture());
++            for(int id=0;id<=District.LastSite;id++)
++            {
++                var area=District.OfSite(id);
++                // A locked secondary plot has NO clickable marker. Its district
++                // is inspected at the primary site until the land is reclaimed.
++                if(!unified && area!=null && area.Extra==id)
++                {
++                    visibleAll &= !M.OpenLand(id);
++                    continue;
++                }
++                // Opening an owned parcel from the overview focuses it. Reset
++                // before each new probe so every overview tap starts at 1x.
++                if(overview) ResetMap();
++                else FocusSite(id);
++                yield return new WaitForEndOfFrame();
++                bool projection=CheckProjection(id,out float error);
++                max=Mathf.Max(error,max);
++                var pin=Anchor(id);
++                bool open=M.OpenLand(id);
++                var label=open ? MarkerRect(id,SiteTitle(id)) : BannerRect(area);
++                bool hasLabel=!overview || !open;
++                bool visible=projection && zoom==scale && NamesVisible==!overview &&
++                    !OverMapUI(R(pin.x,pin.y,1,1)) && (!hasLabel || VisibleLabel(label));
++                if(!visible)
++                    Debug.LogError($"[Fief:grove-label] phase={phase} site={id} zoom={zoom} pin={pin} rect={label}");
++                visibleAll &= visible;
++                if(!overview && id==(unified?22:4)) yield return Shot($"Focus-{phase}-{scale}");
++                for(int k=0;k<(hasLabel?2:1);k++)
++                {
++                    var target=k==0 ? pin : label.center;
++                    yield return Tap(target.x,target.y);
++                    bool hit=GroveOpened(id) && (!overview || !open || id<3 || NamesVisible);
++                    if(hit) { if(k==0) pins++; else labels++; }
++                    else
++                    {
++                        Debug.LogError($"[Fief:grove-hit] phase={phase} site={id} zoom={scale} probe={k} at={target} page={page} selected={selected} camp={campId}");
++                        yield return Shot($"Miss-{phase}-{scale}-{id}-{k}");
++                    }
++                    Show(Page.None);
++                }
++            }
++            int expected=unified ? 23 : 19;
++            // At 1x only hostile district banners are additional labels.
++            int expectedLabels=overview ? (unified?0:District.Count) : expected;
++            bool unchanged=before==JsonUtility.ToJson(chapter.Capture());
++            bool pass=pins==expected && labels==expectedLabels && visibleAll && unchanged && max<.01f;
++            Debug.Log($"[Fief:grove-targets] phase={phase} zoom={scale} pins={pins}/{expected} labels={labels}/{expectedLabels} visible={visibleAll} maxError={max:F6} unchanged={unchanged} pass={pass}");
++            grovePassed &= pass;
++            ResetMap();
++        }
++
++        IEnumerator GroveSurfaces()
++        {
++            bool ok=true;
++            ZoomAt(mapArea.center,MaxZoom);
++            for(int i=0;i<=6;i++){
++                FocusSite(i);
++                var p=Anchor(i)+new Vector2(i==4 ? -145 : i==3 ? -47 : 42,i==4?23:0);
++                yield return Tap(p.x,p.y);
++                if(!GroveOpened(i)) {ok=false; Debug.LogError("[Fief:grove-surface] missed="+i);}
++                Show(Page.None);
++            }
++            FocusSite(4);
++            var plot=Anchor(4)+new Vector2(-145,23);
++            yield return DragCard(Card(0).center,plot);
++            ok &= M.MainWorkers(4)==1;
++            yield return Shot("WorkedField");
++            yield return Point(EventType.MouseDown,plot,false,1);
++            ok &= M.MainWorkers(4)==0;
++            ResetMap();
++            Debug.Log("[Fief:grove-surface] pass="+ok);
++            grovePassed &= ok;
++        }
++
++        IEnumerator GroveConstruction()
++        {
++            // Spend exactly the opening treasury, using real site-panel buttons.
++            // A house must disappear after demolition; a new field must visibly
++            // react to adding and removing a farmer, including when read back.
++            foreach(int site in new[]{19,22})
++            {
++                FocusSite(site);
++                yield return TapPlace(site);
++                if(page!=Page.Site || selected!=site || M.Level(site)!=0)
++                {
++                    Debug.LogError($"[Fief:grove-build] could not open site {site}");
++                    grovePassed=false;
++                    yield break;
++                }
++                var r=SiteRect();
++                yield return Tap(r.x+(site==19?125:325),r.y+151);
++                yield return Tap(r.x+217,r.y+381);
++                yield return Shot("Built"+site);
++                grovePassed &= page==Page.None && M.Level(site)==1 && M.JobOf(site)==(site==19?-1:0);
++                grovePassed &= CheckGroveVisuals("built-"+site);
++                if(site==19)
++                {
++                    yield return TapPlace(site);
++                    r=SiteRect();
++                    yield return Tap(r.x+348,r.y+373);
++                    grovePassed &= choice==2;
++                    yield return Tap(r.x+321,r.y+361);
++                    yield return Shot("Cleared19");
++                    grovePassed &= page==Page.None && M.Level(site)==0;
++                    grovePassed &= CheckGroveVisuals("demolished-19");
++                }
++            }
++            yield return DragCard(Card(0).center,DropLabel(22).center);
++            yield return Shot("Sown22");
++            grovePassed &= M.Gold==0 && M.SiteWorkers(22,0)==1;
++            grovePassed &= CheckGroveVisuals("sown-22");
++            saves.Write(1,chapter,manorName);
++            var saved=JsonUtility.ToJson(chapter.Capture());
++            yield return Point(EventType.MouseDown,NamePosition(22),false,1);
++            yield return Shot("Idle22");
++            grovePassed &= M.SiteWorkers(22)==0;
++            grovePassed &= CheckGroveVisuals("idle-22");
++            chapter=saves.Read(1).Chapter;
++            yield return Shot("Restored22");
++            grovePassed &= M.SiteWorkers(22,0)==1 && saved==JsonUtility.ToJson(chapter.Capture());
++            grovePassed &= CheckGroveVisuals("restored-22");
++        }
++
++        // Independent stress fixture: no save access and no funded construction
++        // on the chapter restored by GroveConstruction. Expose all 20 workplaces.
++        IEnumerator GroveWorkTargets()
++        {
++            var original=chapter;
++            string before=JsonUtility.ToJson(original.Capture());
++            var priorZoom=zoom;
++            var priorPan=pan;
++            var priorMouse=mouse;
++            var priorLocation=location;
++            bool priorHold=holdPointer;
++            bool ok=page==Page.None && !Holding;
++            int pins=0,labels=0,visible=0;
++            const int expected=20; // three facilities, starting field, 16 free plots
++            try
++            {
++                chapter=new Chapter();
++                for(int i=1;i<=District.Count;i++) M.Reclaim(District.At(i));
++                int budget=0;
++                for(int site=7;site<=District.LastSite;site++) budget+=M.Cost(site);
++                M.Reward(0,budget-M.Gold);
++                for(int site=7;site<=District.LastSite;site++) ok &= M.Build(site,true);
++                ok &= M.Unified && M.Gold==0;
++                ResetMap();
++                yield return Shot("AllFields-1x");
++                ok &= CheckGroveVisuals("all-fields");
++                string ready=JsonUtility.ToJson(chapter.Capture());
++                holdPointer=true;
++                yield return Point(EventType.MouseDown,Card(0).center);
++                yield return Point(EventType.MouseDrag,new Vector2(1490,745));
++                yield return Shot("AllFields-1x-Drag");
++                ok &= Placing && origin==-1 && heldRank==0 && zoom==1 && !NamesVisible;
++                for(int site=1;site<=District.LastSite;site++)
++                {
++                    if(site==5 || site==6) continue; // permanent houses
++                    var pin=Anchor(site);
++                    var label=DropLabel(site);
++                    bool shown=WorkSite(site) && VisibleLabel(label);
++                    mouse=pin;
++                    int atPin=WorkAt(true);
++                    mouse=label.center;
++                    int atLabel=WorkAt(true);
++                    if(shown) visible++;
++                    if(atPin==site) pins++;
++                    if(atLabel==site) labels++;
++                    if(!shown || atPin!=site || atLabel!=site)
++                        Debug.LogError($"[Fief:grove-drop] site={site} visible={shown} pin={pin}->{atPin} label={label.center}->{atLabel}");
++                }
++                // Cancel the real card instead of assigning a worker or touching a save.
++                yield return Point(EventType.MouseDown,location,false,1);
++                ok &= !Holding && ready==JsonUtility.ToJson(chapter.Capture());
++            }
++            finally
++            {
++                CancelCard();
++                chapter=original;
++                holdPointer=priorHold;
++                location=priorLocation;
++                mouse=priorMouse;
++                zoom=priorZoom;
++                MoveMap(priorPan);
++            }
++            yield return new WaitForEndOfFrame();
++            bool unchanged=before==JsonUtility.ToJson(chapter.Capture());
++            ok &= unchanged && CheckGroveVisuals("after-all-fields");
++            ok &= pins==expected && labels==expected && visible==expected;
++            Debug.Log($"[Fief:grove-drops] zoom=1 pins={pins}/{expected} labels={labels}/{expected} visible={visible}/{expected} unchanged={unchanged} pass={ok}");
++            grovePassed &= ok;
++        }
++
++        // Standalone scene test. The separate FrontierReview wins all nine
++        // battles; this fixture deliberately grants land only, never rewards.
++        IEnumerator GroveReview()
++        {
++            yield return new WaitForSecondsRealtime(1);
++            yield return Tap(245,581);
++            yield return Tap(630,520);
++            yield return Tap(1460,832);
++            yield return Tap(797,616);
++            yield return Shot("Initial");
++            if(cover || page!=Page.None || !InGrove || !grove || !grove.lens)
++            {
++                Debug.LogError("[Fief:grove-review] pass=False missing game map");
++                Application.Quit(7);
++                yield break;
++            }
++            grovePassed=CheckGroveAssets() && M.LandCount==0 && M.Idle==4;
++            grovePassed &= CheckMapGeometry();
++            grovePassed &= CheckGroveVisuals("initial");
++            grovePassed &= CheckFullGrove("initial");
++            yield return GroveTargets(1,false);
++            yield return GroveTargets(2,false);
++            yield return GroveTargets(3.5f,false);
++            yield return GroveSurfaces();
++            for(int i=1;i<=District.Count;i++) M.Reclaim(District.At(i));
++            yield return Shot("UnifiedFixture");
++            grovePassed &= M.Unified && M.LandCount==9 && M.Gold==12;
++            grovePassed &= CheckGroveVisuals("unified-fixture");
++            grovePassed &= CheckFullGrove("unified");
++            yield return GroveTargets(1,true);
++            yield return GroveTargets(2,true);
++            yield return GroveTargets(3.5f,true);
++            yield return GroveConstruction();
++            yield return GroveWorkTargets();
++            Debug.Log($"[Fief:grove-review] pass={grovePassed} held={M.LandCount} plot19={M.Level(19)} plot22={M.SiteWorkers(22,0)}");
++            Application.Quit(grovePassed?0:7);
++        }
++    }
++}
+diff --git "a/Fief/Assets/Scripts/Riverbend.GroveReview.cs.meta" "b/Fief/Assets/Scripts/Riverbend.GroveReview.cs.meta"
+new file mode 100644
+index 0000000..10fcb2d
+--- /dev/null
++++ "b/Fief/Assets/Scripts/Riverbend.GroveReview.cs.meta"
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: 5c59467c2a225d349a8fac3859da76df
+\ No newline at end of file
+diff --git "a/Fief/Assets/Scripts/Riverbend.Map.cs" "b/Fief/Assets/Scripts/Riverbend.Map.cs"
+index ca1ace2..d1e6deb 100644
+--- "a/Fief/Assets/Scripts/Riverbend.Map.cs"
++++ "b/Fief/Assets/Scripts/Riverbend.Map.cs"
+@@ -26,6 +26,7 @@ namespace Fief
+         bool NamesVisible => zoom>=LabelZoom;
+         Vector2 MapOffset(int id)
+         {
++            if(InGrove) return grove.SurveyOffset(id,mapArea);
+             Vector2 p=SitePoint(id);
+             return new Vector2((p.x/1672f-.5f)*mapArea.width,(p.y/941f-.5f)*mapArea.height);
+         }
+@@ -33,7 +34,13 @@ namespace Fief
+         Vector2 NamePosition(int id)
+         {
+             Vector2 shift=labelOffsets[id];
+-            if(scenery!=null)
++            if(InGrove) shift=id switch{
++                0=>new(-72,-44),1=>new(65,-47),2=>new(60,-56),3=>new(86,22),
++                4=>new(28,51),5=>new(-79,-27),6=>new(42,58),
++                7=>new(-69,34),8=>new(-12,-63),9=>new(9,63),
++                13=>new(0,55),18=>new(-24,56),19=>new(15,57),22=>new(-12,58),
++                _=>new(0,-56)};
++            else if(scenery!=null)
+             {
+                 if(id==0) shift=new Vector2(-60-80*Mathf.Max(0,zoom-2),-76);
+                 if(id==1) shift=new Vector2(88,-52);
+@@ -46,6 +53,7 @@ namespace Fief
+         {
+             Vector2 limit=mapArea.size*((zoom-1)*.5f);
+             pan=Vector2.Min(limit,Vector2.Max(-limit,position));
++            AlignMap();
+         }
+ 
+         void ZoomAt(Vector2 pivot,float scale)
+@@ -115,7 +123,7 @@ namespace Fief
+ 
+         void World()
+         {
+-            LoadScenery();
++            if(!InGrove) LoadScenery();
+             var e=Event.current;
+             if(e.rawType==EventType.MouseUp) dragging=false;
+             bool usable=!block && mapArea.Contains(mouse) && !OverMapUI(R(mouse.x,mouse.y,1,1));
+@@ -131,7 +139,7 @@ namespace Fief
+             }
+             // Sample only the visible region; the full map fits below the header at 1x.
+             float span=1/zoom, edge=(1-span)*.5f;
+-            if(e.type==EventType.Repaint)
++            if(!InGrove && e.type==EventType.Repaint)
+             {
+                 var uv=R(edge-pan.x*span/mapArea.width,edge+pan.y*span/mapArea.height,span,span);
+                 if(relief==null || !relief.Draw(mapArea,uv))
+@@ -148,6 +156,10 @@ namespace Fief
+             {
+                 FrontierLayer();
+                 for(int i=0;i<points.Length;i++) if(M.OpenLand(i)) Marker(i);
++                if(InGrove && usable && !pointerUsed && (reviewClick || e.type==EventType.MouseDown && e.button==0)){
++                    int bodyId=GroveBodyAt(false);
++                    if(bodyId>=0 && Hit(mapArea)) InspectFromMap(bodyId);
++                }
+             }
+             if(page==Page.None) { Task(); GoalCard(); }
+             if(usable && !pointerUsed && e.type==EventType.MouseDown && e.button==0)
+@@ -157,6 +169,45 @@ namespace Fief
+             }
+         }
+ 
++        // Logical silhouettes in metres around the same survey points as
++        // the pins. Only unclaimed clicks reach here: the actual HUD,
++        // territory cards, job labels and small direct hit targets win.
++        int GroveBodyAt(bool drop)
++        {
++            if(!mapArea.Contains(mouse) || OverMapUI(R(mouse.x,mouse.y,1,1))) return -1;
++            int found=-1;
++            float best=1;
++            for(int i=0;i<points.Length;i++){
++                if(!M.OpenLand(i)) continue;
++                var pin=Anchor(i);
++                if(!mapArea.Contains(pin)) continue;
++                if(!drop && NamesVisible){
++                    var label=MarkerRect(i,SiteTitle(i));
++                    if(VisibleLabel(label) && label.Contains(mouse)) return -1;
++                }
++                var d=mouse-pin;
++                if(!drop && Mathf.Abs(d.x)<=22 && Mathf.Abs(d.y)<=22) return -1;
++                if(drop && !WorkSite(i)) continue;
++                // Field rows lie on a rotated plot; undo the foreshortening
++                // before testing the two axes instead of taking its large AABB.
++                d*=grove.MetresPerPoint(mapArea,zoom);
++                float score;
++                if(i==4){
++                    float z=grove.GroundDepth(d.y);
++                    score=Mathf.Max(Mathf.Abs(.970f*d.x+.243f*z)/13.9f,Mathf.Abs(.970f*z-.243f*d.x)/11.3f);
++                }else{
++                    Vector2 radius=i switch{
++                        0=>new(13.2f,8.4f),1=>new(3.46f,3.75f),2=>new(6.2f,3.27f),3=>new(4.95f,3.42f),
++                        5 or 6=>new(3.95f,3.28f),_=>new(5.75f,3.54f)};
++                    if(i==0) d.x-=2.6f;
++                    if(i>=7 && M.Level(i)>0 && M.JobOf(i)<0) d.y+=1.78f;
++                    score=Mathf.Max(Mathf.Abs(d.x)/radius.x,Mathf.Abs(d.y)/radius.y);
++                }
++                if(score<best){found=i;best=score;}
++            }
++            return found;
++        }
++
+         void Marker(int id)
+         {
+             Vector2 pin=Anchor(id);
+diff --git "a/Fief/Assets/Scripts/Riverbend.Review.cs" "b/Fief/Assets/Scripts/Riverbend.Review.cs"
+index dafd7d5..339af48 100644
+--- "a/Fief/Assets/Scripts/Riverbend.Review.cs"
++++ "b/Fief/Assets/Scripts/Riverbend.Review.cs"
+@@ -21,9 +21,17 @@ namespace Fief
+             bool frontier=Array.IndexOf(args,"-fief-frontier-review")>=0;
+             bool audioOnly=Array.IndexOf(args,"-fief-audio-review")>=0;
+             bool intro=Array.IndexOf(args,"-fief-story-review")>=0;
+-            if (!Application.isEditor && (intro || audioOnly || frontier || readback || Array.IndexOf(args,"-fief-review")>=0))
++            bool groveOnly=Array.IndexOf(args,"-fief-grove-review")>=0;
++            if (!Application.isEditor && (groveOnly || intro || audioOnly || frontier || readback || Array.IndexOf(args,"-fief-review")>=0))
+             {
+                 evidence=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Logs/Review"));
++                if (groveOnly)
++                {
++                    evidence=Path.Combine(evidence,"Grove");
++                    Directory.CreateDirectory(evidence);
++                    StartCoroutine(GroveReview());
++                    return;
++                }
+                 if (frontier) evidence=Path.Combine(evidence,"Frontier");
+                 if (audioOnly) evidence=Path.Combine(evidence,"Audio");
+                 if (intro) evidence=Path.Combine(evidence,"Story");
+@@ -117,6 +125,7 @@ namespace Fief
+             yield return Tap(797,616);
+             bool ok=page==Page.None && !cover && M.Idle==4 && M.Troops==0 && !M.Unified;
+             yield return Shot("Map");
++            bool scene=CheckGroveVisuals("campaign-start");
+             yield return Tap(180,259);
+             ok &= page==Page.Frontier;
+             yield return Shot("Routes");
+@@ -219,13 +228,14 @@ namespace Fief
+             yield return Shot("UnifiedRoutes");
+             yield return Tap(1270,742);
+             yield return Shot("UnifiedMap");
++            scene &= CheckGroveVisuals("campaign-unified");
+             // The two relocated plots must still open the original plot IDs.
+             foreach(int site in new[]{19,20})
+             {
+                 FocusSite(site);
+                 yield return TapPlace(site);
+                 ok &= page==Page.Site && selected==site && M.Level(site)==0;
+-                Debug.Log($"[Fief:scenery] requested={site} selected={selected} page={page} point={SitePoint(site)}");
++                Debug.Log($"[Fief:scenery] requested={site} selected={selected} page={page} pin={Anchor(site)}");
+                 Close();
+                 yield return Shot("Plot"+site);
+                 ResetMap();
+@@ -242,6 +252,8 @@ namespace Fief
+             ok &= M.Level(22)==1 && M.SiteWorkers(22,0)==1 && M.SiteWorkers(4)==0;
+             yield return TapPlace(22);
+             yield return Shot("NewFarm");
++            scene &= CheckGroveVisuals("campaign-new-farm");
++            ok &= scene;
+             saves.Write(2,chapter,manorName);
+             var read=saves.Read(2).Chapter;
+             ok &= read.M.Unified && read.BattleGuideSeen && read.M.SiteWorkers(22,0)==1 &&
+@@ -300,6 +312,7 @@ namespace Fief
+                 M.SiteWorkers(2,1)==1 && M.SiteWorkers(3,1)==1 && M.SiteWorkers(1,2)==1 &&
+                 slots[1]!=null && M.Troops==2 && M.Wounded==3 && M.Roster==5 && M.Food==20 && M.Gold==11 && chapter.RaidLoss==0;
+             yield return Shot("LoadedJune");
++            june &= CheckGroveVisuals("loaded-june");
+             yield return Tap(1258,47);
+             june &= page==Page.Army && ExpectedRecruits==3 && M.Upkeep==1;
+             yield return Shot("WoundedArmy");
+@@ -391,6 +404,7 @@ namespace Fief
+             yield return Tap(762,42);
+             yield return Tap(1100,723);
+             yield return Shot("AideWaiting");
++            ok &= CheckGroveVisuals("aide-waiting");
+             yield return DragCard(Card(2).center,NamePosition(1));
+             yield return Tap(1280,42);
+             yield return Tap(970,433);
+@@ -410,6 +424,7 @@ namespace Fief
+                 M.Training==3 && M.Recruits==4 && M.Gold==2 && M.Idle==0;
+             yield return Point(EventType.MouseDown,NamePosition(2));
+             yield return Shot("AideCamp");
++            ok &= CheckGroveVisuals("aide-reassigned");
+             yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+             yield return Tap(578,39);
+             yield return Shot("AideLedger");
+@@ -431,15 +446,10 @@ namespace Fief
+             yield return Shot("02-guide");
+             yield return Tap(797,616);
+             yield return Shot("03-manor");
+-            bool map=CheckMapGeometry();
+-            // The old valley also renders if an import is missing. A screenshot of
+-            // that fallback must not count as a successful scenery integration.
+-            bool imported=scenery!=null && scenery.Ground && scenery.Keep && scenery.House &&
+-                scenery.Market && scenery.Observatory && scenery.Barracks && scenery.Shed &&
+-                scenery.Tent && scenery.Tower && scenery.Bridge && scenery.Well && scenery.Oak && scenery.Fir;
+-            map &= imported && relief?.Ready==true;
+-            Debug.Log($"[Fief:relief] ready={relief?.Ready} geometry={map}");
+-            Debug.Log($"[Fief:scenery] complete={imported} plot20={SitePoint(20)}");
++            // A 2D fallback is not a passing 3D integration.
++            bool imported=CheckGroveVisuals("opening") && CheckGroveAssets();
++            bool map=CheckMapGeometry() && imported;
++            Debug.Log($"[Fief:scenery] complete={imported} grove={InGrove} geometry={map} plot20={Anchor(20)}");
+             ZoomAt(mapArea.center,MaxZoom);
+             yield return Shot("TripoClose");
+             ResetMap();
+@@ -482,6 +492,7 @@ namespace Fief
+             yield return DragCard(Card(1).center,NamePosition(3));
+             yield return DragCard(Card(2).center,NamePosition(1));
+             yield return Shot("SpringStaff");
++            map &= CheckGroveVisuals("spring-staff");
+             yield return Tap(898,45);
+             yield return Shot("05-people");
+             bool plan=M.Gold==6 && M.Level(9)==1 && M.Workers(0)==2 && M.Idle==1 && M.Harvest==21 && M.Workers(1)==1 && M.ScienceDelta==3;
+@@ -622,6 +633,7 @@ namespace Fief
+             map &= NamesVisible && Vector2.Distance(Anchor(Manor.EastBank),mapArea.center)<100;
+             yield return Tap(1500,125);
+             yield return Shot("EastOwned");
++            map &= CheckGroveVisuals("east-built");
+             yield return TapPlace(Manor.EastBank);
+             map &= page==Page.Site && selected==Manor.EastBank && NamesVisible;
+             yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+@@ -670,6 +682,7 @@ namespace Fief
+             yield return Tap(SiteRect().x+215,SiteRect().y+289);
+             tree &= M.Level(3)==3 && M.SiteWorkers(3)==1 && M.TradeIncome==8 && M.Gold==18;
+             yield return Shot("MarketIII");
++            tree &= CheckGroveVisuals("market-III");
+             yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+             free &= tree;
+             Debug.Log($"[Fief:tech] pass={tree} market={M.Level(3)} science={M.Science} gold={M.Gold} trade={M.TradeIncome}");
+@@ -706,6 +719,7 @@ namespace Fief
+             yield return Tap(SiteRect().x+217,SiteRect().y+288);
+             bool upgraded=militaryPath && M.Level(4)==2 && M.Researched(0) && M.Science==0 && M.Population==4 && M.SiteWorkers(4,0)==1 && M.SiteWorkers(4)==1;
+             yield return Shot("Upgraded");
++            upgraded &= CheckGroveVisuals("field-II");
+             yield return Tap(SiteRect().xMax-40,SiteRect().y+43);
+             yield return Point(EventType.MouseDown,NamePosition(4),false,1);
+             cards &= M.SiteWorkers(4)==0;
+diff --git "a/Fief/Assets/Scripts/Riverbend.cs" "b/Fief/Assets/Scripts/Riverbend.cs"
+index 74c78df..0ad50f2 100644
+--- "a/Fief/Assets/Scripts/Riverbend.cs"
++++ "b/Fief/Assets/Scripts/Riverbend.cs"
+@@ -108,7 +108,10 @@ namespace Fief
+                 Label(skipArea,"跳过   Esc",21,skipArea.Contains(mouse)?Color.white:C(0xaaaaaa),Center);
+             }
+         }
+-        void ResetMap() { dragging=false; pan=Vector2.zero; zoom=1; }
++        public ManorStudy grove;
++        bool InGrove => grove && grove.integrated;
++        void AlignMap() { if(InGrove) grove.Survey(mapArea,zoom,pan); }
++        void ResetMap() { dragging=false; pan=Vector2.zero; zoom=1; AlignMap(); }
+         void Show(Page next, int index = 0)
+         {
+             dragging = false;
+@@ -220,6 +223,14 @@ namespace Fief
+             pointerUsed = false; tooltip = "";
+             bool painting = Event.current.type == EventType.Repaint;
+             reviewClick = false;
++            if (painting && InGrove)
++            {
++                // A partial camera viewport must not leave uncleared pixels on
++                // ultrawide or tall displays outside the 16:9 interface.
++                float dx=offset.x/factor,dy=offset.y/factor;
++                if(dx>0){Fill(R(-dx,0,dx,H),deep); Fill(R(W,0,dx,H),deep);}
++                if(dy>0){Fill(R(0,-dy,W,dy),deep); Fill(R(0,H,W,dy),deep);}
++            }
+             if (painting) ReviewInput();
+             if (page == Page.Prologue)
+             {
+diff --git "a/Fief/Assets/Scenes/Riverbend.unity" "b/Fief/Assets/Scenes/Riverbend.unity"
+index d16acd8..0ea0d5d 100644
+--- "a/Fief/Assets/Scenes/Riverbend.unity"
++++ "b/Fief/Assets/Scenes/Riverbend.unity"
+@@ -119,6 +119,105 @@ NavMeshSettings:
+     debug:
+       m_Flags: 0
+   m_NavMeshData: {fileID: 0}
++--- !u!1 &595076788
++GameObject:
++  m_ObjectHideFlags: 0
++  m_CorrespondingSourceObject: {fileID: 0}
++  m_PrefabInstance: {fileID: 0}
++  m_PrefabAsset: {fileID: 0}
++  serializedVersion: 6
++  m_Component:
++  - component: {fileID: 595076790}
++  - component: {fileID: 595076789}
++  m_Layer: 0
++  m_Name: "Riverbend \u2022 living landscape"
++  m_TagString: Untagged
++  m_Icon: {fileID: 0}
++  m_NavMeshLayer: 0
++  m_StaticEditorFlags: 0
++  m_IsActive: 1
++--- !u!114 &595076789
++MonoBehaviour:
++  m_ObjectHideFlags: 0
++  m_CorrespondingSourceObject: {fileID: 0}
++  m_PrefabInstance: {fileID: 0}
++  m_PrefabAsset: {fileID: 0}
++  m_GameObject: {fileID: 595076788}
++  m_Enabled: 1
++  m_EditorHideFlags: 0
++  m_Script: {fileID: 11500000, guid: 5fb32e51008eaff4c8af3592bd7b5334, type: 3}
++  m_Name: 
++  m_EditorClassIdentifier: Assembly-CSharp::Fief.ManorStudy
++  integrated: 1
++  art:
++  - {fileID: 4900000, guid: 0236a76bac9dd0a40a4904f11db4962d, type: 3}
++  - {fileID: 2800000, guid: bfe5739af09c0884984f3dd62004a679, type: 3}
++  - {fileID: 4900000, guid: 78327a7611f149942a0bbbdb1c170425, type: 3}
++  - {fileID: 2800000, guid: 69ff96615c114a444b42e0a7e8cbd440, type: 3}
++  - {fileID: 4900000, guid: 4894d0c725fe3804396993e2723bb52f, type: 3}
++  - {fileID: 2800000, guid: b70554afa85735a4e9380ffc26e41e27, type: 3}
++  - {fileID: 4900000, guid: b410476ce3fdd4e448bebffd04ccd438, type: 3}
++  - {fileID: 2800000, guid: 9919d4a16d3f90f4a9ed687e57a3a22d, type: 3}
++  - {fileID: 4900000, guid: d3fc0072db5f96f4ba3b4765768d7465, type: 3}
++  - {fileID: 2800000, guid: aab4e32f56a0ec34db2de7afd5d24cd7, type: 3}
++  - {fileID: 4900000, guid: f1caf21dfc3f78340987fc6093dba0a4, type: 3}
++  - {fileID: 2800000, guid: 814ab111144de57409f9d08e029fd90a, type: 3}
++  - {fileID: 4900000, guid: e4b041d4b66d2984fb3c5561df111012, type: 3}
++  - {fileID: 4900000, guid: ae577d7cf28a43544b0118c8f1163d60, type: 3}
++  - {fileID: 4900000, guid: 088fda59bad1700498d11a1eb9d3dfc1, type: 3}
++  - {fileID: 2800000, guid: 0133188957a18414382983deb675581d, type: 3}
++  - {fileID: 2800000, guid: e977a7d0579927d44924be5b426b61a6, type: 3}
++  - {fileID: 2800000, guid: 0c048055511334e418ac6cc35e69dd96, type: 3}
++  - {fileID: 2800000, guid: ea077395c13524d4a8ceda892f39c571, type: 3}
++  - {fileID: 2800000, guid: 232fc015ff88ffa46aedf299b34f565e, type: 3}
++  - {fileID: 2800000, guid: 75bc1f5a2d530714d87c578cbb43e9d4, type: 3}
++  - {fileID: 2800000, guid: 2a52c6d32a14b1e4b9ff1b27be3676a3, type: 3}
++  - {fileID: 2800000, guid: df575b2a378ba0242a929411cbb05a15, type: 3}
++  - {fileID: 2800000, guid: 24a901125381f564e9ec91e44021e666, type: 3}
++  - {fileID: 2800000, guid: 28ab6b06a0bae0b44a309f08ba5dbbcd, type: 3}
++  - {fileID: 4900000, guid: 1021e07d14d90dd4996da6ed4babccae, type: 3}
++  - {fileID: 2800000, guid: fb80b839283a17a469991a1c7e66ee85, type: 3}
++  - {fileID: 4900000, guid: 9688bdbba0763014c93b23fb55bf749a, type: 3}
++  - {fileID: 2800000, guid: 2cb46baf89d76714e850e59eac6fce1d, type: 3}
++  - {fileID: 4900000, guid: 532e85a903c079947bc75af384cc8ba8, type: 3}
++  - {fileID: 2800000, guid: d7ff89a3777e4324bbd4ebeb457bc45f, type: 3}
++  - {fileID: 4900000, guid: c3b6d5aac7559bb4d88718f38aca7ec1, type: 3}
++  - {fileID: 2800000, guid: 124b7ec8e6e585c4e8f1a360ea8e890c, type: 3}
++  - {fileID: 4900000, guid: 1c055396e71d21447a59ee3cb27c0818, type: 3}
++  - {fileID: 2800000, guid: 945ef596f138584488106b79137d8003, type: 3}
++  - {fileID: 4900000, guid: 326e6dc41df89434e816ddca8f0724ee, type: 3}
++  - {fileID: 2800000, guid: 9a90c568af6a2f145b18db4158916b10, type: 3}
++  - {fileID: 4900000, guid: f9040dfa2d9f6fd4691164530361c504, type: 3}
++  - {fileID: 2800000, guid: 537e0b1230cba2a40947aab4a47f8de2, type: 3}
++  - {fileID: 4900000, guid: d293b7ff5a9233443a3ca3d53d37e20c, type: 3}
++  - {fileID: 2800000, guid: 0c5363505cf603745abae35eaac8157d, type: 3}
++  - {fileID: 4900000, guid: fad02aae7cf603748ac4b592c8057ec6, type: 3}
++  - {fileID: 2800000, guid: 396909c8cd629ce4d949fc8da1e6df61, type: 3}
++  - {fileID: 4900000, guid: 2440fb7a82f3a694785af13054f8a652, type: 3}
++  - {fileID: 2800000, guid: 7e7e3e9c505ef8c4b86ef7e47defee8c, type: 3}
++  - {fileID: 4900000, guid: f6419d32edd9b3d4585dac78e2fa0842, type: 3}
++  - {fileID: 2800000, guid: f7f80616b14382e44b7bbc6a651ba058, type: 3}
++  - {fileID: 4900000, guid: 510156b79ffde22418cbe3265ff0fe41, type: 3}
++  - {fileID: 2800000, guid: 29d23840240623e4faa1b045a2c2e744, type: 3}
++  surface: {fileID: 4800000, guid: 4393eb55ab7ad0a41bff8c69c9fffbfd, type: 3}
++  hearth: {fileID: 4800000, guid: 3081bde56aa879c41b6257832b329a24, type: 3}
++  detailed: 1
++  lens: {fileID: 1205664178}
++--- !u!4 &595076790
++Transform:
++  m_ObjectHideFlags: 0
++  m_CorrespondingSourceObject: {fileID: 0}
++  m_PrefabInstance: {fileID: 0}
++  m_PrefabAsset: {fileID: 0}
++  m_GameObject: {fileID: 595076788}
++  serializedVersion: 2
++  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
++  m_LocalPosition: {x: 0, y: 0, z: 0}
++  m_LocalScale: {x: 1, y: 1, z: 1}
++  m_ConstrainProportionsScale: 0
++  m_Children: []
++  m_Father: {fileID: 0}
++  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+ --- !u!1 &1205664177
+ GameObject:
+   m_ObjectHideFlags: 0
+@@ -231,6 +330,7 @@ MonoBehaviour:
+   m_Script: {fileID: 11500000, guid: 6718acec17afdac469ac2af3ddf568c2, type: 3}
+   m_Name: 
+   m_EditorClassIdentifier: Assembly-CSharp::Fief.Riverbend
++  grove: {fileID: 595076789}
+ --- !u!4 &1764273255
+ Transform:
+   m_ObjectHideFlags: 0
+@@ -252,3 +352,4 @@ SceneRoots:
+   m_Roots:
+   - {fileID: 1205664179}
+   - {fileID: 1764273255}
++  - {fileID: 595076790}
+diff --git "a/Fief/Assets/Manor3D/Editor/ManorStudyBuilder.cs" "b/Fief/Assets/Manor3D/Editor/ManorStudyBuilder.cs"
+index 188f7a2..a65702e 100644
+--- "a/Fief/Assets/Manor3D/Editor/ManorStudyBuilder.cs"
++++ "b/Fief/Assets/Manor3D/Editor/ManorStudyBuilder.cs"
+@@ -30,6 +30,21 @@ public static class ManorStudyBuilder
+         if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Manor study build failed");
+     }
+ 
++    internal static void Configure(ManorStudy study,Camera camera,bool fine)
++    {
++        study.lens=camera;
++        study.detailed=fine;
++        study.surface=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Manor3D/Art/Dale.shader");
++        if(study.detailed)
++            study.hearth=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Manor3D/Art/Hearth.shader");
++        study.art=AssetDatabase.FindAssets("",new[]{"Assets/Manor3D/Art"})
++            .Select(AssetDatabase.GUIDToAssetPath)
++            .Where(p=>study.detailed || !p.Contains("/Art/Fine/")).OrderBy(p=>p,StringComparer.Ordinal)
++            .Select(AssetDatabase.LoadMainAssetAtPath).Where(a=>a is Texture2D || a is TextAsset).ToArray();
++        if(study.art.Length!=(study.detailed?49:37) || !study.surface || (study.detailed && !study.hearth))
++            throw new Exception("Check models, stone meshes, colour textures and shader");
++    }
++
+     static void Compose(string path)
+     {
+         var prev=EditorSceneManager.GetActiveScene();
+@@ -41,17 +56,7 @@ public static class ManorStudyBuilder
+             camera.tag="MainCamera";
+             camera.orthographic=true;
+             var study=new GameObject("Bend of the river").AddComponent<ManorStudy>();
+-            study.lens=camera;
+-            study.detailed=path==Fine;
+-            study.surface=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Manor3D/Art/Dale.shader");
+-            if(study.detailed)
+-                study.hearth=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Manor3D/Art/Hearth.shader");
+-            study.art=AssetDatabase.FindAssets("",new[]{"Assets/Manor3D/Art"})
+-                .Select(AssetDatabase.GUIDToAssetPath)
+-                .Where(p=>study.detailed || !p.Contains("/Art/Fine/")).OrderBy(p=>p,StringComparer.Ordinal)
+-                .Select(AssetDatabase.LoadMainAssetAtPath).Where(a=>a is Texture2D || a is TextAsset).ToArray();
+-            if(study.art.Length!=(study.detailed?49:37) || !study.surface || (study.detailed && !study.hearth))
+-                throw new Exception("Check models, stone meshes, colour textures and shader");
++            Configure(study,camera,path==Fine);
+             if(!EditorSceneManager.SaveScene(scene,path)) throw new Exception("Cannot save study");
+         }
+         finally
+diff --git "a/Fief/Assets/Editor/FiefBuild.cs" "b/Fief/Assets/Editor/FiefBuild.cs"
+index 2dcaf27..d1d5797 100644
+--- "a/Fief/Assets/Editor/FiefBuild.cs"
++++ "b/Fief/Assets/Editor/FiefBuild.cs"
+@@ -1,5 +1,6 @@
+ using System;
+ using System.IO;
++using System.Linq;
+ using UnityEditor;
+ using UnityEditor.Build.Reporting;
+ using UnityEditor.SceneManagement;
+@@ -22,6 +23,7 @@ public static class FiefBuild
+             new GameObject("Riverbend", typeof(Fief.Riverbend));
+             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("Scene not saved");
+         }
++        BindGrove();
+         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+         PlayerSettings.companyName = "Riverbend";
+         PlayerSettings.productName = "封地之上";
+@@ -45,6 +47,35 @@ public static class FiefBuild
+         AssetDatabase.SaveAssets();
+     }
+ 
++    // Author explicit scene references. No Resources search, additive preview
++    // scene, second camera, or fallback screenshot in the normal player.
++    static void BindGrove()
++    {
++        var scene=UnityEngine.SceneManagement.SceneManager.GetSceneByPath(ScenePath);
++        bool opened=!scene.isLoaded;
++        if(opened) scene=EditorSceneManager.OpenScene(ScenePath,
++            Application.isBatchMode ? OpenSceneMode.Single : OpenSceneMode.Additive);
++        try
++        {
++            if(scene.isDirty) throw new Exception("Save pending edits in Riverbend before building.");
++            var objects=scene.GetRootGameObjects();
++            var controller=objects.Select(o=>o.GetComponent<Fief.Riverbend>()).Single(c=>c);
++            if(controller.grove && controller.grove.integrated && controller.grove.art.Length==49 &&
++               controller.grove.art.All(a=>a) && controller.grove.lens && controller.grove.surface && controller.grove.hearth) return;
++            var camera=objects.Select(o=>o.GetComponent<Camera>()).Single(c=>c && c.CompareTag("MainCamera"));
++            if(!controller.grove){
++                var landscape=new GameObject("Riverbend • living landscape");
++                UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(landscape,scene);
++                controller.grove=landscape.AddComponent<Fief.ManorStudy>();
++            }
++            ManorStudyBuilder.Configure(controller.grove,camera,true);
++            controller.grove.integrated=true;
++            EditorSceneManager.MarkSceneDirty(scene);
++            if(!EditorSceneManager.SaveScene(scene,ScenePath)) throw new Exception("Cannot bind manor scene");
++        }
++        finally { if(opened && !Application.isBatchMode) EditorSceneManager.CloseScene(scene,true); }
++    }
++
+     [MenuItem("Tools/Fief/Build Windows demo")]
+     public static void Windows()
+     {

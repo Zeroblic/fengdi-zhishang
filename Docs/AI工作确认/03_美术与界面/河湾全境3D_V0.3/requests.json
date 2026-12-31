@@ -1,0 +1,74 @@
+[
+  {
+    "id": "V01",
+    "name": "白松关堡",
+    "prompt": "A compact mountain pass castle in pale limestone. One tall square crenellated keep and two stout short cylindrical towers with blue-black conical slate roofs, linked by the short curtain wall of a small courtyard with a carved gate and timber doors. Pine green shutters, stone corbels, iron railings. Strong triangular silhouette from the front. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V02",
+    "name": "赤鹿林堡",
+    "prompt": "A compact lord's forest stronghold built around a steep-roofed timber Norman hall, sheltered by joined stone and oak stockade walls, the distinctive wood-shingle double gateway framed by a pair of timber fighting towers. Russet weathered wood beams, lime plaster, rough-cut masonry, intricate carpentry. Woodland fortress. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V03",
+    "name": "金穗宫邸",
+    "prompt": "A small fortified late medieval country chateau, warm ivory limestone with a pitched burnished ochre tile roof, raised round corner turrets under conical roofs, cut-stone arcade gallery, carved arched gate, slender chimneys, warm wooden doors and ochre shutters. Compact elegant pale gold silhouette, seen from the front. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V04",
+    "name": "蓝隼水城",
+    "prompt": "A compact fortified riverside citadel of blue grey granite. Twin conical roofed round turrets flanking a tall oak gatehouse with a portcullis, a keep with a steep cobalt blue slate roof, lower roofed wall enclosing a tiny courtyard behind it. Small projecting stone balconies and narrow windows. No water. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V05",
+    "name": "银桨石堡",
+    "prompt": "One compact asymmetrical river baron's stronghold with a tall octagonal pale limestone donjon and crenellated parapet, attached stone halls with layered verdigris copper roofs around a tiny walled yard. A prominent vaulted gate with studded oak door, carved tracery. Noble practical military construction. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V06",
+    "name": "紫冠山城",
+    "prompt": "An imposing compact medieval highland castle with three dark grey basalt stone drum towers joined to a dominant square citadel, high curtain walls, battlements and tall charcoal blue slate spires. Deep burgundy shutters, iron grille at the arched main gateway. Dignified triangular silhouette. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V07",
+    "name": "十字风车",
+    "prompt": "One medieval windmill, chunky tapered whitewashed masonry tower on a rough stone footing, warm wood shingle cap and four large individual complete crossed wooden sails with worn linen fabric. Oak access steps and a small pitched porch. Clearly legible striking silhouette. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V08",
+    "name": "河畔水磨",
+    "prompt": "One medieval timber watermill building. Enormous vertical complete oak waterwheel with distinct paddles and hub, prominent on the front face, warm stone foundation and half-timbered upper floor, attached wooden sluice trough, broad moss-worn red shingle gable roof. No water. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V09",
+    "name": "谷地隐修院",
+    "prompt": "A small secluded Romanesque Benedictine abbey, with a pale warm sandstone square bell tower over the crossing, a slate spire and a long russet tiled church nave. An attached small cloister with continuous arcaded walks surrounding a single open courtyard. Round arches, buttresses and carved cornices. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V10",
+    "name": "古烽台遗迹",
+    "prompt": "The picturesque ruins of a long abandoned grey limestone medieval watch fortress, a crumbling circular battlement with collapsed walls and a broken gothic arch rising from rubble. Climbing ivy on part of the worn stonework. Open to the sky. Distinct jagged silhouette. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V11",
+    "name": "河谷村落",
+    "prompt": "A compact medieval hamlet of four individual rustic cottages of varied sizes around a small shared yard. Ochre golden thatch and russet clay tile roofs, timber cross beams and warm lime plaster on fieldstone, small shed, tiny split-rail fence, straw stacks. A coherent group of buildings. Medieval European 14th century countryside. Realistic master-crafted historical strategy game 3D asset, intact intricate modelling, subtly weathered materials, muted natural colours. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, floating islands, grass pad, trees, people, flags, text, letters, decals, logos, cast shadow, fantasy, modern materials"
+  },
+  {
+    "id": "V12",
+    "name": "层岩峭壁",
+    "prompt": "Organic massive Alpine weathered limestone outcrop, angled stratified rock ridge broken by deep vertical fractures into a cluster of bold jagged grey limestone pinnacles and talus. Strong asymmetric triangular peak silhouette. Natural grey and tan striations, moss in a few crevices. Geologically realistic natural cliff formation. Photorealistic natural landmark terrain asset. Isolated, flat bottom resting directly on the ground, entire object visible from a slightly elevated three-quarter view.",
+    "negative": "cartoon, plastic, neon, oversaturated, low poly, chunky diorama base, pedestal, platform, landscape background, trees, lettering, logos, shadow, fantasy, buildings, manmade structures"
+  }
+]
