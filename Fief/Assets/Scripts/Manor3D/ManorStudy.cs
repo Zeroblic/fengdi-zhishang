@@ -106,6 +106,7 @@ namespace Fief
             if(integrated){
                 PlaceVistas();
                 Wildwood();
+                if(detailed) DressGlade();
             }
             Stitch();
             if(!integrated) Focus(2);
@@ -113,6 +114,10 @@ namespace Fief
         void OnDestroy()
         {
             if (pipeline && QualitySettings.renderPipeline==pipeline) QualitySettings.renderPipeline=oldPipeline;
+            if(keepLight) {keepLight.Release(); Destroy(keepLight);}
+            if(valleyLight) {valleyLight.Release(); Destroy(valleyLight);}
+            if(shadeMap) Destroy(shadeMap);
+            if(sprays) Destroy(sprays);
             if(pipeline) Destroy(pipeline);
             if(body) Destroy(body);
             if(title) Destroy(title);

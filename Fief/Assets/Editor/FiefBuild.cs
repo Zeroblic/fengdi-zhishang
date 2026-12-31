@@ -94,6 +94,8 @@ public static class FiefBuild
         ResearchChecks.Run();
         AideChecks.Run();
         SaveChecks.Run();
+        TitleChecks.Run();
+        WorldChecks.Run();
         Prepare();
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
             scenes = new[] {ScenePath}, target = BuildTarget.StandaloneWindows64,

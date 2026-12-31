@@ -9,9 +9,12 @@ namespace Fief
     {
         public int Seed, DecisionDraws, CombatDraws;
         public bool BattleGuideSeen;
+        public bool SpringHarvested, LeveeRepaired;
         public int Turn, EventId, Crisis, Left, Labor, ShortMonths;
         public string News, RiverResult, WinterResult;
         public ManorState Manor;
+        public TitleState Titles;
+        public WorldState World;
     }
 
     [Serializable]
@@ -24,6 +27,7 @@ namespace Fief
         public bool Reclaimed; // 旧档只有东岸字段
         public int Holdings;
         public int BuildCount;
+        public int EventTechMask;
         public int[] Levels, AideLevels;
         public bool[] Farms, Technologies;
         public ResidentState[] People;
@@ -70,13 +74,14 @@ namespace Fief
             {
                 Seed = seed, DecisionDraws = decisions.Draws, CombatDraws = combat.Draws,
                 BattleGuideSeen = BattleGuideSeen,
+                SpringHarvested = SpringHarvested, LeveeRepaired = LeveeRepaired,
                 Turn = Turn, EventId = EventId, Crisis = Crisis, Left = Left, Labor = Labor,
                 ShortMonths = ShortMonths, News = News, RiverResult = RiverResult,
-                WinterResult = WinterResult, Manor = M.Capture()
+                WinterResult = WinterResult, Manor = M.Capture(), Titles = CaptureTitles(), World = world.Copy()
             };
         }
 
-        public const int SaveVersion = 6;
+        public const int SaveVersion = 10;
         public static Chapter Restore(ChapterState data) => Restore(data, SaveVersion);
 
         internal static Chapter Restore(ChapterState data, int version)
@@ -88,7 +93,8 @@ namespace Fief
             int turn = data.Turn;
             if (turn < 0 || turn > 1_000_000 || data.Manor.Year != (turn+2)/12+1 ||
                 data.Manor.Month != (turn+2)%12+1 || data.ShortMonths < 0 || data.ShortMonths > turn ||
-                data.DecisionDraws > 2)
+                // 只在未处理的八月结算时抽一次；额外保留 v1 三月流民的随机序列位置。
+                data.DecisionDraws > (version < 8 ? 2 : 1 + (turn+6)/12))
                 throw new InvalidDataException("存档月份与章节进度不符");
             bool validCrisis = data.Crisis switch
             {
@@ -97,9 +103,18 @@ namespace Fief
                 2 => (turn == 8 || turn == 9) && data.Left == 10-turn,
                 _ => false
             };
+            bool august = version < 8 ? turn == 5 : turn % 12 == 5;
             if (!validCrisis || data.Labor < 0 || data.Labor > WorkNeeded ||
-                (data.EventId != 0 && data.EventId != (legacy && turn == 0 ? 1 : turn == 5 ? 2 : 0)))
+                (data.EventId != 0 && data.EventId != (legacy && turn == 0 ? 1 : august ? 2 : 0)))
                 throw new InvalidDataException("存档事件或危机进度无效");
+
+            // 旧档无春耕履历，读档时不能从当前派工倒推。修堤则有付款、出工两种成功记录。
+            bool canHaveLevee = turn >= 2 && data.Crisis != 1;
+            bool repaired = version >= 8 ? data.LeveeRepaired :
+                canHaveLevee && data.RiverResult.EndsWith("修复河堤", StringComparison.Ordinal);
+            bool harvested = version >= 8 && data.SpringHarvested;
+            if ((harvested && turn == 0) || (repaired && !canHaveLevee))
+                throw new InvalidDataException("存档春耕或修堤进度无效");
 
             // Populate a separate instance. Loading must not replay decisions, rewards,
             // housing assignments, construction or settlement against the live game.
@@ -107,10 +122,20 @@ namespace Fief
             {
                 Turn = turn, EventId = data.EventId == 1 ? 0 : data.EventId, Crisis = data.Crisis, Left = data.Left,
                 BattleGuideSeen = data.BattleGuideSeen,
+                SpringHarvested = harvested, LeveeRepaired = repaired,
                 Labor = data.Labor, ShortMonths = data.ShortMonths, News = data.EventId == 1 ? "三月已改为在地图购买农奴。" : data.News,
                 RiverResult = data.RiverResult, WinterResult = data.WinterResult
             };
             chapter.M.LoadState(data.Manor, version);
+            var m = chapter.M;
+            m.WinterPassed = turn >= 10 || (turn >= 8 && data.Crisis != 2);
+            if ((m.HasEventTech(1) && (!harvested || !m.Researched(Tech.Fields))) ||
+                (m.HasEventTech(2) && (!repaired || !m.Researched(Tech.Irrigation))) ||
+                (m.HasEventTech(4) && turn < 7) ||
+                (m.HasEventTech(5) && m.Level(0) < 2))
+                throw new InvalidDataException("存档事件科技缺少条件或授予目标");
+            chapter.LoadTitles(data.Titles, version);
+            chapter.LoadWorld(data.World, version);
             chapter.decisions.Restore(data.DecisionDraws);
             chapter.combat.Restore(data.CombatDraws);
             return chapter;
@@ -126,7 +151,7 @@ namespace Fief
             FoodShort = FoodShort, GoldShort = GoldShort, FoodRecovery = FoodRecovery, GoldRecovery = GoldRecovery,
             Reclaimed = Reclaimed, Holdings = holdings, BuildCount = BuildCount, Message = Message,
             Levels = (int[])levels.Clone(), AideLevels = (int[])aideLevels.Clone(), Farms = (bool[])farms.Clone(),
-            Technologies = (bool[])technologies.Clone(),
+            Technologies = (bool[])technologies.Clone(), EventTechMask = EventTechMask,
             People = people.ConvertAll(p => new ResidentState
             {
                 Class = p.Class, Site = p.Site, Housed = p.Housed
@@ -150,22 +175,37 @@ namespace Fief
                 data.FoodRecovery < 0 || data.FoodRecovery > (data.FoodShort ? 1 : 0) ||
                 data.GoldRecovery < 0 || data.GoldRecovery > (data.GoldShort ? 1 : 0))
                 throw new InvalidDataException("存档资源、兵力或短缺状态无效");
+            int techCount = version < 4 ? 2 : version < 8 ? 17 : technologies.Length;
             if (data.Levels?.Length != size || data.Farms?.Length != size ||
-                data.Technologies?.Length != (version < 4 ? 2 : technologies.Length) ||
+                data.Technologies?.Length != techCount ||
                 data.People == null || data.People.Length < Population || data.People.Length > 100_000)
                 throw new InvalidDataException("存档建筑、科技或人口数据不完整");
 
-            // v1–3 只保存前两项。旧档不补发额外研究，旧建筑仍按原上限核对。
+            // v1–3 只保存前两项，v4–7 只保存前 17 项。迁移不补发研究或事件奖励。
+            EventTechMask = version >= 8 ? data.EventTechMask : 0;
+            int allowedEvents = version < 9 ? 0b011011 : 0b111111;
+            if ((EventTechMask & ~allowedEvents) != 0)
+                throw new InvalidDataException("存档包含未开放的事件科技");
             data.Technologies.CopyTo(technologies, 0);
             for (int id = 0; id < technologies.Length; id++)
-                if (Researched(id) && !HasPrerequisites(id))
+            {
+                if (!Researched(id)) continue;
+                if (Tech.At(id).Unavailable.Length != 0 || IsExcluded(id) ||
+                    (version < 9 && (id == Tech.Fortify || id == Tech.Rotation)))
+                    throw new InvalidDataException("存档包含未开放或互斥的科技");
+                // 水道图只授予灌溉渠，不替代农田Ⅱ的逐级施工条件。
+                if (!HasPrerequisites(id) && !(id == Tech.Irrigation && HasEventTech(2)) &&
+                    !(id == Tech.Supply && HasEventTech(3)))
                     throw new InvalidDataException("存档科技缺少前置");
+            }
 
             int built = 0;
             for (int id = 0; id < size; id++)
             {
                 int level = data.Levels[id];
-                if (level < levels[id] || level > (version < 4 ? (id < 4 ? 1 : 2) : id == 0 ? 1 : MaxLevel) ||
+                // v6 直接保存主堡等级与同批领民，旧版主堡固定为Ⅰ；读档绝不重放升级。
+                int limit = version < 4 ? (id < 4 ? 1 : 2) : (id == 0 && version < 6 ? 1 : MaxLevel);
+                if (level < levels[id] || level > limit ||
                     ((id < 7 || level == 0) && data.Farms[id] != farms[id]) ||
                     (!OpenLand(id) && level != 0))
                     throw new InvalidDataException("存档地块状态或建筑等级无效");
@@ -195,8 +235,18 @@ namespace Fief
             people.Clear();
             var workers = new int[levels.Length];
             var aides = new int[aideLevels.Length];
+            int fordWorkers = 0;
             foreach (var p in data.People)
             {
+                // Temporary assignments are not parcels. Chapter validates the
+                // matching letter and time window once the world state is loaded.
+                if (p.Site == Ford)
+                {
+                    if (version < 10 || p.Class != 0 || !p.Housed || ++fordWorkers > FordCapacity)
+                        throw new InvalidDataException("存档渡口工地派工无效");
+                    people.Add(new Person { Class = 0, Site = Ford, Housed = true });
+                    continue;
+                }
                 if (p.Class < 0 || p.Class > 2 || p.Site < -1 || p.Site >= size ||
                     (p.Site >= 0 && (!p.Housed || Level(p.Site) == 0 || (!IsAide(p.Site,p.Class) && !Qualified(JobOf(p.Site), p.Class)))))
                     throw new InvalidDataException("存档领民阶层或派工无效");
@@ -216,6 +266,8 @@ namespace Fief
                 }
                 people.Add(new Person { Class = p.Class, Site = site, Housed = p.Housed });
             }
+            if (Level(0) > 1 && Count(2) < TrialBalance.Knights + Level(0) - 1)
+                throw new InvalidDataException("存档缺少主堡升级带来的贵族");
             if (HousingUsed > HousingCap) throw new InvalidDataException("存档入住人数超出住房容量");
             Year = data.Year; Month = data.Month;
             Food = data.Food; Gold = data.Gold; Science = data.Science; Troops = data.Troops;

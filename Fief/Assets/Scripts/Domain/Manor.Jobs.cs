@@ -4,10 +4,23 @@ namespace Fief
 {
     public sealed partial class Manor
     {
-        public const int AideJob = 4;
-        // 岗位按资源汇总：0 粮、1 金、2 研究、3 驻营、4 助手；阶层 0 农奴、1 自由民、2 贵族。
+        public const int AideJob = 4, FordJob = 5;
+        // A work assignment, not a land parcel. Only the resident's Site is saved.
+        public const int Ford = District.LastSite + 1, FordCapacity = 2;
+        internal Func<bool> FordAvailable;
+        public bool FordOpen => FordAvailable?.Invoke() == true;
+        public int FordWorkers => SiteWorkers(Ford,0);
+
+        internal void ReleaseFord()
+        {
+            foreach (var p in people)
+                if (p.Site == Ford) p.Site = -1;
+        }
+
+        // 岗位按资源汇总：0 粮、1 金、2 研究、3 驻营、4 助手、5 临时工地；阶层 0 农奴、1 自由民、2 贵族。
         public int JobOf(int id) => id switch
         {
+            Ford => FordJob,
             4 or >= 7 and <= District.LastSite => farms[id] ? 0 : -1, 3 => 1, 1 => 2, 2 => 3, _ => -1
         };
 
@@ -16,7 +29,7 @@ namespace Fief
             0 => c == 0 || c == 1,
             1 or 3 => c == 1 || c == 2,
             2 => c == 2,
-            AideJob => c == 0,
+            AideJob or FordJob => c == 0,
             _ => false
         };
 
@@ -31,10 +44,16 @@ namespace Fief
 
         public string MoveReason(int from, int rank, int to)
         {
-            if (rank < 0 || rank > 2 || from < -1 || from > District.LastSite || SiteWorkers(from, rank) == 0)
+            if (rank < 0 || rank > 2 || from < -1 || from > Ford || SiteWorkers(from, rank) == 0)
                 return "没有可派的领民";
             if (from == to) return "仍在原处";
             if (to == -1) return "";
+            if (to == Ford)
+            {
+                if (!FordOpen) return "渡口工地已关闭";
+                if (!Qualified(FordJob, rank)) return "渡口工地只收已入住的农奴";
+                return FordWorkers >= FordCapacity ? "渡口工地人手已足" : "";
+            }
             if (to < 0 || to > District.LastSite || Level(to) == 0 || JobOf(to) < 0) return "这里没有岗位";
             if (IsAide(to,rank))
             {
@@ -62,6 +81,7 @@ namespace Fief
                 if (++moved == limit) break;
             }
             Message = to == -1 ? $"从{SiteName(from)}撤回 {moved} 人，现已闲置" :
+                to == Ford ? $"渡口工地 · 农奴 {FordWorkers} / {FordCapacity} 人" :
                 IsAide(to,rank) ? $"{SiteName(to)}助手 {Aides(to)} / {AideLevel(to)} 人" +
                     (MainWorkers(to)==0 ? "，主岗空缺，暂无加成" : $"，效率 +{Aides(to)*TrialBalance.AidePercent}%") :
                 $"{moved} 人已前往{SiteName(to)}，主岗 {MainWorkers(to)} / {Capacity(to)} 人";
@@ -70,6 +90,7 @@ namespace Fief
 
         public int Slots(int j)
         {
+            if (j == FordJob) return Capacity(Ford);
             int count = 0;
             for (int site=1;site<=District.LastSite;site++)
                 if (j == AideJob) count += AideLevel(site);

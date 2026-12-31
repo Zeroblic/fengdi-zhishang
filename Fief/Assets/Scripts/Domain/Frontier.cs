@@ -34,23 +34,30 @@ namespace Fief
         public readonly string Name, Holder, Battlefield, Cover, ShortName;
         public readonly FieldPlan Plan;
         public int Plots => Extra < 0 ? 1 : 2;
-        public int Bit => 1 << (Id-1);
+        public int Bit => Id == 0 ? 0 : 1 << (Id-1);
         public bool Lord => Id > 3;
+        public bool Defense { get; }
         public string Estimate { get; }
         public string Spoils => (Grain>0 ? $"粮食 +{Grain}" : $"金币 +{Gold}")
             + (Freemen>0 ? $"     自由民 +{Freemen}" : "") + $"     威望 +{Renown}     领地规模 +1";
         public string Terrain => Fertility == 0 ? "普通地" : $"沃土  ·  每岗 +{Fertility} 粮";
 
         District(int id, string name, string shortName, string holder, string battlefield, string cover,
-            int troops, int site, int extra, int fertility, int grain, int gold, int renown, FieldPlan plan, int freemen=0)
+            int troops, int site, int extra, int fertility, int grain, int gold, int renown, FieldPlan plan, int freemen=0, bool defense=false)
         {
             Plan=plan;
+            Defense=defense;
             Id=id; Name=name; ShortName=shortName; Holder=holder; Battlefield=battlefield; Cover=cover;
             Defenders=troops; Site=site; Extra=extra; Fertility=fertility;
             Grain=grain; Gold=gold; Renown=renown; Freemen=freemen;
             int error=Math.Max(1,troops/8);
             Estimate=$"约 {troops-error}～{troops+error} 人";
         }
+
+        // 局势的战场借用外围战法；不占地区编号、建造点或邻接关系。
+        internal static District WorldBattle(string name, string holder, string field, string cover,
+            int troops, FieldPlan plan, bool defense) =>
+            new District(0,name,name,holder,field,cover,troops,0,-1,0,0,0,0,plan,defense:defense);
 
         // Trial values: fixed armies, no scaling with month or player strength.
         static readonly District[] list = {

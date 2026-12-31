@@ -30,7 +30,7 @@ public static class ManorStudyBuilder
         if(report.summary.result!=BuildResult.Succeeded) throw new Exception("Manor study build failed");
     }
 
-    internal const int GameArtCount=78;
+    internal const int GameArtCount=78 - 3*2 + 18*2;
     internal static void Configure(ManorStudy study,Camera camera,bool fine,bool game=false)
     {
         study.lens=camera;
@@ -40,12 +40,17 @@ public static class ManorStudyBuilder
             study.hearth=AssetDatabase.LoadAssetAtPath<Shader>("Assets/Manor3D/Art/Hearth.shader");
         study.art=AssetDatabase.FindAssets("",new[]{"Assets/Manor3D/Art"})
             .Select(AssetDatabase.GUIDToAssetPath)
-            .Where(p=>game || !p.Contains("/Art/Fine/Vale/"))
+            // The independent studies still need B04–B06 but not the game's tier set.
+            .Where(p=>game ? !IsStudyBuilding(p) : !p.Contains("/Art/Fine/Vale/") && !p.Contains("/Art/Fine/Tiers/"))
             .Where(p=>study.detailed || !p.Contains("/Art/Fine/")).OrderBy(p=>p,StringComparer.Ordinal)
             .Select(AssetDatabase.LoadMainAssetAtPath).Where(a=>a is Texture2D || a is TextAsset).ToArray();
         if(study.art.Length!=(game?GameArtCount:study.detailed?49:37) || !study.surface || (study.detailed && !study.hearth))
             throw new Exception("Check models, stone meshes, colour textures and shader");
     }
+
+    static bool IsStudyBuilding(string path) =>
+        System.IO.Path.GetFileNameWithoutExtension(path) is "B04" or "B05" or "B06" or
+            "B04_Color" or "B05_Color" or "B06_Color";
 
     static void Compose(string path)
     {

@@ -125,7 +125,7 @@ namespace Fief
                 if(!mapArea.Contains(p)) continue;
                 float radius=open ? PinRadius(site) : 27;
                 reserved[reservedCount++]=R(p.x-radius,p.y-radius,radius*2,radius*2);
-                if(!open || !NamesVisible) continue;
+                if(!open || Tier==MapTier.Detail) continue;
                 var name=MarkerRect(site,SiteTitle(site));
                 if(VisibleLabel(name)) reserved[reservedCount++]=name;
             }
@@ -247,7 +247,7 @@ namespace Fief
                 }
                 else if(r.width>0)
                 {
-                    if(!ours && !OverMapUI(R(pin.x-7,pin.y-7,14,14)))
+                    if(!NamesVisible && !ours && !OverMapUI(R(pin.x-7,pin.y-7,14,14)))
                     {
                         Line(pin.x,pin.y,r.center.x,r.center.y,deep,2.8f);
                         Line(pin.x,pin.y,r.center.x,r.center.y,accent,1.2f);
@@ -280,7 +280,7 @@ namespace Fief
         void Campaign()
         {
             Head(R(169,98,1262,714),"统一完整领土",M.Unified?"主线完成   /   河湾重归一统":"主线任务   /   收复庄园外围的九片领土");
-            Label(R(761,134,581,49),$"已收复 {chapter.TerritoryGain} / 9      威望 +{chapter.Prestige}      可战 {M.Troops} 人",22,gold,Right);
+            Label(R(761,134,581,49),$"{NobleTitle.Name(chapter.Rank)}    已收复 {chapter.TerritoryGain} / 9    威望 {chapter.Prestige}    可战 {M.Troops} 人",22,gold,Right);
             for(int i=1;i<=District.Count;i++)
             {
                 District a=District.At(i);
@@ -311,9 +311,14 @@ namespace Fief
                 { Show(Page.Camp,i); return; }
             }
             Divide(213,690,1174);
-            Label(R(214,704,934,77),M.Unified?"九片领土已全部收复。各处建造点永久开放，可继续经营庄园。":
-                "从主庄园沿连线进军，接壤即可出征。点击任一据点查看详情。\n未接壤时只知道占领者。收复一片，永久开放当地建造点。",19,ivory);
-            if(Button(R(1150,717,231,51),"返回庄园",true)) Close();
+            if(M.Unified)
+            {
+                Label(R(214,704,672,77),"主线一已完成，解锁大地图。也可从庄园左侧的路牌进入。",20,mint);
+                if(Button(R(894,717,236,51),"打开大地图",true)) Show(Page.Atlas);
+            }
+            else Label(R(214,704,924,77),
+                "沿线接壤即可出征，收复后永久开放当地建造点。点击据点查看详情。\n未接壤时只知道占领者。收复全部九片领土后解锁大地图。",19,ivory);
+            if(Button(R(1150,717,231,51),"返回庄园",!M.Unified)) Close();
         }
 
         void DistrictIntel(District area)
@@ -385,7 +390,7 @@ namespace Fief
                 BeginStory(build ? StoryExit.Plot : StoryExit.Routes);
                 return;
             }
-            ShowVictoryDestination(build);
+            AfterPromotion(() => ShowVictoryDestination(build));
         }
 
         void ShowVictoryDestination(bool build)

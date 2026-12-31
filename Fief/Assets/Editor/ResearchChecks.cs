@@ -17,10 +17,13 @@ public static class ResearchChecks
         Paths();
         Planning();
         Buildings();
+        Keep();
         Economy();
         Combat();
         Recruitment();
-        UnityEngine.Debug.Log("[Fief] PASS: research paths, upgrades, income, combat and recruitment.");
+        MilitaryBranches();
+        FullResearchChecks.Run();
+        UnityEngine.Debug.Log("[Fief] PASS: research paths, upgrades, income, combat and recruitment. Keep: grades, nobles and housing.");
     }
 
     static void Paths()
@@ -51,7 +54,8 @@ public static class ResearchChecks
             m.ResearchMonths(Tech.Survey,m.FacilityOutput(1,0,1))==12 &&
             m.ResearchMonths(Tech.Escort,4)==5 && m.ResearchMonths(Tech.Fields,0)==0 &&
             m.AideLevel(1)==0 && m.ScienceDelta==3, "整条路线扣库存，进位，不实际派工");
-        for (int target=0;target<Tech.Count;target++)
+        // 原 17 项均为固定前置；新增的任二、互斥、待开放节点另测。
+        for (int target=0;target<=Tech.Survey;target++)
         {
             var copy=new Manor();
             int cost=copy.PathCost(target);
@@ -107,6 +111,41 @@ public static class ResearchChecks
         Check(poor.UpgradeDestination(Tech.Irrigation,-1)==4,"Ⅲ级引导先升Ⅱ");
         poor.Reward(0,8);
         Check(poor.Build(4) && poor.Level(4)==2 && !poor.Build(4), "学完Ⅲ也要先升Ⅱ");
+    }
+
+    static void Keep()
+    {
+        var m=new Manor();
+        Check(m.Level(0)==1 && m.UpgradeTech(0)==Tech.Timber && m.UpgradeBudget(0,Tech.Timber)==18 &&
+            m.UpgradeBudget(0,Tech.Stone)==54 && m.UpgradeBudget(0,Tech.Fields)==0, "主堡逐级预算");
+        Check(m.UpgradeDestination(Tech.Timber,0)==0 && m.UpgradeDestination(Tech.Stone,0)==0 &&
+            m.UpgradeDestination(Tech.Timber,-1)==1 && m.UpgradeDestination(-1,0)==-1, "主堡与未选建筑分开");
+        m.Reward(0,5,18);
+        Check(!m.Build(0) && m.Research(Tech.Timber) && !m.Build(0) && m.Gold==17 &&
+            m.Count(2)==1 && m.BuildCount==0, "研究与余额不足都不赠人");
+        m.Reward(0,1);
+        int food=m.FoodDelta;
+        Check(m.Build(0) && m.Level(0)==2 && m.Gold==0 && m.Count(2)==2 && m.Waiting(2)==1 &&
+            m.HousingUsed==10 && m.HousingCap==14 && m.SerfPrice==15 && m.FoodDelta==food-2,
+            "主堡Ⅱ：新增贵族占五空间，四空位暂等房，照计口粮和购人价");
+        m.Reward(0,36);
+        Check(!m.Build(0) && m.UpgradeTech(0)==Tech.Stone && m.UpgradeBudget(0,Tech.Stone)==36 &&
+            m.Research(Tech.Stone) && m.UpgradeDestination(Tech.Stone,-1)==0, "主堡可直升Ⅲ时优先于Ⅰ级建筑");
+        Check(m.Build(0) && m.Level(0)==3 && !m.Build(0) && !m.Demolish(0) && !m.Build(0,false) &&
+            m.Cost(0)==0 && m.Gold==0 && m.BuildCount==2 && m.Count(2)==3 && m.Waiting(2)==2 &&
+            m.TroopCap==60 && m.Recruits==1 && m.Capacity(0)==0 && m.JobOf(0)<0, "主堡Ⅲ封顶，不加容量、兵或岗位");
+        m.Reward(0,12);
+        m.Arrive(1); // 农奴先用掉 1 空间，首栋住宅扩建后仅余 9 空间。
+        Check(m.Move(-1,2,1) && !m.Move(-1,2,2) && m.Build(5) && m.Waiting(2)==1 &&
+            m.SiteWorkers(-1,2)==1 && m.Build(6) && m.Waiting(2)==0 && m.SiteWorkers(-1,2)==2 &&
+            m.SiteWorkers(1,2)==1 && m.Move(-1,2,2), "扩房后依次入住，不自动调岗");
+
+        var full=new Manor();
+        full.Reward(0,12,18);
+        full.Arrive(6);
+        Check(full.Build(7,false) && full.HousingCap-full.HousingUsed==5 && full.Research(Tech.Timber) &&
+            full.Research(Tech.Stone) && full.Build(0) && full.Level(0)==2 && full.HousingUsed==full.HousingCap &&
+            full.Count(2)==2 && full.SiteWorkers(-1,2)==2, "科技已全学仍逐级施工，五空位恰好入住");
     }
 
     static void Economy()
@@ -206,5 +245,76 @@ public static class ResearchChecks
         Check(m.Build(2) && m.TroopCap==80 && m.MusterBonus==2, "兵营扩建改变门槛");
         m.Reward(0,-100);
         Check(m.Recruits==0 && m.MusterBonus==0 && m.MusterPotential==0, "缺金不发");
+    }
+
+    static void MilitaryBranches()
+    {
+        var account=Army(9).Capture();
+        account.Manor.Wounded=2;
+        var m=Chapter.Restore(account).M;
+        Check(m.Upkeep==2 && m.UpkeepSaved==0 && m.Research(Tech.Camp) && m.Research(Tech.Muster)
+            && m.Research(Tech.Market) && m.Research(Tech.Audit), "军饷稽核跨树研究");
+        Check(m.Upkeep==1 && m.UpkeepSaved==1 && m.UpkeepFor(72)==7 && m.UpkeepFor(79)==9,
+            "伤兵计费，容量内九折，超编原价，合计向上取整");
+        int gold=m.Gold;
+        m.EndMonth();
+        Check(m.Gold==gold, "11 名在册实扣 1 金，与庄租抵消");
+
+        var plain=Army(12,1);
+        var wedge=Army(12,1);
+        foreach(var ch in new[]{plain,wedge})
+        {
+            Check(ch.M.Research(Tech.Shields) && ch.M.Research(Tech.Assault) && ch.M.Research(Tech.Screen)
+                && (ch!=wedge || ch.M.Research(Tech.Wedge)) && ch.Attack() && ch.StartBattle(Order.Attack,0),
+                "破阵楔形同种子对照");
+        }
+        // 跨过半血的那拍未加成，下一拍在合击训练之后乘 1.08。
+        while(!plain.Fight.Finished && plain.Fight.EnemyPower*2>=plain.Fight.EnemyStartPower)
+        {
+            double next=plain.Fight.NextTime;
+            plain.AdvanceBattle(next);
+            wedge.AdvanceBattle(next);
+            Check(Near(plain.Fight.EnemyPower,wedge.Fight.EnemyPower), "敌军半血以上不加成");
+        }
+        double hp=plain.Fight.EnemyPower;
+        plain.AdvanceBattle(plain.Fight.NextTime);
+        wedge.AdvanceBattle(wedge.Fight.NextTime);
+        Check(hp>plain.Fight.EnemyPower && Near((hp-plain.Fight.EnemyPower)*1.08,hp-wedge.Fight.EnemyPower),
+            "按拍前敌军军力判定破阵");
+
+        Chapter Fight(int troops,bool medicine,bool recovery,bool withdraw=false)
+        {
+            var state=Army(troops).Capture();
+            state.Manor.Reclaimed=true;
+            state.Manor.Holdings=District.At(3).Bit|District.At(8).Bit;
+            var ch=Chapter.Restore(state);
+            foreach(int id in new[]{Tech.Fields,Tech.Camp,Tech.Supply,Tech.Shields,Tech.Assault,Tech.Muster})
+                Check(ch.M.Research(id),"救护研究路径");
+            if(medicine) Check(ch.M.Research(Tech.Medicine,true),"确认战地救护");
+            if(recovery) Check(ch.M.Research(Tech.Recovery),"收容研究路径");
+            Check(ch.Attack(9) && ch.StartBattle(Order.Attack,0),"暮湖战损对照");
+            if(withdraw) ch.HoldRetreat(true,5);
+            ch.AdvanceBattle(240);
+            return ch;
+        }
+        var old=Fight(5,false,false).Fight;
+        var aid=Fight(5,true,false).Fight;
+        var rescued=Fight(5,true,true);
+        var saved=rescued.Fight;
+        Check(old.Result==Outcome.Defeat && old.Losses==5 && aid.Losses==4 && aid.SavedFromLosses==1
+            && aid.Killed==3 && saved.Losses==4 && saved.Wounded==2 && saved.Killed==2 && saved.SavedFromDeath==1
+            && saved.Result==old.Result && Near(saved.EnemyPower,old.EnemyPower) && saved.EnemyLosses==old.EnemyLosses,
+            "救护先减总伤亡，战后收容只将阵亡转伤，不改变胜负与敌损");
+        var restored=Chapter.Restore(rescued.Capture());
+        int recruits=restored.M.Recruits;
+        Check(restored.M.Troops==1 && restored.M.Wounded==2 && recruits==3,"读档保留未伤和伤兵，收容不赠兵");
+        restored.EndMonth();
+        Check(restored.M.Troops==3+recruits && restored.M.Wounded==0,"收容伤兵照常归队");
+        var retreat=Fight(24,true,true,true).Fight;
+        Check(retreat.Result==Outcome.Withdrawn && retreat.Losses>0 && retreat.Wounded==(retreat.Losses*60+50)/100
+            && retreat.Losses==(int)Math.Round(24*(retreat.StartPower-retreat.Power)/retreat.StartPower*.8,MidpointRounding.AwayFromZero),
+            "撤退救护取整前减伤亡，伤兵占六成");
+        var victory=Fight(90,true,true).Fight;
+        Check(victory.Won && victory.Wounded==(victory.Losses*80+50)/100, "胜利收容伤兵占八成");
     }
 }

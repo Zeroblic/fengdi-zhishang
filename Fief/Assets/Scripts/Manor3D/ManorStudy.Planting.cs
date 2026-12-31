@@ -67,7 +67,13 @@ namespace Fief
         void Wheat()
         {
             Fence(Plot(-14,-11.35f),Plot(14,-11.35f));
-            Fence(Plot(14,-11.35f),Plot(14,11.35f));
+            if(integrated){
+                // Leave separate approaches to the grain store and the mill.
+                // Seven posts instead of eleven: preserve the tree placement stream.
+                Fence(Plot(14,-4.35f),Plot(14,1.85f));
+                Fence(Plot(14,8.55f),Plot(14,11.35f));
+                for(int k=0;k<8;k++) Pick();
+            }else Fence(Plot(14,-11.35f),Plot(14,11.35f));
             Fence(Plot(14,11.35f),Plot(-14,11.35f));
             Fence(Plot(-14,11.35f),Plot(-14,6.5f));
             Fence(Plot(-14,2.5f),Plot(-14,-11.35f));
@@ -123,28 +129,22 @@ namespace Fief
         }
         void Village()
         {
-            var seat=new Vector3(SeatX,SeatH,SeatZ);
-            Bailey.Build(transform,seat,stone,wood,red);
-            var slate=Mat("Slate",Dye(0x878a93),"roof_slates_02");
             if(detailed){
-                var tower=Place("D01",-24.5f,28.9f,9.9f,70,-.15f);
-                tower.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(.94f,.945f,.965f);
-                Bailey.Roof(transform,tower.transform.position,slate,wood,red,true);
-                Place("D05",-13.8f,28.6f,11.7f,15);
+                BuildKeep(1);
                 if(!integrated){
                     var home=Place("D04",-4.2f,1.45f,7.4f,102);
-                Chimney(home.transform,new(-.0745f,1.173f,-.485f),.875f);
-                home.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(.93f,.884f,.827f);
-                Place("D04",-4,-15.5f,7.9f,70);
-                Place("D03",20,-9,9.75f,18);
+                    Chimney(home.transform,new(-.0745f,1.173f,-.485f),.875f);
+                    home.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(.93f,.884f,.827f);
+                    Place("D04",-4,-15.5f,7.9f,70);
+                    Place("D03",20,-9,9.75f,18);
                 }
-                Chimney(tower.transform,new(.104f,1.196f,.255f),1.13f);
                 Place("D02",-20.6f,4.9f,11.65f,90,-.34f);
                 Place("D02",29.2f,6.4f,7.45f,70,-.31f);
             }else{
+                Bailey.Build(transform,new Vector3(SeatX,SeatH,SeatZ),stone,wood,red);
                 var tower=Place("B01",-24.1f,28.9f,10.3f,0,-.25f);
                 tower.transform.localScale=Vector3.Scale(tower.transform.localScale,new(1,1.35f,1));
-                Bailey.Roof(transform,tower.transform.position,slate,wood,red);
+                Bailey.Roof(transform,tower.transform.position,Mat("Slate",Dye(0x878a93),"roof_slates_02"),wood,red);
                 var blocks=tower.GetComponent<MeshRenderer>().sharedMaterial;
                 blocks.color=new Color(1.30f,1.30f,1.37f);
                 blocks.SetFloat("_Style",4);
@@ -165,7 +165,10 @@ namespace Fief
             }
             Place("L02",6,-5,2.26f,0,-.05f);
             var bridge=kit.Place(transform,"L01",new Vector3(-54.75f,-2.96f,Ford-.66f),26.6f);
-            if(detailed) bridge.GetComponent<MeshRenderer>().sharedMaterial.color=new Color(.84f,.855f,.864f);
+            if(detailed) {
+                crossing=bridge.GetComponent<MeshRenderer>().sharedMaterial;
+                crossing.color=new Color(.84f,.855f,.864f);
+            }
             if(!integrated){
             Place("O02",64,50,5.45f,-25,-.6f);
             Place("O01",-86,20,7.8f,23,-.33f);

@@ -12,6 +12,8 @@ namespace Fief
             Panel(R(246,56,1108,780));
             string result = f.Won ? (M.Unified ? "主线完成  ·  统一完整领土" : "胜利  ·  收复"+chapter.Target.Name) :
                 f.Result == Outcome.Withdrawn ? "主动撤退" : "我军溃退";
+            if (chapter.DefenseFight) result=f.Won?"守住了主庄园":"主庄园沦陷";
+            if (chapter.InterceptFight) result=f.Won?"截击得手  ·  前锋溃散":f.Result==Outcome.Withdrawn?"截击撤回":"截击失利";
             Label(R(304,91,295,38),chapter.Target.Battlefield+"   /   战报",20,gold);
             Label(R(304,130,680,56),result,41,f.Won?mint:ivory,Left,true);
             Label(R(930,103,366,40),Date,20,muted,Right);
@@ -24,6 +26,12 @@ namespace Fief
             Divide(304,704,992);
             if (Button(R(361,737,278,58),detailOpen?"返回战报":"军力曲线与战术记录"))
                 detailOpen = !detailOpen;
+            if (WorldBattle)
+            {
+                string next=chapter.WorldLost || chapter.WorldWon?"查看结局":"返回局势";
+                if (Button(R(961,737,278,58),next,true)) BattleBack();
+                return;
+            }
             if (Button(R(661,737,278,58),f.Won?(M.Unified?"查看统一全图":"返回庄园"):"返回敌情"))
             {
                 detailOpen = false;
@@ -49,12 +57,25 @@ namespace Fief
             Row(283,"我方常规军",mint,f.Army,f.Wounded,f.Killed,f.StartPower,f.Power);
             Row(367,chapter.Target.Holder,coral,f.Enemy,f.EnemyWounded,f.EnemyKilled,f.EnemyStartPower,f.EnemyPower);
             Label(R(311,458,970,43),$"本月可战 {M.Troops} 人    /    {ReinforcementForecast}",22,mint,Left,true);
-            Label(R(311,507,970,40),$"在册 {M.Roster} 人，含伤兵 {M.Wounded} 人。伤兵照付军费，仍占容量。",18,muted);
+            string rescue=M.Researched(Tech.Medicine) ? $"救护减伤亡 {f.SavedFromLosses} 人" : "";
+            if(M.Researched(Tech.Recovery)) rescue+=$"    收容转伤 {f.SavedFromDeath} 人";
+            if(rescue.Length>0) Label(R(916,458,372,43),rescue,18,gold,Right);
+            Label(R(311,507,650,40),$"在册 {M.Roster} 人，含伤兵 {M.Wounded} 人。伤兵照付军费，仍占容量。",18,muted);
             Label(R(980,507,308,40),$"本月军费   {f.UpkeepBefore} → {M.Upkeep} 金",19,ivory,Right);
             bool arrivals=f.Won && chapter.Target.Freemen>0;
             int y=arrivals?554:570, height=arrivals?135:108;
             Fill(R(304,y,992,height),C(0x0e201e));
             Fill(R(304,y,4,height),brass);
+            if (WorldBattle)
+            {
+                Label(R(333,y+8,935,42),chapter.WorldSummary,22,gold);
+                string line=chapter.InterceptFight?"本月不能再截击。军队伤亡已计入庄园，未占领新领地。":
+                    chapter.WorldLost?"城门失守，河湾庄园的历程到此结束。":
+                    chapter.WorldWon?"围城已解，河湾重归平静。":"敌军退走了，趁机整顿守军。";
+                if (f.RotationTriggered) line+="    ·    城门轮防回复 8% 军力";
+                Label(R(333,627,935,37),line,19,ivory);
+                return;
+            }
             Label(R(333,y+8,935,42),f.Won ?
                 chapter.Target.Spoils + $"     ·     统一完整领土   {chapter.TerritoryGain}/9" :
                 $"未取得{chapter.Target.Name}，本次没有奖励。",22,gold);

@@ -6,14 +6,13 @@ namespace Fief
 {
     public sealed partial class ManorStudy
     {
-        // The keep (0) belongs to the permanent scenery. Never infer occupants
-        // from the housing model: the manor pools beds, but assigns jobs by site.
+        // The manor pools beds, but assigns jobs by site.
         readonly Transform[] villageLots = new Transform[Manor.EastBank];
         readonly (int level, int use, int workers, int capacity, int wing, bool winter)[] villageState =
             new (int, int, int, int, int, bool)[Manor.EastBank];
         Material barley, lush, straw, soil, richSoil, lantern, channel;
         GameObject familyTent, homeSmoke;
-        Vector3 smokeAnchor;
+
 
         void JobMaterials()
         {
@@ -29,7 +28,7 @@ namespace Fief
             straw = CropTint("Winter straw", new Color(.84f,.81f,1.08f));
             soil = Mat("Tilled rows", new Color(1.17f,1.07f,.91f), "farm_furrows");
             richSoil = Mat("Alluvial rows", new Color(.81f,.88f,.68f), "farm_furrows");
-            lantern = Mat("Warm lantern glass", new Color(6.4f,2.75f,.52f));
+            lantern = Mat("Warm lantern glass", new Color(2.35f,1.23f,.39f));
             channel = Mat("Irrigation water", Dye(0x78acaf));
         }
 
@@ -62,8 +61,10 @@ namespace Fief
         void SyncJobs(Manor manor)
         {
             JobMaterials();
+            BuildKeep(manor.Level(0));
             if (!familyTent)
                 familyTent = JobModel(transform, "Settler tent", "O01", new(-14.7f,-3.7f), 4.7f, 18);
+            if(familyTent.activeSelf!=(manor.Tents>0)) lightDirty=true;
             familyTent.SetActive(manor.Tents > 0);
             for (int id = 1; id < Manor.EastBank; id++)
             {
@@ -85,6 +86,7 @@ namespace Fief
                     else PopulateParcel(group, manor, id);
                 }
                 villageState[id] = state;
+                lightDirty=true;
             }
         }
 
@@ -93,31 +95,39 @@ namespace Fief
             var p = Parcel(id);
             string tag = $"Site {id} ";
             int level = manor.Level(id), wing = manor.AideLevel(id);
-            (string asset, float span, float yaw, Vector2 annex, Vector2 helper, float front) = id switch
-            {
-                1 => ("B04", 6.6f, 0f, new Vector2(-4.3f,2.5f), new Vector2(5.6f,-.6f), 3.8f),
-                2 => ("B05",12.3f, 7f, new Vector2(1.6f,4.4f), new Vector2(8.7f,.45f), 3.45f),
-                _ => ("D03",9.75f,18f, new Vector2(2.8f,3.7f), new Vector2(8.4f,2.2f), 2.25f)
-            };
-            float gain = 1 + .064f*(level-1);
-            var main = JobModel(parent, tag+"Facility", asset, p, span*gain, yaw);
-            if (id == 2) main.GetComponent<MeshRenderer>().sharedMaterial.color = new Color(1.29f,1.24f,1.21f);
-            if (level >= 3) JobModel(parent, tag+"Annex", asset, p+annex, span*.61f, yaw);
-            if (wing > 0) JobModel(parent, tag+"Aide", "B06", p+helper, 3.18f+wing*.43f, 5);
+            var (asset,span,turn,yaw,front) = Hall(id,level);
+            var main = JobModel(parent, tag+"Facility", asset, p, span, turn);
+            RememberBody(id,main,span);
+            if (id == 2 || (id == 3 && level == 3))
+                main.GetComponent<MeshRenderer>().sharedMaterial.color = new Color(1.18f,1.15f,1.12f);
+            accessories[id]=default;
+            if (wing > 0) PlaceWing(parent,id,wing);
             // A staffed assistant wing without a main worker never lights a lantern.
             for (int i = 0; i < manor.MainWorkers(id); i++)
             {
-                float dx = (i-(manor.Capacity(id)-1)*.5f)*1.06f;
-                var q = Quaternion.Euler(0,yaw,0)*new Vector3(dx,0,-front*gain);
+                // Leave the stairs clear. Fill the two sides before the far post.
+                float dx = i switch { 0=>-1.59f, 1=>1.59f, _=>-2.58f };
+                var q = Quaternion.Euler(0,yaw,0)*new Vector3(dx,0,-front);
                 var foot = At(p.x+q.x, p.y+q.z);
-                var top = foot + Vector3.up*1.97f;
-                var post = new Batch();
-                post.Board(foot-Vector3.up*.1f, top, .135f, .135f, Type);
-                post.Board(top,top+Vector3.up*.10f,.62f,.62f,Type);
-                post.Board(top+Vector3.up*.65f,top+Vector3.up*.78f,.66f,.66f,Type);
-                JobMesh(parent, post.Bake("Lantern stand"), wood);
-                var flame = new Batch();
-                flame.Board(top+Vector3.up*.10f, top+Vector3.up*.65f,.46f,.46f, Type);
+                var y=Vector3.up;
+                var top=foot+y*1.68f;
+                var post=new Batch();
+                var iron=Dye(0x675342);
+                post.Board(foot-y*.12f,top,.13f,.13f,Type);
+                post.Board(foot,foot+y*.27f,.225f,.225f,iron);
+                post.Board(top-y*.12f,top+y*.02f,.48f,.48f,iron);
+                post.Board(top+y*.49f,top+y*.57f,.55f,.55f,iron);
+                for(int j=0;j<4;j++)
+                {
+                    var edge=new Vector3(j%2==0 ? -.185f : .185f,0,j<2 ? -.185f : .185f);
+                    post.Board(top+edge,top+edge+y*.5f,.044f,.044f,iron);
+                    post.Board(top+edge*1.33f+y*.54f,top+y*.78f,.105f,.105f,Gold);
+                }
+                post.Board(top+y*.58f,top+y*.69f,.32f,.32f,iron);
+                post.Board(top+y*.7f,top+y*.86f,.116f,.116f,Gold);
+                JobMesh(parent,post.Bake("Lantern stand"),wood);
+                var flame=new Batch();
+                flame.Board(top+y*.02f,top+y*.49f,.354f,.354f,Type);
                 JobMesh(parent, flame.Bake(tag+"Lamp "+(i+1)), lantern, false);
             }
         }
@@ -126,6 +136,7 @@ namespace Fief
         // transient objects under parent so demolition also clears their meshes.
         void PopulateParcel(Transform parent, Manor manor, int id)
         {
+            bodies[id]=accessories[id]=default;
             if (!manor.OpenLand(id)) return;
             JobMaterials();
             int level = manor.Level(id);
@@ -148,20 +159,19 @@ namespace Fief
             else if (manor.JobOf(id) < 0)
             {
                 float yaw = id == 5 ? 102 : id == 6 ? 70 : 70 + (id*13)%41;
-                float w = (id == 5 ? 7.4f : id == 6 ? 7.9f : 8.1f) + (level-1)*.56f;
-                var cottage = JobModel(parent, tag+"House", "D04", p, w, yaw);
-                cottage.GetComponent<MeshRenderer>().sharedMaterial.color = new Color(.93f,.884f,.827f);
-                if (level >= 3)
-                    JobModel(parent, tag+"Annex", "D04", p+new Vector2(id==6 ? -3.26f : 3.26f,2.96f), w*.57f,yaw-10);
+                if (level==2) yaw+=8;
+                if (level==3) yaw+=90; // T12's door faces the opposite side axis.
+                float w = (id == 5 ? 7.4f : id == 6 ? 7.9f : 8.1f) + (level-1)*.9f;
+                var cottage = JobModel(parent, tag+"House", HomeArt(level), p, w, yaw);
+                RememberBody(id,cottage,w);
+                if (level==1)
+                    cottage.GetComponent<MeshRenderer>().sharedMaterial.color = new Color(.93f,.884f,.827f);
                 if (id == 5)
                 {
-                    // The preview's wisp vertices are in map coordinates. Keep one
-                    // wisp for the permanent dwelling and move it on upgrade/load.
-                    var exit = new Vector3(-.0745f,1.173f,-.485f);
-                    var now = cottage.transform.TransformPoint(exit);
-                    if (!homeSmoke) homeSmoke = Chimney(cottage.transform,exit,.875f);
-                    else homeSmoke.transform.position += now-smokeAnchor;
-                    smokeAnchor = now;
+                    // Only the thatched cottage has its chimney at this position.
+                    if (level==1 && !homeSmoke)
+                        homeSmoke=Chimney(cottage.transform,new(-.0745f,1.173f,-.485f),.875f);
+                    if(homeSmoke) homeSmoke.SetActive(level==1);
                 }
             }
             else
@@ -169,7 +179,7 @@ namespace Fief
                 var field = JobGroup(parent,tag+"Field");
                 bool rich = manor.FarmBonus(id) > 0;
                 JobMesh(field, Furrows(p,id), rich ? richSoil : soil, false);
-                if (level >= 2) JobModel(field,tag+"Shed","B06",FieldPoint(p,id,4.35f,3.05f),2.68f,8);
+                FieldHouse(field,id,level);
                 if (level >= 3) Ditch(field,p,id);
                 int cap = manor.Capacity(id);
                 for (int i=0;i<manor.MainWorkers(id);i++)
@@ -184,7 +194,8 @@ namespace Fief
         // 1, 2 and 3. Reassigning workers never bakes the large wheat mesh again.
         readonly Transform[] grainBands = new Transform[Manor.MaxLevel];
         readonly MeshRenderer[] wheatStrips = new MeshRenderer[6];
-        GameObject homeShed, homeDitch;
+        GameObject homeDitch;
+        Transform farmstead;
         void SyncHomeField(Manor manor)
         {
             const int id = 4;
@@ -195,12 +206,16 @@ namespace Fief
                 JobMesh(field, Furrows(p,id), soil, false);
                 for (int i=0;i<grainBands.Length;i++)
                     grainBands[i]=JobGroup(field,"Site 4 Grain "+(i+1));
-                homeShed = JobModel(field,"Site 4 Shed","B06",FieldPoint(p,id,16.15f,4.25f),4.1f,-12);
                 homeDitch = Ditch(field,p,id);
                 for (int i=0;i<wheatStrips.Length;i++)
                     wheatStrips[i]=Sow(field,p,id,i*10,(i+1)*10,"Wheat rows "+i,barley);
             }
-            homeShed.SetActive(manor.Level(id)>=2);
+            if (!farmstead || villageState[id].level!=manor.Level(id))
+            {
+                Retire(ref farmstead);
+                farmstead=JobGroup(villageLots[id],"Field house");
+                FieldHouse(farmstead,id,manor.Level(id));
+            }
             homeDitch.SetActive(manor.Level(id)>=3);
             int cap=manor.Capacity(id), occupied=manor.MainWorkers(id);
             var grain = CropMaterial(manor,id);
@@ -315,21 +330,24 @@ namespace Fief
         {
             if (!parent) return false;
             var nodes=parent.GetComponentsInChildren<Transform>();
-            bool Drawn(string key)
+            bool Drawn(string key,string model=null)
             {
                 string name=$"Site {id} {key}";
                 foreach (var node in nodes)
                     if (node.name==name)
                         foreach (var r in node.GetComponentsInChildren<MeshRenderer>())
-                            if (r.enabled && r.sharedMaterial && r.GetComponent<MeshFilter>().sharedMesh) return true;
+                            if (r.enabled && r.sharedMaterial && r.GetComponent<MeshFilter>().sharedMesh is Mesh mesh &&
+                                (model==null || mesh.name=="Tripo "+model)) return true;
                 return false;
             }
             int level=manor.Level(id);
             bool farm=level>0 && manor.JobOf(id)==0, hall=Manor.HasAideWing(id);
-            if (Drawn("Empty")!=(level==0) || Drawn("Facility")!=hall ||
-                Drawn("House")!=(level>0 && !farm && !hall) || Drawn("Field")!=farm ||
-                Drawn("Aide")!=(manor.AideLevel(id)>0) || Drawn("Annex")!=(!farm && level>=3) ||
-                Drawn("Shed")!=(farm && level>=2) || Drawn("Ditch")!=(farm && level>=3)) return false;
+            if(id==0) return Drawn("Keep",KeepArt(level)) && keepGrade==level;
+            int wing=manor.AideLevel(id);
+            if (Drawn("Empty")!=(level==0) || Drawn("Facility",hall ? Hall(id,level).model : null)!=hall ||
+                Drawn("House",HomeArt(level))!=(level>0 && !farm && !hall) || Drawn("Field")!=farm ||
+                Drawn("Aide",wing>0 ? WingArt(wing) : null)!=(wing>0) ||
+                Drawn("Shed",farm ? FieldArt(level) : null)!=farm || Drawn("Ditch")!=(farm && level>=3)) return false;
             int workers=manor.MainWorkers(id);
             for (int i=1;i<=Manor.MaxLevel;i++)
                 if (Drawn("Grain "+i)!=(farm && i<=workers) || Drawn("Lamp "+i)!=(hall && i<=workers)) return false;
@@ -339,7 +357,7 @@ namespace Fief
         internal bool CheckVillage(Manor manor, out string summary)
         {
             int lamps=0, aides=0, crops=0, fields=0, houses=0;
-            bool ok=familyTent && familyTent.activeSelf==(manor.Tents>0);
+            bool ok=familyTent && familyTent.activeSelf==(manor.Tents>0) && CheckParcel(villageLots[0],manor,0);
             for (int id=1;id<Manor.EastBank;id++)
             {
                 if (!CheckParcel(villageLots[id],manor,id)) { summary="failed lot "+id; return false; }
@@ -353,7 +371,7 @@ namespace Fief
             int shown=0;
             foreach (var strip in wheatStrips)
                 if (strip && strip.enabled && strip.gameObject.activeInHierarchy) shown++;
-            summary=$"lamps={lamps} wings={aides} houses={houses} fields={fields} planted={crops} strips={shown}/6 tents={manor.Tents}";
+            summary=$"keep={keepGrade} lamps={lamps} wings={aides} houses={houses} fields={fields} planted={crops} strips={shown}/6 tents={manor.Tents}";
             return ok && shown*manor.Capacity(4)==manor.MainWorkers(4)*wheatStrips.Length;
         }
     }

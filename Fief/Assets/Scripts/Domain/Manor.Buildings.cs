@@ -33,13 +33,14 @@ namespace Fief
         }
         public string SiteName(int id) => id switch
         {
+            Ford => "渡口工地",
             >= EastBank => OutlyingName(id),
             7 when farms[id] => "新田",
             8 when !farms[id] => "南住宅",
             9 when !farms[id] => "河畔住宅",
             _ => Names[id]
         };
-        public int Level(int id) => levels[id];
+        public int Level(int id) => id == Ford ? (FordOpen ? 1 : 0) : levels[id];
         public int BuildCount { get; private set; }
         public const int MaxLevel = 3;
         public static string Grade(int level) => level switch { 1 => "Ⅰ", 2 => "Ⅱ", 3 => "Ⅲ", _ => "" };
@@ -53,16 +54,19 @@ namespace Fief
             _ => target == 2 ? Tech.Timber : Tech.Stone
         };
 
-        public int UpgradeTech(int id) => id > 0 && id < levels.Length && Level(id) > 0 && Level(id) < MaxLevel
+        public int UpgradeTech(int id) => id >= 0 && id < levels.Length && Level(id) > 0 && Level(id) < MaxLevel
             ? RequiredTech(id, farms[id], Level(id) + 1) : -1;
 
         // 先选能直接升级的建筑。若先学了Ⅲ级而尚无Ⅱ级建筑，仍须从Ⅰ级升起。
         public int UpgradeDestination(int tech, int preferred)
         {
-            if (preferred>0 && UpgradeTech(preferred)==tech) return preferred;
+            if (!Tech.UnlocksBuilding(tech)) return -1;
+            if (preferred>=0 && UpgradeTech(preferred)==tech) return preferred;
             int fallback=-1;
-            for (int site=1; site<levels.Length; site++)
+            // 保留原科技页的默认顺序：天文台、住宅先于主堡（0），-1 才是无目标。
+            for (int i=1; i<=levels.Length; i++)
             {
+                int site=i%levels.Length;
                 if (UpgradeTech(site)==tech) return site;
                 if (Level(site)==1 && RequiredTech(site,farms[site],3)==tech && (fallback<0 || site==preferred))
                     fallback=site;
@@ -76,6 +80,7 @@ namespace Fief
             if (Level(id) == 0) return 0;
             return id switch
             {
+                Ford => FordCapacity,
                 1 or 2 => Level(id),
                 3 => B.MarketJobs + Level(id) - 1,
                 >= 4 when farms[id] => B.FieldJobs + Level(id) - 1,
@@ -86,6 +91,7 @@ namespace Fief
 
         public int Yield(int id)
         {
+            if (id == Ford) return 0;
             int level = Level(id);
             if (level == 0) return 0;
             return id switch
@@ -98,17 +104,22 @@ namespace Fief
             };
         }
 
-        public int Cost(int id)
+        // 只减住宅。石灰烧制管新建、河谷工尺管升级；优惠额向下取整，至少省 1 金。
+        static int HousePrice(int price) =>
+            System.Math.Max(1, price - System.Math.Max(1, price * 15 / 100));
+
+        public int Cost(int id, bool? farm = null)
         {
-            if (id <= 0 || id >= levels.Length || Level(id) >= MaxLevel) return 0;
-            if (Level(id) == 0) return B.NewSiteCost;
+            if (id < 0 || id >= levels.Length || Level(id) >= MaxLevel) return 0;
+            if (Level(id) == 0) return !(farm ?? farms[id]) && Researched(Tech.Lime)
+                ? HousePrice(B.NewSiteCost) : B.NewSiteCost;
             return UpgradePrice(id, Level(id)+1);
         }
 
         // 仅估算选中这栋到目标等级的实际施工支出，不包含科技或助手所。
         public int UpgradeBudget(int site, int tech)
         {
-            if (site<=0 || site>=levels.Length || Level(site)==0) return 0;
+            if (site<0 || site>=levels.Length || Level(site)==0) return 0;
             int total=0;
             for (int grade=Level(site)+1; grade<=MaxLevel; grade++)
             {
@@ -121,32 +132,35 @@ namespace Fief
         int UpgradePrice(int id, int target)
         {
             bool second = target == 2;
-            return id switch
+            int price = id switch
             {
+                0 => second ? B.KeepSecond : B.KeepThird,
                 1 => second ? B.StudySecond : B.StudyThird,
                 2 => second ? B.CampSecond : B.CampThird,
                 3 => second ? B.MarketSecond : B.MarketThird,
                 _ when farms[id] => second ? B.FieldUpgrade : B.FieldThird,
                 _ => second ? B.HouseUpgrade : B.HouseThird
             };
+            return id >= 5 && !farms[id] && HasEventTech(5) ? HousePrice(price) : price;
         }
 
-        public string BuildReason(int id)
+        public string BuildReason(int id, bool? farm = null)
         {
-            if (id <= 0 || id >= levels.Length) return "本次试玩未开放此处升级";
+            if (id < 0 || id >= levels.Length) return "本次试玩未开放此处升级";
             if (!OpenLand(id)) return "先收复" + District.OfSite(id).Name;
             if (Level(id) >= MaxLevel) return "已达试玩最高级";
             int tech = UpgradeTech(id);
             if (tech >= 0 && !Researched(tech)) return "先研究「" + Tech.At(tech).Name + "」";
-            if (Gold < Cost(id)) return $"还差 {Cost(id) - Gold} 金";
+            int price = Cost(id, farm);
+            if (Gold < price) return $"还差 {price - Gold} 金";
             return "";
         }
-        public bool CanBuild(int id) => BuildReason(id).Length == 0;
+        public bool CanBuild(int id, bool? farm = null) => BuildReason(id, farm).Length == 0;
 
         public bool Build(int id, bool farm)
         {
             if (id < 7 || id > District.LastSite || Level(id) != 0) return Reject("只能在空地上选择建筑");
-            string reason = BuildReason(id);
+            string reason = BuildReason(id, farm);
             if (reason != "") return Reject(reason);
             farms[id] = farm;
             return Build(id);
@@ -161,8 +175,11 @@ namespace Fief
             levels[id]++;
             BuildCount++;
             Message = SiteName(id) + (Level(id) == 1 ? "建成" : $"升至{Grade(Level(id))}级") + $"，支付 {cost} 金";
+            // 升堡奖励按到达顺序排在末尾。只在本次施工成功时发放，不挂在等级读取上。
+            if (id == 0) AddPeople(0, 0, 1);
             if (JobOf(id) < 0) HouseQueue();
-            if (Housed > housed) Message += $"，新入住 {Housed - housed} 人";
+            if (id == 0) Message += "，贵族 +1" + (people[^1].Housed ? "，已入住，等待派工" : "，暂住帐篷等房");
+            else if (Housed > housed) Message += $"，新入住 {Housed - housed} 人";
             if (Harvest != harvest) Message += $"，预计收成 {harvest} → {Harvest}";
             return true;
         }

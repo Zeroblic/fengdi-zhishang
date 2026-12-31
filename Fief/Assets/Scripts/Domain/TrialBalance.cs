@@ -19,6 +19,7 @@ namespace Fief
         internal const int MarketSecond = 8, MarketThird = 14;
         internal const int StudySecond = 8, StudyThird = 14;
         internal const int CampSecond = 10, CampThird = 16;
+        internal const int KeepSecond = 18, KeepThird = 36;
         internal const int CapacityBonus = 10;
         // 试玩：按整栋主岗的基础产出计算，不把科技固定奖励和主堡补兵一起放大。
         internal const int AidePercent = 40;

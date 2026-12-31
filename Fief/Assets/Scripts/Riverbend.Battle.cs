@@ -11,12 +11,12 @@ namespace Fief
         };
         static string OrderResult(Skirmish.Sample beat) => OrderName(beat.Used) +
             (beat.Suppressed ? "受阻" : beat.Used!=Order.Trick ? "" : beat.TrickWorked ? "奏效" : "失手");
-        static (string name, Color color, string effect) EventInfo(BattleEvent e) => e switch
+        (string name, Color color, string effect) EventInfo(BattleEvent e) => e switch
         {
             BattleEvent.EnemyCharge => ("敌军冲锋",C(0xff7373),"防守迎击，借势反击"),
             BattleEvent.Divide => ("敌军分兵",C(0x77eb96),"中路空虚，正面进攻"),
             BattleEvent.EnemyCollapse => ("敌军溃败",C(0x77eb96),"敌军无力还击，趁势追击"),
-            BattleEvent.OurCollapse => ("我军溃败",C(0xff7373),"无力还击，切换防守或长按撤退"),
+            BattleEvent.OurCollapse => ("我军溃败",C(0xff7373),chapter.DefenseFight?"无力还击，切换防守稳住阵脚":"无力还击，切换防守或长按撤退"),
             BattleEvent.Rout => ("敌军局部溃逃",C(0x77eb96),"敌军反击减弱"),
             BattleEvent.Charge => ("我军高呼冲锋",C(0x77eb96),"进攻更有力"),
             BattleEvent.Opening => ("敌方阵脚不稳",C(0x77eb96),"奇袭更易得手"),
@@ -35,7 +35,7 @@ namespace Fief
             BattleEvent.Bulwark => ("敌军列盾",C(0xff7373),"正面难破，可奇袭侧翼"),
             BattleEvent.Encircle => ("敌军包抄",C(0xff7373),"侧翼受压，防守减弱，奇袭难以重创敌军"),
             BattleEvent.Breakthrough => ("敌军突袭",C(0xff7373),"来势凶猛，防守反击更强"),
-            BattleEvent.Barrage => ("密集齐射",C(0xff7373),"借河堤挡箭"),
+            BattleEvent.Barrage => ("密集齐射",C(0xff7373),$"借{chapter.Target.Cover}挡箭"),
             BattleEvent.Standoff => ("两军对峙",gold,"双方攻势放缓，奇袭难以重创敌军"),
             _ => ("怒吼对砍",gold,"双方攻势加剧")
         };
@@ -65,6 +65,15 @@ namespace Fief
         void Deploy()
         {
             if (!chapter.Attack(campId)) return;
+            EnterBattle();
+        }
+
+        bool WorldBattle => chapter.DefenseFight || chapter.InterceptFight;
+        // One entry for all battlefields. A province, an interception and a siege
+        // share the clock and tactics, but only the first can award land.
+        void EnterBattle()
+        {
+            if (chapter.WorldLost) { Checkpoint(); Show(Page.World); return; }
             openingOrder = null;
             drillStep = chapter.Fight.Result == Outcome.Preparing && !chapter.BattleGuideSeen ? 0 : -1;
             drillRetry = false;
@@ -79,9 +88,31 @@ namespace Fief
         void BattleBack()
         {
             if (chapter.Fight.Result == Outcome.Active) return;
+            if (WorldBattle)
+            {
+                if (chapter.DefenseFight && !chapter.Fight.Finished)
+                {
+                    if (drillStep>=0) FinishDrill();
+                    return;
+                }
+                if (!chapter.Fight.Finished) chapter.CancelDeployment();
+                else SaveBattleOutcome();
+                detailOpen=false;
+                Show(Page.World);
+                return;
+            }
             chapter.CancelDeployment();
             if (M.Owns(campId)) ReturnFromVictory(false);
             else Show(Page.Camp,campId);
+        }
+
+        // A report may be dismissed in the same frame as the last beat.
+        Skirmish savedOutcome;
+        void SaveBattleOutcome()
+        {
+            if (!WorldBattle || !chapter.Fight.Finished || chapter.Fight==savedOutcome) return;
+            Checkpoint();
+            savedOutcome=chapter.Fight;
         }
 
         void PickOrder(Order order)
@@ -128,7 +159,8 @@ namespace Fief
             {
                 soundedTick = -1;
                 openingSoundAt = double.PositiveInfinity;
-                Signal(f.Won ? (M.Unified ? Cue.Unify : Cue.Victory) :
+                SaveBattleOutcome();
+                Signal(f.Won ? (!WorldBattle && M.Unified ? Cue.Unify : Cue.Victory) :
                     f.Result == Outcome.Withdrawn ? Cue.Withdraw : Cue.Defeat);
                 return;
             }
@@ -197,7 +229,13 @@ namespace Fief
             Label(R(765,596,408,47),$"当前：{OrderName(f.Selected)}    下次 {next:0.0} 秒",21,gold,Right);
             Bar(65,650,1106,1-next*2,gold);
             OrderCards(f,65,681,354);
-            HoldButton(f);
+            if (chapter.DefenseFight)
+            {
+                Fill(R(1218,681,317,115),C(0x203630));
+                Label(R(1220,692,313,50),"坚守庄园",25,gold,Center,true);
+                Label(R(1220,739,313,41),f.RotationTriggered?"城门轮防已生效":"守庄不可撤退",18,ivory,Center);
+            }
+            else HoldButton(f);
         }
 
         void StrengthBar(float x,string title,double value,double max,Color color,bool enemy)
@@ -208,7 +246,7 @@ namespace Fief
             float width=(float)(592*value/max);
             Fill(R(x+(enemy?592-width:0),87,width,21),color);
             for(int i=1;i<5;i++) Fill(R(x+118.4f*i,87,2,21),deep);
-            Label(R(x,115,592,31),enemy?"当地守军":"常规军",16,muted,enemy?Right:Left);
+            Label(R(x,115,592,31),enemy?(WorldBattle?"来犯敌军":"当地守军"):"常规军",16,muted,enemy?Right:Left);
         }
 
         void FinishDrill()
@@ -237,31 +275,33 @@ namespace Fief
             Divide(235,348,1128);
             OrderCards(f,235,432,360);
             Label(R(235,612,1128,66),"实战每 0.5 秒结算一次，指令持续生效，不用连点。演练结束后可自由选择开场战术。",20,muted);
-            if(Button(R(235,699,258,56),"返回敌情")) { BattleBack(); return; }
+            if(!chapter.DefenseFight && Button(R(235,699,258,56),chapter.InterceptFight?"返回局势":"返回敌情")) { BattleBack(); return; }
             if(Button(R(1000,699,363,56),"跳过演练")) FinishDrill();
         }
 
         void PrepareField(Skirmish f)
         {
-            Head(R(176,105,1248,690),chapter.Target.Battlefield,"战前布阵    /    外围战斗");
+            Head(R(176,105,1248,690),chapter.Target.Battlefield,chapter.DefenseFight?"战前布阵    /    主庄园防御":chapter.InterceptFight?"战前布阵    /    截击前锋":"战前布阵    /    外围战斗");
             var plan=chapter.Target.Plan;
-            Label(R(235,218,725,44),$"出战 {f.Army} 人    /    军力 {f.StartPower:0.##}        {chapter.Target.Holder} {chapter.Target.Estimate}",23,ivory);
+            Label(R(235,218,725,44),$"出战 {f.Army} 人    /    军力 {f.StartPower:0.##}        {chapter.Target.Holder} {(WorldBattle?f.Enemy+" 人":chapter.Target.Estimate)}",23,ivory);
             string penalty=f.Penalty==0?"补给正常":(M.FoodShort?"缺粮 ":"")+(M.GoldShort?"缺金 ":"")+$"军力 −{f.Penalty}%";
-            if (f.TerrainBonus > 0) penalty += $"    /    {(chapter.Target.Lord?"领界测绘":"山地向导")} +{f.TerrainBonus}%";
+            if (f.TerrainBonus > 0) penalty += $"    /    {(chapter.DefenseFight?"本土设防":chapter.Target.Lord?"领界测绘":"山地向导")} +{f.TerrainBonus}%";
             Label(R(960,218,403,44),penalty,18,f.Penalty>0?coral:mint,Right);
             Fill(R(235,268,1128,66),C(0x213832));
             Fill(R(235,268,4,66),gold);
             TraitLine(R(255,268,530,66),plan);
             Fill(R(793,282,1,38),brass);
-            Label(R(821,268,530,66),$"地形    {plan.Ground}",20,ivory);
+            Label(R(821,268,530,66),chapter.DefenseFight?$"掩体    {chapter.Target.Cover}    /    {(f.Stakes?"首轮箭伤 −30%":"防守可挡箭")}":$"地形    {plan.Ground}",20,ivory);
             Divide(235,348,1128);
             Label(R(235,362,1128,62),"选择开场战术",26,ivory,Left,true);
             if (chapter.Target.Freemen>0) ArrivalPreview(R(466,362,531,62),chapter.Target);
             if (M.Wounded>0) Label(R(1060,362,303,62),$"另有 {M.Wounded} 名伤兵下月归队",19,gold,Right);
             OrderCards(f,235,432,360);
             Label(R(235,606,1128,38),"敌军会针对你常用的战术变招，留意预告。兵力悬殊时，弱方可能暂时溃败，无法还击。",20,ivory);
-            Label(R(235,645,1128,38),"军力受损会削弱攻势。每半秒交锋，点击或按 1 / 2 / 3 换招。不可暂停，长按 1 秒撤退。",18,muted);
-            if(Button(R(235,699,258,56),"返回敌情")) { BattleBack(); return; }
+            Label(R(235,645,1128,38),chapter.DefenseFight?
+                "每半秒交锋，点击或按 1 / 2 / 3 换招。守庄不能暂停或撤退。"+(M.Researched(Tech.Rotation)?"首次跌破半数未溃退，轮防回复 8% 军力。":""):
+                "军力受损会削弱攻势。每半秒交锋，点击或按 1 / 2 / 3 换招。不可暂停，长按 1 秒撤退。",18,muted);
+            if(!chapter.DefenseFight && Button(R(235,699,258,56),chapter.InterceptFight?"返回局势":"返回敌情")) { BattleBack(); return; }
             if(Button(R(520,699,258,56),"重温演练"))
             {
                 drillStep=0;
@@ -313,7 +353,7 @@ namespace Fief
             for(int i=0;i<3;i++) if(Over(R(x+i*(width+22),y,width,115))) hover=i;
             string help=hover switch
             {
-                _ when f.Situation==BattleEvent.OurCollapse => "我军溃败时只能防守减伤或长按撤退。稳住阵脚后，当前战术会继续生效。",
+                _ when f.Situation==BattleEvent.OurCollapse => chapter.DefenseFight?"我军溃败，切换防守减少损失，稳住阵脚后再反击。":"我军溃败时只能防守减伤或长按撤退。稳住阵脚后，当前战术会继续生效。",
                 _ when f.Situation==BattleEvent.EnemyCollapse => "敌军正在溃败，追击更有力。趁敌人无法还击，进攻压低敌军军力。",
                 0 when f.Situation==BattleEvent.Divide => "进攻  /  敌军分往两翼，正面进攻能重创中军。",
                 0 when f.Situation==BattleEvent.Bulwark => "进攻  /  敌方盾阵挡住正面攻势，可尝试奇袭侧翼。",

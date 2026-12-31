@@ -256,10 +256,10 @@ namespace Fief
                             switch (p.kind)
                             {
                                 case Kind.Fir: case Kind.Beech:
-                                    (p.kind==Kind.Fir?pine:oak).Plant(p.root,r,h,R(0,360));
+                                    (p.kind==Kind.Fir?pine:oak).Plant(p.root,r,h,R(0,360),p.tint);
                                     trees++;break;
                                 case Kind.Scrub:
-                                    oak.Plant(p.root-Up*h*.26f,r,h*1.44f,R(0,360));
+                                    oak.Plant(p.root,r,h,R(0,360),p.tint,true);
                                     bushes++;break;
                                 case Kind.Scree:
                                     Lobe(p.root-Up*h*.18f,r,h*1.18f,p.tint,6,true);

@@ -15,6 +15,26 @@ namespace Fief
             public Mesh mesh;
             public Material[] materials;
             public Vector3[] points;
+            public readonly Dictionary<float,Bounds> frames = new();
+
+            // Reservoir of measured frames, not rotated local AABBs. Recalling
+            // a worker or changing season should not scan 100k vertices again.
+            public Bounds Frame(float angle)
+            {
+                if(frames.TryGetValue(angle,out var cached)) return cached;
+                var turn=Quaternion.Euler(0,angle,0);
+                var low=turn*points[0];
+                var high=low;
+                foreach(var p in points)
+                {
+                    var q=turn*p;
+                    low=Vector3.Min(low,q);
+                    high=Vector3.Max(high,q);
+                }
+                var result=new Bounds((low+high)*.5f,high-low);
+                frames.Add(angle,result);
+                return result;
+            }
         }
 
         readonly Dictionary<string, Model> models = new();
@@ -136,18 +156,9 @@ namespace Fief
             float scale = width;
             if (extraYaw != 0f)
             {
-                // Rotating the AABB would overestimate the width of the tree crowns.
-                // Measure the actual silhouette once at placement, never per frame.
-                var low = turn * model.points[0];
-                var high = low;
-                foreach (var p in model.points)
-                {
-                    Vector3 q = turn * p;
-                    low = Vector3.Min(low, q);
-                    high = Vector3.Max(high, q);
-                }
-                scale = width / (high.x - low.x);
-                basePosition -= new Vector3(low.x + high.x, 0, low.z + high.z) * (.5f * scale);
+                var frame=model.Frame(extraYaw);
+                scale=width/frame.size.x;
+                basePosition-=new Vector3(frame.center.x,0,frame.center.z)*scale;
             }
             var instance = new GameObject("Tripo " + id);
             var tr = instance.transform;
@@ -161,6 +172,23 @@ namespace Fief
             instance.AddComponent<MeshFilter>().sharedMesh = model.mesh;
             instance.AddComponent<MeshRenderer>().sharedMaterials = model.materials;
             return instance;
+        }
+
+        // Review only: independently verify the world-space silhouette after
+        // parenting. The centre of a rotated Unity MeshRenderer can be offset.
+        public Vector3 WorldCentre(string id,Transform instance)
+        {
+            var points=models[id].points;
+            var matrix=instance.localToWorldMatrix;
+            var low=matrix.MultiplyPoint3x4(points[0]);
+            var high=low;
+            foreach(var point in points)
+            {
+                var world=matrix.MultiplyPoint3x4(point);
+                low=Vector3.Min(low,world);
+                high=Vector3.Max(high,world);
+            }
+            return (low+high)*.5f;
         }
 
         public void Dispose()

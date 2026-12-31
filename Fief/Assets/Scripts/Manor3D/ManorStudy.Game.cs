@@ -75,9 +75,12 @@ namespace Fief
             Survey(area,zoom,pan);
             // These methods cache per-parcel state. Covers construction,
             // demolition, reassignment, conquest, a fresh chapter and save loads.
+            DisplayGlade(zoom);
             PaintForest();
             SyncJobs(manor);
+            if(keepLight && !keepLight.IsCreated()) CastCourt(keepCourts[keepGrade-1]);
             SyncFrontier(manor);
+            CastVale();
         }
 
         void SurveyLand(){
@@ -115,6 +118,9 @@ namespace Fief
         }
         bool Reserved(float x,float z,float margin=0){
             if(!integrated) return false;
+            // Keep a sight line from the fixed south camera to the field's
+            // mill wheel. Front-row trees otherwise obscure it even at 8x.
+            if(Abs(x-52.5f)<3.6f+margin && z< -24 && z> -47) return true;
             for(int i=0;i<pads.Length;i++){
                 var p=pads[i];
                 float w=(i<lots.Length-7?7.3f:13.5f)+margin;

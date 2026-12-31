@@ -26,7 +26,7 @@ namespace Fief
         {
             var required=new HashSet<string>{
                 "Tripo D01","Tripo D02","Tripo D03","Tripo D04","Tripo D05","Tripo D06",
-                "Tripo B04","Tripo B05","Tripo L01","Tripo L02","Tripo O01","Tripo O02"
+                "Tripo T03","Tripo T06","Tripo T13","Tripo L01","Tripo L02","Tripo O01","Tripo O02"
             };
             for(int i=1;i<=12;i++) required.Add("Tripo V"+i.ToString("00"));
             int count=0, bad=0;
@@ -99,8 +99,6 @@ namespace Fief
                 return page==Page.Camp && campId==District.OfSite(site).Id;
             return site switch {
                 0 => page==Page.Ledger,
-                1 => page==Page.Study,
-                2 => page==Page.Army,
                 _ => page==Page.Site && selected==site
             };
         }
@@ -150,7 +148,7 @@ namespace Fief
                 var pin=Anchor(id);
                 bool open=M.OpenLand(id);
                 var label=open ? MarkerRect(id,SiteTitle(id)) : BannerRect(area);
-                bool hasLabel=!open || names;
+                bool hasLabel=!open || scale<4;
                 bool badge=!open && !shortPlate;
                 bool visible=projection && zoom==scale && ManageZoom==manage && NamesVisible==names &&
                     !OverMapUI(R(pin.x,pin.y,1,1)) && (!hasLabel || VisibleLabel(label));
@@ -184,7 +182,16 @@ namespace Fief
                 }
                 for(int k=0;k<(hasLabel?2:1);k++)
                 {
+                    if(k==1 && open && !manage)
+                    {
+                        // The first inspection focused the building. Test the compact
+                        // icon itself at the original scale, not the new nameplate.
+                        ResetMap();
+                        ZoomAt(mapArea.center,scale);
+                        MoveMap(-MapOffset(id)*scale);
+                    }
                     var target=k==0 ? pin : label.center;
+                    if(k==1 && open && !manage) target.x+=label.width*.3f;
                     // A badge is centred on the pin. Test a second, distinct point.
                     if(k==1 && badge) target.x+=label.width*.25f;
                     yield return Tap(target.x,target.y);
@@ -200,7 +207,7 @@ namespace Fief
             }
             int expected=unified ? 23 : 19;
             int hostile=unified?0:District.Count;
-            int expectedLabels=(names ? expected-hostile : 0)+(shortPlate ? hostile : 0);
+            int expectedLabels=(scale<4 ? expected-hostile : 0)+(shortPlate ? hostile : 0);
             int expectedBadges=shortPlate ? 0 : hostile;
             bool unchanged=before==JsonUtility.ToJson(chapter.Capture());
             bool pass=pins==expected && labels==expectedLabels && badges==expectedBadges && visibleAll && unchanged && max<.01f;
@@ -424,6 +431,13 @@ namespace Fief
             yield return Shot("Manor35");
             ResetMap();
             for(int i=1;i<=District.Count;i++) M.Reclaim(District.At(i));
+            // This fixture claims land directly. Import it like a unified pre-titles save.
+            // Build a real v6 fixture: that format has 17 technology flags.
+            // Never feed the live v9 array into the old-format validator.
+            var legacy=chapter.Capture();
+            System.Array.Resize(ref legacy.Manor.Technologies,17);
+            chapter=Chapter.Restore(legacy,6);
+            grovePassed &= chapter.ClaimReward(1);
             yield return Shot("UnifiedFixture");
             grovePassed &= M.Unified && M.LandCount==9 && M.Gold==12;
             grovePassed &= CheckGroveVisuals("unified-fixture");

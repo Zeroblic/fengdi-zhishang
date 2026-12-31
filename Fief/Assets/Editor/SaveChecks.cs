@@ -21,8 +21,12 @@ public static class SaveChecks
             Slots(store);
             Continuation(store);
             Research(store);
+            EventResearch(store);
+            Keep(store);
             Aides(store);
             Wounds(store);
+            UpgradeV6(store);
+            UpgradeV7(store);
             Debug.Log($"[Fief] PASS: {count} save checks.");
         }
         finally
@@ -105,6 +109,35 @@ public static class SaveChecks
         }
     }
 
+    static void Keep(SaveStore store)
+    {
+        var ch=new Chapter();
+        ch.M.Reward(0,48,18);
+        ch.M.Arrive(1);
+        Check(ch.M.Research(Tech.Timber) && ch.M.Research(Tech.Stone), "keep research");
+        store.Write(3,ch,"旧堡");
+        var copy=store.Read(3).Chapter;
+        Check(copy.M.Level(0)==1 && copy.M.Count(2)==1 && copy.M.Build(0), "research alone grants no noble on load");
+        store.Write(3,copy,"石堡");
+        var second=store.Read(3).Chapter;
+        Check(State(second)==State(copy) && second.M.Waiting(2)==1 && second.M.Build(5) &&
+            second.M.Move(-1,2,1) && second.M.Build(0), "grade II save, house one and upgrade to III");
+        store.Write(3,second,"主城");
+        var third=store.Read(3).Chapter;
+        Check(FileVersion(store,3)==Chapter.SaveVersion && State(third)==State(second) && !third.M.Build(0) &&
+            third.M.Level(0)==3 && third.M.Count(2)==3 && third.M.Waiting(2)==1 &&
+            third.M.SiteWorkers(1,2)==1 && third.M.Gold==0, "grade III round trip, no duplicate grants");
+        var bad=second.Capture();
+        bad.Manor.Technologies[Tech.Stone]=false;
+        Reject(()=>Chapter.Restore(bad),"keep missing research");
+        bad=second.Capture();
+        bad.Manor.Levels[0]=4;
+        Reject(()=>Chapter.Restore(bad),"invalid keep level");
+        bad=second.Capture();
+        bad.Manor.People[bad.Manor.People.Length-1].Class=1;
+        Reject(()=>Chapter.Restore(bad),"missing keep noble");
+    }
+
     static void Aides(SaveStore store)
     {
         var ch=new Chapter();
@@ -159,8 +192,8 @@ public static class SaveChecks
         ch.AdvanceBattle(30);
         store.Write(2,ch,"战后");
         var copy = store.Read(2).Chapter;
-        Check(FileVersion(store,2)==6 && copy.M.Troops==0 && copy.M.Wounded==1 && copy.M.Roster==1
-            && State(copy)==State(ch), "v6 stores ready, wounded and permanent loss");
+        Check(FileVersion(store,2)==Chapter.SaveVersion && copy.M.Troops==0 && copy.M.Wounded==1 && copy.M.Roster==1
+            && State(copy)==State(ch), "current save stores ready, wounded and permanent loss");
         Check(copy.Attack() && copy.Fight.Army==0 && copy.Fight.Result==Outcome.Empty && copy.Fight.Enemy==6,
             "load does not heal or weaken enemy");
         copy.CancelDeployment();
@@ -182,7 +215,7 @@ public static class SaveChecks
         Check(old.M.Month==6 && old.M.Reclaimed && old.M.Troops==6 && old.M.Wounded==0
             && old.M.Roster==6 && old.M.Gold==10 && old.M.Food==20, "v5 June, no invented wounds");
         store.Write(2,old,"旧战报");
-        Check(FileVersion(store,2)==6 && State(old)==State(store.Read(2).Chapter), "v5 to v6");
+        Check(FileVersion(store,2)==Chapter.SaveVersion && State(old)==State(store.Read(2).Chapter), "v5 to current");
         Debug.Log($"[Fief:v5] read June ready={old.M.Troops} wounded={old.M.Wounded} rewritten={FileVersion(store,2)}");
     }
 
@@ -209,11 +242,20 @@ public static class SaveChecks
         // 存档顺序不等于研究顺序：商路护卫等待另一棵树上的斥候训练。
         while (m.AvailableResearch>0)
             for (int id=0; id<Tech.Count; id++)
-                if (m.CanResearch(id)) Check(m.Research(id), "reachable: "+Tech.At(id).Name);
+                if (m.CanResearch(id)) Check(m.Research(id,true), "reachable: "+Tech.At(id).Name);
         Check(m.Build(3) && m.Build(3) && !m.NeedsResearch && m.AvailableResearch==0, "full tree and market");
         store.Write(2,ch,"研习");
-        Check(State(store.Read(2).Chapter)==State(ch), "all nodes survive file round trip");
+        var loaded=store.Read(2).Chapter;
+        Check(State(loaded)==State(ch) && loaded.M.Researched(Tech.Fortify) && loaded.M.Researched(Tech.Rotation)
+            && loaded.M.IsExcluded(Tech.Medicine) && loaded.M.IsExcluded(Tech.Recovery),
+            "learned nodes and exclusive choices survive file round trip");
         var broken=ch.Capture();
+        broken.Manor.Technologies[Tech.Medicine]=true;
+        Reject(()=>Chapter.Restore(broken),"exclusive defense and medicine");
+        broken=ch.Capture();
+        broken.Manor.Technologies[Tech.Reform]=true;
+        Reject(()=>Chapter.Restore(broken),"preview node with all prerequisites");
+        broken=ch.Capture();
         broken.Manor.Technologies[Tech.Scouts]=false;
         Reject(()=>Chapter.Restore(broken),"missing cross-tree prerequisite");
         broken=ch.Capture();
@@ -237,9 +279,103 @@ public static class SaveChecks
         Check(State(store.Read(2).Chapter)==State(fixture),"v3 to current");
     }
 
+    static void EventResearch(SaveStore store)
+    {
+        var ch = new Chapter();
+        ch.M.Reward(500,500,100);
+        Check(ch.M.Move(-1,0,4), "field staffed");
+        ch.EndMonth();
+        ch.EndMonth();
+        Check(ch.Pay(0) && ch.ClaimEventTech(2), "map before field research");
+        store.Write(2,ch,"水道图");
+        var loaded = store.Read(2).Chapter;
+        Check(State(loaded)==State(ch) && loaded.M.HasEventTech(2) && loaded.M.Researched(Tech.Irrigation)
+            && !loaded.M.Researched(Tech.Fields) && !loaded.M.CanBuild(4) && loaded.CanClaimEventTech(1),
+            "map survives load without granting earlier tech or construction");
+        var bad = ch.Capture();
+        bad.Manor.EventTechMask=0;
+        Reject(()=>Chapter.Restore(bad),"irrigation missing both prerequisite and map");
+        bad=ch.Capture();
+        bad.LeveeRepaired=false;
+        Reject(()=>Chapter.Restore(bad),"map without repairs");
+        bad=ch.Capture();
+        bad.Manor.Technologies[Tech.Irrigation]=false;
+        Reject(()=>Chapter.Restore(bad),"map without target");
+        bad=ch.Capture();
+        bad.Manor.Levels[4]=3;
+        bad.Manor.BuildCount+=2;
+        Reject(()=>Chapter.Restore(bad),"map cannot replace grade II construction");
+        foreach (int id in new[] {3,4,5,6,7})
+        {
+            bad=ch.Capture();
+            bad.Manor.EventTechMask |= 1<<(id-1);
+            Reject(()=>Chapter.Restore(bad),"unavailable or premature event S"+id);
+        }
+
+        Check(loaded.ClaimEventTech(1) && loaded.M.Build(4) && loaded.M.Build(4) &&
+            loaded.M.Research(Tech.Timber) && loaded.M.Build(0) && loaded.ClaimEventTech(5), "field and keep upgrades");
+        while (loaded.Turn<7) loaded.EndMonth();
+        Check(loaded.ClaimEventTech(4), "first snow");
+        store.Write(2,loaded,"雪窖");
+        ch=store.Read(2).Chapter;
+        Check(State(ch)==State(loaded) && ch.M.EventTechMask==0b011011 && ch.AvailableEvents==0,
+            "four awards round trip without replay");
+        bad=ch.Capture();
+        bad.SpringHarvested=false;
+        Reject(()=>Chapter.Restore(bad),"agronomist without harvest");
+        bad=ch.Capture();
+        bad.Manor.Technologies[Tech.Fields]=false;
+        bad.Manor.Levels[4]=1;
+        Reject(()=>Chapter.Restore(bad),"agronomist without target");
+        ch.EndMonth();
+        Check(!Chapter.Restore(ch.Capture()).M.WinterPassed && ch.Pay(0) &&
+            Chapter.Restore(ch.Capture()).M.WinterPassed, "winter availability follows relief, not just month");
+    }
+
+    static void UpgradeV7(SaveStore store)
+    {
+        string dir=Environment.GetEnvironmentVariable("FIEF_V7_REVIEW");
+        if (string.IsNullOrEmpty(dir)) return;
+        var old=new SaveStore(dir);
+        var chapter=old.Read(1).Chapter;
+        Check(FileVersion(old,1)==7 && chapter.M.Unified && chapter.Rank==1 && chapter.RewardAt(1)==0 &&
+            !chapter.RetainerAvailable && chapter.M.Count(2)==2 && chapter.M.EventTechMask==0,
+            "v7 keeps land, rank, chosen reward and retainer");
+        store.Write(2,chapter,"晋爵接续");
+        var copy=store.Read(2).Chapter;
+        Check(FileVersion(store,2)==Chapter.SaveVersion && State(chapter)==State(copy) &&
+            !copy.ClaimReward(0) && !copy.AcceptRetainer(), "v7 to current without duplicate rewards");
+        Debug.Log($"[Fief:v7] title migration to v{Chapter.SaveVersion} rank={copy.Rank} prestige={copy.Prestige}");
+    }
+
+    static void UpgradeV6(SaveStore store)
+    {
+        string dir=Environment.GetEnvironmentVariable("FIEF_V6_REVIEW");
+        if (string.IsNullOrEmpty(dir)) return;
+        var old=new SaveStore(dir);
+        Check(FileVersion(old,1)==6 && FileVersion(old,3)==6 && FileVersion(old,0)==6,"v6 review headers");
+        var june=old.Read(1).Chapter;
+        Check(june.Turn==3 && june.LeveeRepaired && !june.SpringHarvested && june.CanClaimEventTech(2)
+            && june.M.EventTechMask==0 && june.M.Troops==2 && june.M.Wounded==3 && june.M.Science==9,
+            "v6 restore paid repairs but do not invent harvest or claim");
+        var next=old.Read(3).Chapter;
+        Check(next.Turn==12 && next.M.WinterPassed && next.M.Level(3)==3 && next.M.AideLevel(3)==2
+            && next.M.Researched(Tech.Market) && next.M.Researched(Tech.Scouts) && next.M.Researched(Tech.Escort)
+            && !next.M.Researched(Tech.Caravan) && next.M.Science==13,"v6 keeps old tech indices and aides");
+        var may=old.Read(0).Chapter;
+        Check(may.Crisis==1 && !may.LeveeRepaired && !may.SpringHarvested,"v6 pending repairs");
+        foreach (var chapter in new[] {june,next,may,old.Read(1,true).Chapter,old.Read(0,true).Chapter})
+        {
+            store.Write(2,chapter,"旧档接续");
+            Check(FileVersion(store,2)==Chapter.SaveVersion && State(chapter)==State(store.Read(2).Chapter),
+                "v6 to current via separate temporary slot");
+        }
+        Debug.Log($"[Fief:v6] migrated 3 slots and 2 backups to v{Chapter.SaveVersion}");
+    }
+
     static void Continuation(SaveStore store)
     {
-        var ch = new Chapter(29);
+        var ch = new Chapter(93); // 拒单后前两场为洪峰、塌方，跨年存读不被守庄截断。
         ch.M.Reward(2000, 2000);
         ch.M.Move(-1, 1, 2);
         while (ch.Turn < 5) ch.EndMonth(); // caravan pending
@@ -272,11 +408,25 @@ public static class SaveChecks
         var report = store.Read(0);
         Check(report.ReportPending && report.Chapter.IsReport && report.Chapter.M.Reclaimed
               && !report.Chapter.Attack() && State(report.Chapter) == State(ch), "yearly report, no repeat reward");
-        while (ch.Turn < 23) ch.EndMonth();
+        for (int t=10; t<23; t++)
+        {
+            if (ch.WorldOffer) Check(ch.ChooseWorld(false), "decline commission");
+            ch.EndMonth();
+            Check(ch.Turn==t+1, "calendar before long-term save");
+        }
         Check(ch.M.Troops > ch.M.TroopCap, "over-cap recruitment");
         store.Write(0, ch, "次年");
         restored = store.Read(0).Chapter;
         for (int i = 0; i < 6; i++)
             Check(ch.EndMonth() == restored.EndMonth() && State(ch) == State(restored), "fractional recruits and fixed population");
+        store.Write(0,ch,"三年八月");
+        restored=store.Read(0).Chapter;
+        Check(restored.Turn==29 && restored.EventId==2 && ch.EndMonth()==restored.EndMonth()
+            && State(ch)==State(restored) && ch.Capture().DecisionDraws==3, "annual caravan and random sequence");
+        store.Write(0,ch,"三年九月");
+        Check(State(store.Read(0).Chapter)==State(ch), "three delegated caravans survive save");
+        var bad=ch.Capture();
+        bad.DecisionDraws+=2;
+        Reject(()=>Chapter.Restore(bad),"too many delegated choices for calendar");
     }
 }

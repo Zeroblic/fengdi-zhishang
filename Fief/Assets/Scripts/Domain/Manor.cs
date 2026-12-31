@@ -47,7 +47,9 @@ namespace Fief
         }
         public int GranaryPotential => Math.Min(6, Population / 10);
         public int GrainSaved => Researched(Tech.Granary) ? GranaryPotential : 0;
-        public int Rations => Population * B.Ration - GrainSaved;
+        int AfterGranary => Population * B.Ration - GrainSaved;
+        public int SnowSaved => (Month is 12 or 1 or 2) && HasEventTech(4) ? AfterGranary / 10 : 0;
+        public int Rations => AfterGranary - SnowSaved;
         public static int WeightsPotential(int merchants) => merchants >= 2 ? 1 : 0;
         int MarketBonus(int staff) => Researched(Tech.Weights) ? WeightsPotential(staff) : 0;
         public int TradeBonus => MarketBonus(MainWorkers(3));
@@ -60,18 +62,25 @@ namespace Fief
         public int TroopCap => B.KeepCapacity + B.CampCapacity
             + B.CapacityBonus * (Level(2) - 1 + (Researched(Tech.Camp) ? 1 : 0));
         public int Upkeep => UpkeepFor(Roster);
-        public int UpkeepFor(int roster)
+        public int UpkeepSaved => UpkeepFor(Roster, false) - Upkeep;
+        public int UpkeepFor(int roster) => UpkeepFor(roster, Researched(Tech.Audit));
+        int UpkeepFor(int roster, bool audit)
         {
             int excess = Math.Max(0, roster - TroopCap);
-            int cost = roster - excess + excess * B.ExtraCostFactor;
-            return (cost + B.TroopsPerGold - 1) / B.TroopsPerGold;
+            // 用十分之一人份计费。只折减容量内部分，加上超编军费后一次向上取整。
+            long cost = (roster - excess) * (audit ? 9L : 10L) + excess * 10L * B.ExtraCostFactor;
+            const int unit = 10 * B.TroopsPerGold;
+            return (int)((cost + unit - 1) / unit);
         }
 
         // 超容量的补兵小数累存；停补月份既不补发、也不累积。
         double recruitRemainder;
         double RecruitPool => recruitRemainder + (B.BaseRecruits + Training)
             * (double)TroopCap / Math.Max(Roster, TroopCap);
-        bool CanReinforce => Gold + GoldDelta >= 0 && (!GoldShort || GoldRecovery == 1);
+        // 顶栏按常规收入和额外灾损分列，补兵预估与结算均用灾后实际收入。
+        internal Func<int> WorldGoldLoss;
+        int NetGold => GoldDelta - (WorldGoldLoss?.Invoke() ?? 0);
+        bool CanReinforce => Gold + NetGold >= 0 && (!GoldShort || GoldRecovery == 1);
         public int MusterPotential => CanReinforce && Roster * 2 < TroopCap
             ? Math.Clamp(TroopCap - Roster - (int)RecruitPool, 0, 2) : 0;
         public int MusterBonus => Researched(Tech.Muster) ? MusterPotential : 0;
@@ -138,7 +147,7 @@ namespace Fief
         public string EndMonth()
         {
             // 已购入的领民本月计粮；预计补充的新兵不计入本月军费。
-            int food = FoodDelta, gold = GoldDelta, tech = ScienceDelta;
+            int food = FoodDelta, gold = NetGold, tech = ScienceDelta;
             int recruited = Recruits;
             if (CanReinforce) recruitRemainder = RecruitPool % 1;
 

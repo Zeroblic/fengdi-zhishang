@@ -9,6 +9,15 @@ Shader "Fief/Riverbend3D" {
     _Court ("Paving",2D)="white"{}
     _Escarpment ("Weathered outcrop",2D)="white"{}
     _Groves ("Humus",2D)="white"{}
+    _Shade ("Local contact shade",2D)="black"{}
+    _Glade ("Local detail",Float)=0
+    _CourtLight ("Local keep relief",2D)="black"{}
+    _CourtOrigin ("Origin and map scale",Vector)=(0,0,0,0)
+    _CourtSlope ("Light slope",Vector)=(0,0,0,0)
+    _CourtMode ("0 valley, 1 soil, 2 limestone, 3 keep",Float)=0
+    _ValeLight ("Districts • depth and contact",2D)="black"{}
+    _ValeSlope ("Sun, inverse span, base height",Vector)=(0,0,0,0)
+    _ValeMode ("1 terrain, 2 model, 3 props, 4 receiver",Float)=0
     _Furrow ("Farm",2D)="white"{}
  }
  SubShader {
@@ -19,6 +28,12 @@ Shader "Fief/Riverbend3D" {
         float4 _Color;
         float _Style;
         float _Detail;
+        float _Glade;
+        float4 _CourtOrigin;
+        float4 _CourtSlope;
+        float _CourtMode;
+        float4 _ValeSlope;
+        float _ValeMode;
     CBUFFER_END
     struct Input {
         float3 p:POSITION; float3 n:NORMAL; float2 uv:TEXCOORD0; float2 aux:TEXCOORD1;
@@ -36,7 +51,7 @@ Shader "Fief/Riverbend3D" {
         #pragma multi_compile_instancing
         #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
-        sampler2D _Escarpment, _MainTex, _Leaf, _Path, _Court, _Groves, _Furrow;
+        sampler2D _Shade, _Escarpment, _MainTex, _Leaf, _Path, _Court, _Groves, _Furrow;
         struct Output {
             float4 p:SV_POSITION; float3 ws:TEXCOORD0; float3 n:TEXCOORD1;
             float2 uv:TEXCOORD2; float2 aux:TEXCOORD3; float4 tint:COLOR;
@@ -49,7 +64,7 @@ Shader "Fief/Riverbend3D" {
                 float gust=sin(dot(o.ws.xz,float2(.61,.42))-_Time.y*1.74);
                 float ripple=sin(dot(o.ws.xz,float2(1.51,.57))-_Time.y*3.21);
                 // Field is on a level bench. Keep the base of each stalk pinned.
-                float weight=smoothstep(2.9,3.55,o.ws.y);
+                float weight=_Detail>6.5 ? .57*i.tint.a : smoothstep(2.9,3.55,o.ws.y);
                 o.ws.xz+=float2(.145,.04)*weight*(.45+.66*gust+.21*ripple);
             }
             if(_Detail>1.5 && _Detail<2.5){
@@ -85,6 +100,8 @@ Shader "Fief/Riverbend3D" {
             return lerp(lerp(Hash(a),Hash(a+float2(1,0)),t.x),
                 lerp(Hash(a+float2(0,1)),Hash(a+1),t.x),t.y);
         }
+        #include "KeepLight.hlsl"
+        #include "ValeLight.hlsl"
         float3 Soil(Output i) {
             float2 p=i.ws.xz;
             float2 q=float2(p.x*.8+p.y*.6,p.y*.8-p.x*.6);
@@ -143,6 +160,13 @@ Shader "Fief/Riverbend3D" {
                 stone=lerp(stone,stone*float3(1.14,1.17,1.23)+.105,crown);
                 c=lerp(c,stone,min(1.-road*.89,mineral));
             }
+            if(_Glade>.5) {
+                float mask=tex2D(_Shade,(.5+p*_ValeSlope.z)).r;
+                float leaf=Grain(q*2.71)*.67+Grain(q*6.4)*.33;
+                float flecks=smoothstep(.26,.66,leaf);
+                c=lerp(c,tex2D(_Groves,q/3.17).rgb*(.91+leaf*.36),smoothstep(.28,.64,mask)*.62);
+                c*=1-mask*(.59+.40*flecks);
+            }
             return c*i.tint.g*(.82+.26*Grain(q*.052))*(.93+.135*patch);
         }
         float3 Water(Output i,float light) {
@@ -171,6 +195,18 @@ Shader "Fief/Riverbend3D" {
                 froth*=.62;
                 glint*=.70;
             }
+            if(_Glade>.5) {
+                float reach=(1-smoothstep(20,31,abs(p.y+3)))*(1-smoothstep(14,21,abs(p.x+56)));
+                float hull=tex2D(_Shade,(.5+p*_ValeSlope.z)).r;
+                float arch=(1-smoothstep(2.54,4.38,abs(p.y+12.58+.24*(wave-.5))))*
+                    (1-smoothstep(7,10,abs(p.x+56.75)));
+                float broken=Grain(p*float2(2.4,16.8)+float2(.17*t,.8*t)+s);
+                float sparks=smoothstep(.693,.93,.44*wave+.56*broken);
+                float green=smoothstep(.60,.98,broken)*(1-smoothstep(.02,.33,i.uv.x));
+                c+=lerp(.77,1.,reach)*(float3(.34,.39,.38)*sparks+float3(.13,.19,.14)*green);
+                c*=1-max(arch*.49,hull*.86);
+                glint*=1-arch;
+            }
             return c*(.61+.46*light)+(froth*.24+glint*.44)*lerp(.54,1.,light);
         }
         half4 Frag(Output i):SV_Target {
@@ -184,19 +220,32 @@ Shader "Fief/Riverbend3D" {
                 SampleMainLightRealtimeShadow(coord+float4(d.x,-d.y,0,0),false)+
                 SampleMainLightRealtimeShadow(coord+float4(-d.x,d.y,0,0),false))/6;
             #endif
-            if(_Style>1.5 && _Style<2.5) return half4(Water(i,shadow),1);
+            if(_Style>1.5 && _Style<2.5) {
+                if(_ValeMode>.5)
+                    shadow=min(shadow,1-.68*ValeOcclusion(i.ws,float3(0,1,0),sun.direction));
+                return half4(Water(i,shadow),1);
+            }
             float3 n=normalize(i.n);
             float3 base;
             if (_Style>.5 && _Style<1.5) base=Soil(i);
             else base=tex2D(_MainTex,i.uv).rgb*i.tint.rgb*_Color.rgb;
-            if(_Detail>5.5){
+            if(_Detail>5.5 && _Detail<6.5){
                 // The boards run along the long axis, not across the grain.
                 base=tex2D(_MainTex,i.uv.yx*float2(.72,.79)+float2(.026,.13)).rgb*i.tint.rgb*_Color.rgb;
             }
-            if(_Detail>4.5){
+            if(_Detail>4.5 && _Detail<6.5){
                 float2 warp=float2(i.ws.x+i.ws.z*.68,i.ws.y+i.ws.z*.72);
                 float grit=Grain(warp*27.4)*.46+Grain(warp*6.3)*.54;
                 base*=.665+.57*grit;
+            }
+            if(_Detail>7.5) {
+                // Rake across the masonry. A broken high-water mark keeps
+                // the springers damp without darkening the path on the arch.
+                float2 wall=float2(i.ws.x+.38*i.ws.z,i.ws.y+.4*i.ws.z);
+                float pits=.42*Grain(wall*19)+.58*Grain(wall*6.7);
+                float high=1-smoothstep(.05,1.02,i.ws.y+.81*(pits-.5));
+                base*=.78+.44*pits;
+                base=lerp(base,base*float3(.58,.76,.68),high);
             }
             if(_Detail>1.5 && _Detail<2.5){
                 float weave=Grain(i.ws.xy*27);
@@ -216,15 +265,17 @@ Shader "Fief/Riverbend3D" {
                 float cluster=Grain(i.ws.xz*.71+i.ws.y*.29);
                 base*=.78+.39*cluster+.10*Grain(i.ws.xy*4.75);
             }
+            if(_ValeMode>.5) LightVale(i.ws,n,i.uv,sun.direction,base,shadow);
+            if(_CourtMode>.5) LightCourt(i.ws,n,i.uv,sun.direction,base,shadow);
             float diffuse=saturate(dot(n,sun.direction)*.84+.16);
             float3 sky=lerp(float3(.378,.354,.315),float3(.64,.68,.74),n.y*.5+.5);
             float3 radiance=sky+sun.color*(diffuse*.72)*shadow;
             float3 lit=base*radiance;
             // Long irregular patches of thin cloud over the fields and woodland.
             lit*=.83+.21*smoothstep(.25,.67,Grain(i.ws.xz*.036+1.93));
-            lit=lerp(lit, float3(.4,.44,.52),.07*smoothstep(40,102,length(i.ws.xz)));
+            lit=lerp(lit, float3(.4,.44,.52),.07*lerp(.36,1.,smoothstep(85,330,unity_OrthoParams.x))*smoothstep(40,102,length(i.ws.xz)));
             // No screen blur at any zoom. Cool skylight over the back ridge.
-            lit=lerp(lit,float3(.60,.685,.737),.16*smoothstep(38,128,i.ws.z));
+            lit=lerp(lit,float3(.60,.685,.737),.16*lerp(.28,1.,smoothstep(85,330,unity_OrthoParams.x))*smoothstep(38,128,i.ws.z));
             return half4(lit,1);
         }
         ENDHLSL

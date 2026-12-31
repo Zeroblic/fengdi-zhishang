@@ -331,6 +331,7 @@ namespace Fief
         void ValleyEarth(Material turf)
         {
             Material flow=Mat("Valley water",Type,"stony_dirt_path",2);
+            grassland=turf; brook=flow;
             flow.SetTexture("_Path",Tile("grassy_cobblestone"));
             if(detailed){ turf.SetFloat("_Detail",1); flow.SetFloat("_Detail",1); }
 

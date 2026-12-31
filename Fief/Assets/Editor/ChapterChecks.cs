@@ -56,7 +56,7 @@ public static class ChapterChecks
                 Settle(ch);
             }
             Check(m.Month == (early ? 5 : 6) && m.Troops == (early ? 6 : 7), "training pace");
-            int before = ch.ProjectedFood, stock = m.Food, population = m.Population;
+            int before = ch.ProjectedFood, stock = m.Food, population = m.Population, prestige = ch.Prestige;
             Check(ch.Attack() && !m.Reclaimed && ch.StartBattle(Order.Attack, 0), "no instant capture");
             ch.AdvanceBattle(20);
             Check(ch.Fight.Won && ch.Fight.Tick == (early ? 35 : 32) && ch.Fight.EnemyFactor == 0
@@ -65,7 +65,7 @@ public static class ChapterChecks
                 && ch.Fight.EnemyKilled == 4, "winner and loser split; half a wound rounds up");
             ch.AdvanceBattle(60);
             Check(!ch.Attack() && ch.RaidLoss == 0 && ch.ProjectedFood == before + 16 && m.Food == stock + 6
-                && ch.Prestige == 1 && ch.TerritoryGain == 1, "single reward and immediate end to raids");
+                && ch.LocalPrestige == 1 && ch.Prestige == prestige + 1 && ch.TerritoryGain == 1, "single reward and immediate end to raids");
             Check(m.Population == population && m.Troops == ch.Fight.Army - 5 && m.Wounded == 4
                 && m.Roster == ch.Fight.Army - 1, "pay casualties once, not from residents");
             Check(m.Build(site, true) && m.Slots(0) == 2 && m.Demolish(site), "new field");
@@ -81,6 +81,7 @@ public static class ChapterChecks
     {
         var ch = At(2);
         int food = ch.M.Food;
+        int prestige = ch.Prestige;
         Check(ch.Attack(), "deploy");
         ch.CancelDeployment();
         Check(ch.Fight == null && ch.M.Troops == 6, "cancel before combat");
@@ -111,7 +112,7 @@ public static class ChapterChecks
         Check(f.Result == Outcome.Withdrawn && f.Tick == 10 && f.History.Count == 10, "tick before retreat, no extra ticks");
         Check(f.Losses == 2 && f.Wounded == 1 && f.Killed == 1 && ch.M.Troops == 4 && ch.M.Wounded == 1
             && ch.Threat && ch.M.Food == food
-            && ch.Prestige == 0 && ch.TerritoryGain == 0, "retreat costs troops, pays no reward");
+            && ch.LocalPrestige == 0 && ch.Prestige == prestige && ch.TerritoryGain == 0, "retreat costs troops, pays no reward");
     }
 
     static void VolleyAndRematch()
@@ -678,12 +679,17 @@ public static class ChapterChecks
 
     static void Extensions()
     {
-        var ch = At(10);
-        Check(ch.IsReport && ch.Left == 0 && ch.Crisis == 0, "ten-turn checkpoint");
+        // Keep the calendar and preview check independent of the compulsory battle.
+        var ch = At(10, seed:93);
+        Check(ch.IsReport && ch.Left == 0 && ch.Crisis == 0 && ch.WorldOffer, "ten-turn checkpoint");
         for (int i = 0; i < 14; i++)
         {
+            if (ch.WorldOffer) Check(ch.ChooseWorld(false), "decline commission before taking forecast");
             Settle(ch);
-            Check(!ch.IsReport && ch.Crisis == 0 && ch.EventId == 0, "no repeat next year");
+            Check(!ch.IsReport && ch.Crisis == 0 && ch.EventId == (ch.M.Month==8 ? 2 : 0),
+                "annual caravan, no repeating tutorial");
+            if (ch.EventId==2) Check(ch.Choose(2), "second-year caravan can be declined");
         }
+        Check(ch.WorldStage==2 && ch.WorldHistory(1).Length>0, "flood passed while calendar kept running");
     }
 }

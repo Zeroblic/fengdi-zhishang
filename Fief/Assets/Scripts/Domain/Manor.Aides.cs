@@ -12,7 +12,7 @@ namespace Fief
         public int AideLevel(int id) => HasAideWing(id) ? aideLevels[id-1] : 0;
         public int Aides(int id) => HasAideWing(id) ? SiteWorkers(id,0) : 0;
         public int MainWorkers(int id) => SiteWorkers(id) - Aides(id);
-        public int Vacancies(int id, int rank) => IsAide(id,rank)
+        public int Vacancies(int id, int rank) => id == Ford && (rank != 0 || !FordOpen) ? 0 : IsAide(id,rank)
             ? AideLevel(id) - Aides(id) : Capacity(id) - MainWorkers(id);
 
         public int AideCost(int id) => HasAideWing(id) && AideLevel(id)<MaxLevel
@@ -43,12 +43,15 @@ namespace Fief
         // 只在整栋合计后四舍五入一次。预览和月结使用同一条路径。
         static int Boost(int output, int aides) => (output * B.AidePercent * aides + 50) / 100;
         public int AideBonus(int id) => HasAideWing(id) ? Boost(MainWorkers(id)*Yield(id), Aides(id)) : 0;
+        int ScribesAt(int workers) => workers > 0 && Researched(Tech.Scribes) ? 1 : 0;
+        public int ScribeBonus => ScribesAt(MainWorkers(1));
 
         public int FacilityOutput(int id, int addMain = 0, int addAides = 0)
         {
             int workers = MainWorkers(id) + addMain;
             int output = workers * Yield(id);
-            return output + Boost(output, Aides(id)+addAides) + (id == 3 ? MarketBonus(workers) : 0);
+            int fixedBonus = id == 1 ? ScribesAt(workers) : id == 3 ? MarketBonus(workers) : 0;
+            return output + Boost(output, Aides(id)+addAides) + fixedBonus;
         }
     }
 }

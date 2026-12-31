@@ -22,9 +22,12 @@ namespace Fief
         const int PerSoldier = 15, Cycle = 16, Volley = 8;
         readonly RandomStream rolls;
         readonly FieldPlan plan;
-        readonly bool shields, assault, screen;
+        readonly bool shields, assault, screen, wedge, medicine, recovery;
         public int WarningTicks { get; }
         public int TerrainBonus { get; }
+        public bool Stakes { get; }
+        public bool RotationTriggered { get; private set; }
+        readonly bool rotation;
         double start, heldSince = double.PositiveInfinity;
         public int Army { get; }
         public int Enemy { get; }
@@ -54,6 +57,8 @@ namespace Fief
         public int EnemyLosses { get; private set; }
         public int Wounded { get; private set; }
         public int Killed => Losses - Wounded;
+        public int SavedFromLosses { get; private set; }
+        public int SavedFromDeath { get; private set; }
         public int EnemyWounded { get; private set; }
         public int EnemyKilled => EnemyLosses - EnemyWounded;
         public Outcome Result { get; private set; }
@@ -97,8 +102,15 @@ namespace Fief
             shields = m.Researched(Tech.Shields);
             assault = m.Researched(Tech.Assault);
             screen = m.Researched(Tech.Screen);
+            wedge = m.Researched(Tech.Wedge);
+            medicine = m.Researched(Tech.Medicine);
+            recovery = m.Researched(Tech.Recovery);
             WarningTicks = m.Researched(Tech.Scouts) ? 8 : 6;
-            TerrainBonus = target.Lord ? (m.Researched(Tech.Survey) ? 12 : 0)
+            Stakes = target.Defense && m.HasEventTech(6);
+            rotation = target.Defense && m.Researched(Tech.Rotation);
+            TerrainBonus = target.Defense ? (m.Researched(Tech.Fortify) ? 20 : 0)
+                : target.Id == 0 ? 0
+                : target.Lord ? (m.Researched(Tech.Survey) ? 12 : 0)
                 : (m.Researched(Tech.Guides) ? 10 : 0);
             UpkeepBefore = m.Upkeep;
             Penalty = Math.Min(35, (m.FoodShort ? 20 : 0) + (m.GoldShort ? 25 : 0));
@@ -254,9 +266,10 @@ namespace Fief
                 or BattleEvent.Bulwark or BattleEvent.Barrage or BattleEvent.Flank => Order.Guard,
             _ => Order.Attack
         };
+        double VolleyFactor => Stakes && Tick == Volley - 1 ? .7 : 1;
         public double Incoming => EnemyFactor * (Situation switch
         {
-            BattleEvent.Volley or BattleEvent.Barrage => plan.VolleyHit,
+            BattleEvent.Volley or BattleEvent.Barrage => plan.VolleyHit * VolleyFactor,
             BattleEvent.EnemyCharge or BattleEvent.OurCollapse => 4.5,
             BattleEvent.EnemyCollapse => 0,
             BattleEvent.EnemyLeaderLost => 1,
@@ -285,10 +298,10 @@ namespace Fief
             BattleEvent.Flank => 2,
             BattleEvent.Standoff or BattleEvent.Ambush or BattleEvent.Encircle or BattleEvent.Breakthrough => 2,
             _ => 3
-        }) * (assault ? 1.1 : 1);
+        }) * (assault ? 1.1 : 1) * (wedge && EnemyPower * 2 < EnemyStartPower ? 1.08 : 1);
         public double GuardDamage => (Situation switch
         {
-            BattleEvent.Volley or BattleEvent.Barrage => plan.CoveredHit * EnemyFactor,
+            BattleEvent.Volley or BattleEvent.Barrage => plan.CoveredHit * EnemyFactor * VolleyFactor,
             BattleEvent.EnemyCharge => 1.5 * EnemyFactor,
             BattleEvent.EnemyReserves => EnemyFactor,
             BattleEvent.Encircle or BattleEvent.Divide => Incoming * .8,
@@ -342,6 +355,11 @@ namespace Fief
             dealt *= ArmyFactor;
             Power = Remaining(Power, taken);
             EnemyPower = Remaining(EnemyPower, dealt);
+            if (rotation && !RotationTriggered && Power > 0 && Power * 2 < StartPower)
+            {
+                RotationTriggered = true;
+                Power += StartPower * .08;
+            }
             history.Add(new Sample(this, situation, success));
             if (Power == 0) Finish(Outcome.Defeat); // trial tie-break: defender holds
             else if (EnemyPower == 0) Finish(Outcome.Victory);
@@ -361,12 +379,12 @@ namespace Fief
         // A floating-point residue must not grant an extra beat in a draw.
         static double Remaining(double power, double damage) => power-damage <= 1e-9 ? 0 : power-damage;
 
-        // Losing all power takes everyone out of this month's fighting, not necessarily off the roster.
-        static int Casualties(int n, double left, double initial) =>
-            (int)Math.Round(n * (initial-left) / initial, MidpointRounding.AwayFromZero);
+        // 军力决定胜负。救护只在结算伤亡时生效，乘系数后再取整。
+        static int Casualties(int n, double left, double initial, bool treated = false) =>
+            (int)Math.Round(n * (initial-left) / initial * (treated ? .8 : 1), MidpointRounding.AwayFromZero);
 
         // Split the already rounded total once. Do not roll RNG or round fatalities separately.
-        static int WoundedCount(int losses, Outcome outcome)
+        static int WoundedCount(int losses, Outcome outcome, bool rescued = false)
         {
             int percent = outcome switch
             {
@@ -375,6 +393,8 @@ namespace Fief
                 Outcome.Defeat => 25,
                 _ => throw new ArgumentOutOfRangeException(nameof(outcome))
             };
+            // 战后收容按比例减少阵亡，释放的份额转为受伤。仍只对伤兵数取整。
+            if (rescued) percent += (100 - percent) / 5;
             return (losses * percent + 50) / 100;
         }
 
@@ -383,9 +403,11 @@ namespace Fief
             Result = result;
             Intent = null;
             heldSince = double.PositiveInfinity;
-            Losses = Casualties(Army, Power, StartPower);
+            Losses = Casualties(Army, Power, StartPower, medicine);
+            SavedFromLosses = medicine ? Casualties(Army, Power, StartPower) - Losses : 0;
             EnemyLosses = Casualties(Enemy, EnemyPower, EnemyStartPower);
-            Wounded = WoundedCount(Losses, result);
+            Wounded = WoundedCount(Losses, result, recovery);
+            SavedFromDeath = recovery ? Wounded - WoundedCount(Losses, result) : 0;
             // On withdrawal the defenders hold the field. Their losses are report-only.
             EnemyWounded = WoundedCount(EnemyLosses, Won ? Outcome.Defeat : Outcome.Victory);
         }

@@ -52,11 +52,16 @@ namespace Fief
                     }
                     frontierFlags[id].sharedMaterial.color=Livery(id,held);
                 }
-                else if(held) Retire(ref frontierMarks[id]);
+                else if(held)
+                {
+                    if(frontierMarks[id]) lightDirty=true;
+                    Retire(ref frontierMarks[id]);
+                }
                 else if(!frontierMarks[id])
                 {
                     var root=JobGroup(transform,"Encampment • "+region.ShortName);
                     MakeCamp(root,region);
+                    lightDirty=true;
                     frontierMarks[id]=root;
                 }
             }
@@ -64,6 +69,7 @@ namespace Fief
             {
                 if(!manor.OpenLand(site))
                 {
+                    if(frontierLots[site]) lightDirty=true;
                     Retire(ref frontierLots[site]);
                     continue;
                 }
@@ -77,6 +83,7 @@ namespace Fief
                 PopulateParcel(root,manor,site);
                 frontierState[site]=state;
                 frontierLots[site]=root;
+                lightDirty=true;
             }
         }
 
@@ -220,7 +227,9 @@ namespace Fief
                 bool centered=false;
                 foreach(var renderer in lot.GetComponentsInChildren<MeshRenderer>())
                 {
-                    var c=renderer.bounds.center;
+                    var c=manor.Level(site)>0 && manor.JobOf(site)<0
+                        ? kit.WorldCentre(HomeArt(manor.Level(site)),renderer.transform)
+                        : renderer.bounds.center;
                     if(renderer.enabled && Vector2.Distance(new Vector2(c.x,c.z),p)<.2f)
                     {
                         centered=true;

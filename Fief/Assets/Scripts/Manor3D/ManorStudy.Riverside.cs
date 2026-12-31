@@ -18,6 +18,14 @@ namespace Fief
             return mid+side*(low+high)*.5f;
         }
 
+        // Project the existing shore end of the pier with the same survey as the lots.
+        Vector3 landing;
+        internal Vector2 LandingOffset(Rect area)
+        {
+            var d=landing-Datum;
+            return new Vector2(d.x,-Vector3.Dot(d,lens.transform.up))*(area.width/ValeSpan);
+        }
+
         void Riverside()
         {
             var oak=new Batch();
@@ -64,6 +72,8 @@ namespace Fief
             // Six-metre clinker-built skiff, flared at the gunwales. Its keel
             // intersects the river but the floorboards stay above the water.
             Vector3 Boat(float x,float y,float z)=>Dock(1.72f+x,y,z+.23f);
+            skiff=Boat(0,0,0);
+            landing=Dock(-4.4f,.57f,0);
             float Beam(float t)=>.046f+1.04f*(1-t*t)*(1-.13f*t);
             float Sheer(float t)=>.535f+.34f*t*t+.07f*t;
             Vector3 Rail(float t,float side,float level) =>

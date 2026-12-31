@@ -17,6 +17,7 @@ namespace Fief
 
         void Checkpoint()
         {
+            if (worldPractice) return;
             try
             {
                 saves.Write(0, chapter, manorName, chapter.IsReport);
@@ -32,6 +33,7 @@ namespace Fief
 
         void OpenFiles(bool write)
         {
+            if (worldPractice) return;
             saving = write;
             confirmSlot = -1;
             fileMessage = "";
@@ -65,6 +67,7 @@ namespace Fief
 
         void CommitSlot(int slot)
         {
+            if (worldPractice) return;
             confirmSlot = -1;
             try
             {
@@ -87,11 +90,13 @@ namespace Fief
                 detailOpen = false;
                 saveWarning = "";
                 savedAt = noteTime = seasonTime = -10;
+                lesson = SpringStep.Off;
                 ResetMap();
-                Show(game.ReportPending ? Page.Report :
+                AfterPromotion(() => Show(game.ReportPending ? Page.Report :
+                    chapter.WorldAlarm || chapter.WorldDisaster || chapter.WorldIntel ? Page.World :
                     chapter.EventId != 0 ? Page.Decision :
                     slot==0 && chapter.Turn==1 && chapter.Threat ? Page.Camp :
-                    chapter.Crisis!=0 ? Page.Danger : Page.None);
+                    chapter.Crisis!=0 ? Page.Danger : Page.None));
                 Note((useBackup[slot]?"已读取备份，请重新保存":"已读取存档")+"  ·  "+manorName+"  ·  "+Date+
                     (game.Legacy?"  ·  旧档已适配，超出新岗位的领民转为闲置":""));
             }

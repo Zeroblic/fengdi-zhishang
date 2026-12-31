@@ -3,15 +3,17 @@ using System;
 namespace Fief
 {
     /// <summary>
-    /// 河湾试玩：固定十月脚本，不模拟整局局势池或战争胜负。
-    /// 从三月到十二月只触发一次，下年沿用庄园继续经营。
+    /// 首年十个月的教学及每年八月商队。第二年起的三场局势见 Chapter.World。
     /// </summary>
     public sealed partial class Chapter
     {
         const int BuyPrice = 6, SellPrice = 5, Cargo = 12;
         const int RepairCost = 6, WorkNeeded = 4, FloodLoss = 12;
         const int ReliefFood = 30, ReliefGold = 18, WinterFine = 18;
-        static readonly string[] Caravan = { $"付 {BuyPrice} 金买 {Cargo} 粮", $"卖 {Cargo} 粮得 {SellPrice} 金", "不做交易" };
+        const int FrostPerWorker = 1;
+        static readonly int ExtraCargo = Math.Min(5, Cargo / 10);
+        static readonly string[] Caravan = Offers(Cargo), CaravanWithBonus = Offers(Cargo + ExtraCargo);
+        static string[] Offers(int grain) => new[] { $"付 {BuyPrice} 金买 {grain} 粮", $"卖 {Cargo} 粮得 {SellPrice} 金", "不做交易" };
 
         readonly RandomStream decisions;
         public Manor M { get; }
@@ -22,7 +24,7 @@ namespace Fief
         public int RaidLoss => Threat ? 10 : 0;
 
         readonly RandomStream combat;
-        public int Prestige
+        public int LocalPrestige
         {
             get
             {
@@ -36,7 +38,7 @@ namespace Fief
 
         public bool Attack(int region = District.East)
         {
-            if (!M.CanAttack(region) || (Fight != null && !Fight.Finished)) return false;
+            if (WorldBlocked || PendingRank != 0 || !M.CanAttack(region) || (Fight != null && !Fight.Finished)) return false;
             Target = District.At(region);
             Fight = new Skirmish(M, Target, combat);
             return true;
@@ -44,12 +46,13 @@ namespace Fief
 
         public void CancelDeployment()
         {
-            if (Fight?.Result == Outcome.Preparing) Fight = null;
+            if (!DefenseFight && Fight?.Result == Outcome.Preparing) Fight = null;
         }
 
         public bool StartBattle(Order order, double now)
         {
             if (Fight?.Result != Outcome.Preparing) return false;
+            if (InterceptFight) world.Tried = true;
             Fight.Begin(order, now);
             return true;
         }
@@ -63,7 +66,7 @@ namespace Fief
         public void HoldRetreat(bool held, double now)
         {
             AdvanceBattle(now);
-            if (Fight?.Result == Outcome.Active) Fight.Hold(held, now);
+            if (!DefenseFight && Fight?.Result == Outcome.Active) Fight.Hold(held, now);
         }
 
         public void AdvanceBattle(double now)
@@ -72,11 +75,17 @@ namespace Fief
             Fight.Advance(now);
             if (!Fight.Finished) return;
             M.ApplyLosses(Fight.Losses, Fight.Wounded);
+            if (DefenseFight || InterceptFight)
+            {
+                ResolveWorldBattle();
+                return;
+            }
             if (Fight.Won)
             {
                 M.Reclaim(Target);
                 M.Reward(Target.Grain, Target.Gold);
                 if (Target.Freemen > 0) M.Arrive(0, Target.Freemen);
+                Promote();
                 News = M.Unified ? "主线完成 · 统一完整领土。九片领土已全部收复！" :
                     $"{Target.Name}已收复，开放 {Target.Plots} 处建造点。主线进度 {TerritoryGain} / {District.Count}。";
                 if (Target.Freemen > 0 && !M.Unified)
@@ -94,6 +103,7 @@ namespace Fief
         public int Crisis { get; private set; }
         public int Left { get; private set; }
         public int Labor { get; private set; }
+        public bool LeveeRepaired { get; private set; }
         public string News { get; private set; } = "领民已入住，等候派工。";
         public string RiverResult { get; private set; } = "尚未发生";
         public string WinterResult { get; private set; } = "尚未发生";
@@ -104,12 +114,17 @@ namespace Fief
         {
             this.seed = seed;
             M = new Manor();
+            M.WorldGoldLoss = () => WorldGoldLoss;
+            M.FordAvailable = () => World == WorldKind.Riders && WorldIntel && WorldProgress < 2;
             // 跳过事件的抽取与战斗各用独立种子；查看预览不消耗随机数。
             decisions = new RandomStream(seed ^ 317);
             combat = new RandomStream(seed ^ 771);
+            situations = new RandomStream(seed ^ 9271);
         }
 
-        public string[] Choices => EventId == 2 ? Caravan : Array.Empty<string>();
+        // 八月商队当月只能交易一次。卖粮和外购赈粮不享受加成。
+        public int CaravanBonus => EventId == 2 && M.Researched(Tech.Caravan) ? ExtraCargo : 0;
+        public string[] Choices => EventId != 2 ? Array.Empty<string>() : CaravanBonus > 0 ? CaravanWithBonus : Caravan;
 
         public bool CanChoose(int i)
         {
@@ -121,7 +136,7 @@ namespace Fief
         {
             if (!CanChoose(i)) return false;
             News = Choices[i];
-            if (i == 0) M.Reward(Cargo, -BuyPrice);
+            if (i == 0) M.Reward(Cargo + CaravanBonus, -BuyPrice);
             if (i == 1) M.Reward(-Cargo, SellPrice);
             EventId = 0;
             return true;
@@ -140,6 +155,7 @@ namespace Fief
             if (Crisis == 1)
             {
                 M.Reward(0, -RepairCost);
+                LeveeRepaired = true;
                 News = RiverResult = $"用 {RepairCost} 金修复河堤";
             }
             else if (i == 0)
@@ -152,16 +168,21 @@ namespace Fief
                 M.Reward(0, -ReliefGold);
                 News = WinterResult = $"用 {ReliefGold} 金外购赈粮";
             }
+            if (Crisis == 2) M.WinterPassed = true;
             Crisis = Left = 0;
             return true;
         }
 
         // 不猜测尚未选择的小事件。其余按现在的最终在岗状态锁账，交付立即扣，逾期只扣一次。
-        public int WinterLoss => Crisis == 2 ? M.Workers(0) : 0;
+        // 抵减实际霜损而非增产：赈济解决危机后不再计算抵扣。
+        public int WinterLossPerWorker => Crisis != 2 ? 0 :
+            Math.Max(0, FrostPerWorker - (M.Researched(Tech.WinterSeed) ? 2 : 0));
+        public int WinterLoss => M.Workers(0) * WinterLossPerWorker;
+        public int WinterSaved => Crisis == 2 ? M.Workers(0) * (FrostPerWorker - WinterLossPerWorker) : 0;
         int FoodLoss => WinterLoss + (Crisis == 1 && Left == 1 && Labor + M.Idle < WorkNeeded ? FloodLoss : 0);
         int GoldLoss => Crisis == 2 && Left == 1 ? WinterFine : 0;
-        public int ProjectedFood => M.Food + M.FoodDelta - FoodLoss - RaidLoss;
-        public int ProjectedGold => M.Gold + M.GoldDelta - GoldLoss;
+        public int ProjectedFood => M.Food + M.FoodDelta - FoodLoss - RaidLoss - WorldFoodLoss;
+        public int ProjectedGold => M.Gold + M.GoldDelta - GoldLoss - WorldGoldLoss;
 
         string ResolvePending()
         {
@@ -190,6 +211,7 @@ namespace Fief
                 if (Labor >= WorkNeeded)
                 {
                     Labor = WorkNeeded;
+                    LeveeRepaired = true;
                     RiverResult = $"出工 {Labor} 人月修复河堤";
                 }
                 else if (Left == 0) RiverResult = $"河堤决口，损失 {FloodLoss} 粮";
@@ -199,7 +221,9 @@ namespace Fief
             }
 
             string frost = food > 0 ? $"霜冻减产 {food} 粮。" : "";
+            if (WinterSaved > 0) frost += $"耐寒麦种抵消霜损 {WinterSaved} 粮。";
             if (Left > 0) return frost;
+            M.WinterPassed = true;
             Crisis = 0;
             WinterResult = $"赈济逾期，损失 {WinterFine} 金";
             return frost + WinterResult + "。";
@@ -207,6 +231,11 @@ namespace Fief
 
         string OpenNextMonth()
         {
+            if (M.Month == 8)
+            {
+                EventId = 2;
+                return "商队到访，可买卖粮食。";
+            }
             switch (Turn)
             {
                 case 1: return "东岸贼寇开始劫粮。上游暴雨连日，堤坝开始渗水。";
@@ -214,9 +243,6 @@ namespace Fief
                     Crisis = 1;
                     Left = 2;
                     return "河堤决口，需出钱或派闲人修堤。";
-                case 5:
-                    EventId = 2;
-                    return "商队到访，可买卖粮食。";
                 case 7: return "北路初雪，运粮车迟迟未到。";
                 case 8:
                     Crisis = 2;
@@ -228,17 +254,22 @@ namespace Fief
 
         public string EndMonth()
         {
-            if (Fight != null && !Fight.Finished) return News;
-            string actions = ResolvePending() + CloseCrisisMonth();
+            if (WorldBlocked || PendingRank != 0 || (Fight != null && !Fight.Finished)) return News;
+            string actions = ResolvePending() + CloseCrisisMonth() + CloseWorldMonth();
             if (RaidLoss > 0)
             {
                 actions += $"贼寇劫走 {RaidLoss} 粮。";
                 M.Reward(-RaidLoss, 0);
             }
+            if (M.Workers(0) > 0) SpringHarvested = true;
             string report = M.EndMonth();
+            // 按本次结算后的短缺状态、晋升前的爵位发一次，不再重算当月收入。
+            if (!M.FoodShort && !M.GoldShort)
+                earnedPrestige += NobleTitle.Monthly(Rank);
+            Promote();
             if (M.Food < 0 || M.Gold < 0) ShortMonths++;
             Turn++;
-            News = actions + OpenNextMonth() + report;
+            News = actions + OpenNextMonth() + OpenWorldMonth() + report;
             return News;
         }
     }

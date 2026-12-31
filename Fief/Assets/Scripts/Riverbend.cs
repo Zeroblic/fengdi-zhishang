@@ -6,7 +6,7 @@ namespace Fief
     // One controller, three partials for drawing. Only Chapter owns the calendar.
     public sealed partial class Riverbend : MonoBehaviour
     {
-        enum Page { None, Site, People, Ledger, Prelude, Study, Army, Camp, Frontier, Battle, Guide, Decision, Danger, Confirm, Report, Help, Pause, Reset, Files, QuitCheck, Prologue }
+        enum Page { None, Site, People, Ledger, Prelude, Study, Army, Camp, Frontier, Battle, Guide, Decision, Danger, Confirm, Report, Help, Pause, Reset, Files, QuitCheck, Prologue, Atlas, Titles, World, WorldMenu, Ford }
         Chapter chapter;
         Manor M => chapter.M;
         Page page, returnPage;
@@ -28,10 +28,26 @@ namespace Fief
         int FoodNet => chapter.ProjectedFood - M.Food;
         int GoldNet => chapter.ProjectedGold - M.Gold;
         int ExpectedRecruits => chapter.ProjectedGold < 0 ? 0 : M.Recruits;
-        string ReinforcementForecast => $"下月归队 {M.Wounded} 人    /    预计新兵 {ExpectedRecruits} 人";
+        string ReinforcementForecast => (M.Wounded>0 ? $"下月归队 {M.Wounded} 人    /    " : "")+$"预计新兵 {ExpectedRecruits} 人";
+        // 只看本栋生产，满岗预览不含未建的助手所，也不混入全庄收支和征兵修正。
+        int FieldPenalty => chapter.WorldDisaster && chapter.World==WorldKind.Famine ? 2 : chapter.WinterLossPerWorker;
+        int SiteIncome(int id,int addMain=0,int addAides=0)
+        {
+            int n=M.FacilityOutput(id,addMain,addAides);
+            return id==3 && chapter.WorldDisaster && chapter.World==WorldKind.Trade ? n/3 : n;
+        }
+        int SiteOutput(int id, bool full=false)
+        {
+            if (M.Level(id)==0 || M.JobOf(id)<0) return 0;
+            if (Manor.HasAideWing(id))
+                return full ? SiteIncome(id,M.Capacity(id)-M.MainWorkers(id),M.AideLevel(id)-M.Aides(id))
+                            : SiteIncome(id);
+            int hands=full ? M.Capacity(id) : M.MainWorkers(id);
+            return hands*(M.Yield(id)-FieldPenalty);
+        }
         string Season => M.Month is 12 or 1 or 2 ? "冬" : M.Month <= 5 ? "春" : M.Month <= 8 ? "夏" : "秋";
         string Date => $"第 {M.Year} 年   ·   {M.Month} 月   /   {Season}";
-        bool Modal => page != Page.None && page != Page.Site;
+        bool Modal => page != Page.None && page != Page.Site && page != Page.Ford;
         float Now => Time.unscaledTime;
 
         void Awake()
@@ -45,7 +61,7 @@ namespace Fief
             Debug.Log($"[Fief] Riverbend ready {Screen.width}x{Screen.height} / {body.name}, {display.name}");
             StartReview();
             // Never write the player's saves from a review run.
-            saves = new SaveStore(System.IO.Path.Combine(evidence ?? Application.persistentDataPath, "Saves"));
+            saves = new SaveStore(System.IO.Path.Combine(evidence ?? Application.persistentDataPath, evidence == null ? "SavesFord" : "Saves"));
         }
         void StartGame(bool withStory = false)
         {
@@ -58,6 +74,7 @@ namespace Fief
             changedSite = -1;
             raised = 0;
             choice = 0;
+            lesson = SpringStep.Off;
             ResetMap();
             if (withStory) BeginStory(StoryExit.Guide);
             else Show(Page.Guide);
@@ -107,7 +124,7 @@ namespace Fief
             {
                 if (skip || ++storyIndex == pages.Length)
                 {
-                    if (border) ShowVictoryDestination(storyExit == StoryExit.Plot);
+                    if (border) AfterPromotion(() => ShowVictoryDestination(storyExit == StoryExit.Plot));
                     else Show(Page.Guide);
                     return;
                 }
@@ -137,9 +154,19 @@ namespace Fief
         public ManorStudy grove;
         bool InGrove => grove && grove.integrated;
         void AlignMap() { if(InGrove) grove.Survey(mapArea,zoom,pan); }
-        void ResetMap() { dragging=false; pan=Vector2.zero; zoom=1; AlignMap(); }
+        void ResetMap()
+        {
+            dragging=false; pan=Vector2.zero; zoom=1; AlignMap();
+            if(lesson==SpringStep.Pan) lesson=SpringStep.Zoom;
+        }
         void Show(Page next, int index = 0)
         {
+            if (next == Page.Atlas)
+            {
+                if (!M.Unified) { Note("收复全部九片领土后解锁大地图。"); return; }
+                atlasSelection = 0;
+                pending = Cue.Map;
+            }
             dragging = false;
             if (next == Page.Help || next == Page.Reset) returnPage = page;
             if (next == Page.Study) BeginStudy(index);
@@ -155,15 +182,50 @@ namespace Fief
             }
             if (next == Page.People) { tab = index; housePage=0; }
             if (next == Page.Frontier) pending=Cue.Map;
-            if (next == Page.Army) discharge = Math.Min(5, M.Roster);
+            if (next == Page.Army)
+            {
+                returnPage = page==Page.Site ? Page.Site : Page.None;
+                discharge = Math.Min(5, M.Roster);
+            }
             CancelCard();
             if (next == Page.Site) pending = Cue.Site;
             else if (next == Page.Ledger) pending = Cue.Ledger;
             page = next;
         }
+        // Give the story, settlement and restored saves a single continuation.
+        // A pending award cannot be dismissed to play, attack or settle first.
+        Action afterPromotion;
+        Chapter prePractice;
+        bool titlePractice => prePractice != null;
+        void AfterPromotion(Action resume)
+        {
+            if (chapter.PendingRank == 0) { resume(); return; }
+            afterPromotion = resume;
+            Show(Page.Titles);
+        }
         void Close()
         {
-            if (page == Page.Study && studySite > 0) { Show(Page.Site,studySite); return; }
+            if (page == Page.Ford && fordTransfers) { fordTransfers=false; return; }
+            if (page == Page.Study && studyConfirm) { studyConfirm=false; return; }
+            if (page == Page.Titles)
+            {
+                if (titlePractice)
+                {
+                    chapter = prePractice;
+                    prePractice = null;
+                    cover = true;
+                    Show(Page.None);
+                    return;
+                }
+                if (chapter.PendingRank != 0) return;
+                var resume = afterPromotion;
+                afterPromotion = null;
+                if (resume != null) resume();
+                else Show(Page.None);
+                return;
+            }
+            if (page == Page.Study && studySite >= 0) { Show(studySite==0?Page.Ledger:Page.Site,studySite); return; }
+            if (page == Page.Army && returnPage==Page.Site) { Show(Page.Site,2); return; }
             if (page == Page.Files)
             {
                 if (confirmSlot >= 0) confirmSlot = -1;
@@ -172,6 +234,8 @@ namespace Fief
             }
             if (page == Page.QuitCheck) { Show(Page.Pause); return; }
             if (page == Page.Battle) { BattleBack(); return; }
+            if (page == Page.World && WorldMustStay) return;
+            if (page == Page.Report && WorldPending) { Show(Page.World); return; }
             if (page == Page.Report) { Show(Page.None); Note(M.Unified?"全境已统一，可以继续经营。":"新的一年开始了，仍可继续收复外围领土。"); return; }
             if (page == Page.Reset || page == Page.Help) { Show(returnPage); return; }
             if (page == Page.None && !cover) { Show(Page.Pause); return; }
@@ -189,23 +253,24 @@ namespace Fief
         }
         void RequestClose()
         {
-            if (chapter.EventId != 0 || chapter.ProjectedFood < 0 || chapter.ProjectedGold < 0) Show(Page.Confirm);
+            if (WorldMustStay) { Show(Page.World); return; }
+            if (WorldPending || chapter.EventId != 0 || chapter.ProjectedFood < 0 || chapter.ProjectedGold < 0) Show(Page.Confirm);
             else Settle();
         }
         void Settle()
         {
+            lesson = SpringStep.Off;
             string old = Season;
             Note(chapter.EndMonth());
             Checkpoint();
             if (Season != old) seasonTime = Now;
-            if (chapter.IsReport) Show(Page.Report);
-            else if (chapter.Turn == 1) Show(Page.Camp);
-            else if (chapter.EventId > 0) Show(Page.Decision);
-            else if (chapter.Crisis > 0 && chapter.Left == 2) Show(Page.Danger);
-            else Show(Page.None);
+            AfterPromotion(() => Show(chapter.IsReport ? Page.Report :
+                chapter.WorldAlarm || chapter.WorldDisaster ? Page.World :
+                chapter.Turn == 1 ? Page.Camp : chapter.EventId > 0 ? Page.Decision :
+                chapter.Crisis > 0 && chapter.Left == 2 ? Page.Danger : Page.None));
             pending = chapter.IsReport ? Cue.Year :
                 chapter.Turn == 1 && chapter.Threat ? Cue.Raid :
-                page == Page.Danger ? Cue.Urgent : Cue.Settle;
+                page == Page.Danger || page == Page.World ? Cue.Urgent : Cue.Settle;
         }
         void Keys()
         {
@@ -214,10 +279,26 @@ namespace Fief
             if (e.type != EventType.KeyDown) return;
             if (e.keyCode == KeyCode.Escape) { pending = Cue.Click; Close(); e.Use(); return; }
             if (page == Page.Battle) { BattleKeys(e); return; }
+            if (e.keyCode == KeyCode.M && (page == Page.Atlas || page == Page.Frontier))
+            {
+                if (page == Page.Atlas) Close(); else Show(Page.Atlas);
+                e.Use();
+                return;
+            }
+            if (page == Page.Titles && e.keyCode == KeyCode.J && !titlePractice)
+            {
+                Close(); e.Use(); return;
+            }
             if (cover || Modal) return;
             switch (e.keyCode)
             {
+                case KeyCode.G:
+                    if (chapter.WorldStage>0) Show(Page.World);
+                    else Note("眼下没有新来信。");
+                    break;
+                case KeyCode.J: Show(Page.Titles); break;
                 case KeyCode.Q: Show(Page.Frontier); break;
+                case KeyCode.M: Show(Page.Atlas); break;
                 case KeyCode.P: Show(Page.People); break;
                 case KeyCode.B: Show(Page.Ledger); break;
                 case KeyCode.T: Show(Page.Study); break;
@@ -269,6 +350,7 @@ namespace Fief
             block = Holding || (Modal && page != Page.Battle);
             if (page == Page.Battle) Battlefield();
             else if (cover) Cover();
+            else if (page == Page.Atlas) { block = false; DrawAtlas(); }
             else if (page == Page.Study)
             {
                 // 3D 相机不覆盖顶栏，不能让上一帧的资源数字透出来。
@@ -277,8 +359,8 @@ namespace Fief
             }
             else
             {
-                floating = page == Page.Site ? SiteRect() : default;
-                block |= page == Page.Site && floating.Contains(mouse);
+                floating = page == Page.Site ? SiteRect() : page == Page.Ford ? FordPanelRect : default;
+                block |= (page == Page.Site || page == Page.Ford) && floating.Contains(mouse);
                 World();
                 Header();
                 Footer();
@@ -287,13 +369,20 @@ namespace Fief
             }
             block = false;
             if (page == Page.Site) SitePanel();
-            else if (Modal && page != Page.Battle)
+            else if (page == Page.Ford) FordPanel();
+            else if (Modal && page != Page.Battle && page != Page.Atlas)
             {
                 float top = cover || page == Page.Study ? 0 : 78;
                 float end = page == Page.Guide ? 772 : H;
                 Fill(R(0,top,W,end-top), C(0x071613,155));
                 switch (page)
                 {
+                    case Page.Titles:
+                        DrawTitles();
+                        if (titlePractice) PracticeHeader();
+                        break;
+                    case Page.World: WorldPanel(); break;
+                    case Page.WorldMenu: WorldMenu(); break;
                     case Page.Guide: Introduction(); break;
                     case Page.People: People(); break;
                     case Page.Ledger: Ledger(); break;
@@ -317,7 +406,7 @@ namespace Fief
             if (tooltip.Length > 0 && painting) Tip();
             if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
             {
-                if (page == Page.Site && !floating.Contains(mouse) && Event.current.clickCount > 1) Show(Page.None);
+                if ((page == Page.Site || page == Page.Ford) && !floating.Contains(mouse) && Event.current.clickCount > 1) Show(Page.None);
             }
             PlayFeedback();
             GUI.matrix = before;

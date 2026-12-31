@@ -140,12 +140,16 @@ namespace Fief
             Label(R(r.x+34,r.y+20,r.width-100,23),tag,16,gold);
             Label(R(r.x+33,r.y+43,r.width-95,49),title,36,ivory,Left,true);
             Divide(r.x+32,r.y+103,r.width-64);
-            if (X(r.xMax-61,r.y+22)) Close();
+            if (!(page==Page.Battle && chapter.DefenseFight && drillStep<0) && X(r.xMax-61,r.y+22)) Close();
         }
         void Tip()
         {
-            float width=Mathf.Clamp(tooltip.Length*18+28,125,505),height=tooltip.Length>25?74:48;
-            Rect r=R(Mathf.Clamp(mouse.x+16,10,W-width-8),mouse.y>H-105 ? mouse.y-height-14 : mouse.y+24,width,height);
+            text.font=body;
+            text.fontSize=17;
+            var content=new GUIContent(tooltip);
+            float width=Mathf.Clamp(text.CalcSize(content).x+32,125,505);
+            float height=Mathf.Max(48,text.CalcHeight(content,width-16)+24);
+            Rect r=R(Mathf.Clamp(mouse.x+16,10,W-width-8),mouse.y+height+32>H ? mouse.y-height-14 : mouse.y+24,width,height);
             Fill(r,C(0x071512,248)); Stroke(r,brass);
             Label(In(r,8),tooltip,17,ivory,Center);
         }
@@ -177,6 +181,9 @@ namespace Fief
                 case 6:
                     L(-12,8,12,8);L(-9,7,-11,-7,4);L(9,7,11,-7,4);L(-9,0,9,0,4);L(0,0,0,-12,6);
                     L(-14,-9,-8,-9,3);L(8,-9,14,-9,3);L(-5,-12,5,-12,3);L(-6,4,6,4,3);break;
+                case 8: // 木锤：长柄、横头和锤面
+                    L(-11,12,5,-5,5); L(-2,-12,12,2,8);
+                    L(7,2,13,-4,3); L(-7,-8,0,-15,3);break;
                 default:
                     L(0,-13,0,14,3);L(-10,-8,7,-8,3);L(-10,1,7,1,3);
                     L(-10,-8,-10,1);L(7,-8,12,-4);L(12,-4,7,1);break;

@@ -54,7 +54,7 @@ public static class FrontierChecks
         ch=new Chapter();
         DomainChecks.Staff(ch.M);
         Check(ch.M.BuySerf() && ch.M.Build(9,true) && ch.M.Move(-1,0,9),"second field");
-        int n=0, prestige=0;
+        int n=0, prestige=0, monthly=0;
         int[] defenders={0,8,10,6,24,13,18,21,15,28};
         foreach(int id in new[]{2,7,8,6,5,1,4,3,9})
         {
@@ -67,7 +67,11 @@ public static class FrontierChecks
                 if(ch.EventId==2) ch.Choose(2);
                 if(ch.Crisis==1) ch.Pay(0);
                 if(ch.Crisis==2) ch.Pay(1);
+                Check(ch.PendingRank==0,"no early promotion blocks a normal month");
+                int turn=ch.Turn;
                 ch.EndMonth();
+                Check(ch.Turn==turn+1,"detour not blocked by world crisis");
+                if(!m.FoodShort && !m.GoldShort) monthly++;
             }
             int food=m.Food, cash=m.Gold, army=m.Troops, roster=m.Roster, wounded=m.Wounded;
             int population=m.Population, freemen=m.Count(1);
@@ -79,7 +83,7 @@ public static class FrontierChecks
             Check(ch.Fight.Won && m.Troops==army-ch.Fight.Losses && !ch.Attack(id) && m.Owns(id),"win once");
             Check(m.Wounded==wounded+ch.Fight.Wounded && m.Roster==roster-ch.Fight.Killed
                 && ch.Fight.Losses==ch.Fight.Killed+ch.Fight.Wounded, "wounds stay on payroll after capture");
-            Check(m.Food==food+a.Grain && m.Gold==cash+a.Gold && ch.Prestige==prestige &&
+            Check(m.Food==food+a.Grain && m.Gold==cash+a.Gold && ch.LocalPrestige==prestige && ch.Prestige==prestige+monthly &&
                 ch.TerritoryGain==n && m.Unified==(n==9),"award exactly once");
             Check(m.Population==population+a.Freemen && m.Count(1)==freemen+a.Freemen,$"freemen once {id}");
             if(id==8) Check(m.SiteWorkers(-1,1)==1 && m.Waiting(1)==0,"first freeman housed and idle");
@@ -88,13 +92,17 @@ public static class FrontierChecks
             Check(m.OpenLand(a.Site) && m.FarmBonus(a.Site)==a.Fertility,"bonus unlocked");
             if(a.Extra>=0) Check(m.OpenLand(a.Extra) && m.FarmBonus(a.Extra)==a.Fertility,"all plots open");
             var restore=Chapter.Restore(ch.Capture());
-            Check(restore.M.Owns(id) && restore.TerritoryGain==n && restore.Prestige==prestige && !restore.Attack(id),"restore holdings");
+            Check(restore.M.Owns(id) && restore.TerritoryGain==n && restore.LocalPrestige==prestige &&
+                restore.Prestige==prestige+monthly && !restore.Attack(id),"restore holdings");
+            Check(restore.RealmSize==n+1 && restore.Rank==(n==9?1:0) && restore.PendingRank==restore.Rank,
+                "only final local victory triggers promotion");
             Check(restore.M.Food==m.Food && restore.M.Population==m.Population && restore.M.Count(1)==m.Count(1)
                 && restore.M.Waiting(1)==m.Waiting(1),$"restore rewards without replay {id}");
             ch=restore;
         }
         m=ch.M;
-        Check(m.Unified && m.LandCount==9 && ch.Prestige==19 && ch.Turn<70,"all nine reachable within capacity");
+        Check(m.Unified && m.LandCount==9 && ch.LocalPrestige==19 && ch.Prestige==19+monthly && ch.Turn<70,"all nine reachable within capacity");
+        Check(ch.ClaimReward(0) && ch.PendingRank==0,"claim before developing new sites");
         Debug.Log($"[Fief:frontier] natural detour complete: months={ch.Turn}, troops={m.Troops}, size={m.LandCount}, prestige={ch.Prestige}");
         // Exercise every new plot as a workplace or home, including the last array index.
         m.Reward(0,200);
