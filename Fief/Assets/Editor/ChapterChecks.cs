@@ -13,6 +13,7 @@ public static class ChapterChecks
         count = 0;
         EastBank();
         OrdersAndRetreat();
+        AlertDeadlines();
         VolleyAndRematch();
         VolleyConsequences();
         VolleyIncidents();
@@ -115,6 +116,41 @@ public static class ChapterChecks
             && ch.LocalPrestige == 0 && ch.Prestige == prestige && ch.TerritoryGain == 0, "retreat costs troops, pays no reward");
     }
 
+    static void AlertDeadlines()
+    {
+        // 同一开场模拟长帧：第 5 拍等到真正展示再计时，重绘不能续期。
+        foreach(bool onTime in new[]{true,false})
+        {
+            var ch = East(6,7);
+            var f = ch.Fight;
+            f.RequireAlertDisplay();
+            Check(!f.ShowAlert(0), "no warning in the opening clash");
+            ch.AdvanceBattle(6);
+            Check(f.Tick == 4 && f.Alert == TraitAlert.Gap && f.AlertOrder == Order.Trick,
+                "catch-up stops before an unseen gap");
+            ch.AdvanceBattle(6.25);
+            Check(f.Tick == 4 && f.ShowAlert(6.25) && !f.ShowAlert(6.5) && Near(f.NextTime,6.75),
+                "one full beat from the first displayed frame");
+            double power = f.EnemyPower, scale = f.ArmyFactor;
+            ch.SelectOrder(Order.Trick,onTime ? 6.749 : 6.751);
+            Check(f.Tick == (onTime ? 4 : 5), "deadline is resolved before accepting late input");
+            ch.AdvanceBattle(6.8);
+            var sample = f.History[4];
+            Check(f.Tick == 5 && sample.Alert == TraitAlert.Gap && sample.AlertOrder == Order.Trick
+                && sample.Used == (onTime ? Order.Trick : Order.Attack) && sample.TrickWorked == onTime
+                && Near(power-sample.Theirs,(onTime ? 8 : 2)*scale) && f.Alert == TraitAlert.None,
+                "gap settles once, with the committed order");
+        }
+        // 正常的无界面推演不等渲染；挑选正确战术也不保证得手。
+        var miss = East(6,39);
+        miss.SelectOrder(Order.Trick,2);
+        var battle = miss.Fight;
+        double enemy = battle.EnemyPower-battle.ArmyFactor, ours = battle.Power-3*battle.EnemyFactor;
+        miss.AdvanceBattle(2.5);
+        Check(battle.Tick == 5 && battle.History[4].Alert == TraitAlert.Gap && !battle.History[4].TrickWorked &&
+            Near(battle.EnemyPower,enemy) && Near(battle.Power,ours), "missed gap keeps raid risk");
+    }
+
     static void VolleyAndRematch()
     {
         // 双方均无军力修正，低于拐点：本拍倍率 = 0.7 + 上拍剩余军力 / 300。
@@ -130,8 +166,8 @@ public static class ChapterChecks
         Check(h[0].Event == BattleEvent.Clash && Near(h[0].Theirs,90-3.5*.95) && h[0].Ours == 72, "clash strengthens both attacks");
         Check(Near(h[0].Theirs-h[1].Theirs,3.5*.94) && Near(h[0].Ours-h[1].Ours,3*Scale(86.675)),
             "both sides weaken from the same pre-hit snapshot");
-        Check(h[4].Event == BattleEvent.Standoff && Near(h[3].Theirs-h[4].Theirs,2*Scale(h[3].Ours))
-            && Near(h[3].Ours-h[4].Ours,2*Scale(h[3].Theirs)), "standoff slows both");
+        Check(h[4].Event == BattleEvent.LooseRanks && Near(h[3].Theirs-h[4].Theirs,2*Scale(h[3].Ours))
+            && Near(h[3].Ours-h[4].Ours,2*Scale(h[3].Theirs)), "loose ranks keep the old frontal exchange");
         Check(h[7].Volley && Near(h[6].Ours-h[7].Ours,6*Scale(h[6].Theirs)) && h[8].Event == BattleEvent.Brace, "volley and brace recorded");
         Check(h[12].Event == BattleEvent.Charge && Near(h[11].Theirs-h[12].Theirs,3.5*Scale(h[11].Ours)), "charge strengthens attack");
         Check(h[28].Event == BattleEvent.Rout && h[28].Cause == BattleCause.Weakened
@@ -269,6 +305,11 @@ public static class ChapterChecks
         Sample(4, true, BattleEvent.Feint,Order.Trick,15,1,6);
         Sample(12,true, BattleEvent.Fog,Order.Attack,70,1.5,1.5);
         Sample(3, true, BattleEvent.Flank,Order.Trick,65,6,2);
+        Sample(9, true, BattleEvent.ShieldGap,Order.Attack,50,6,2);
+        Sample(9, false,BattleEvent.Brace,Order.Attack,35,3,2);
+        Sample(16,true, BattleEvent.SpearLine,Order.Attack,50,4,1);
+        Sample(16,true, BattleEvent.SpearLine,Order.Guard,50,1,1);
+        Sample(16,false,BattleEvent.SpearLine,Order.Trick,50,1,3);
 
         var leaving = East(6,17);
         leaving.HoldRetreat(true,3);
@@ -303,16 +344,20 @@ public static class ChapterChecks
 
     static void CounterOrders()
     {
-        // 首掷依次为 74、75、89、90；门槛两侧互换攻守，测试通过和未通过两种结果。
-        Check(East(11,14).Fight.Situation == BattleEvent.Clash && East(12,14).Fight.Situation == BattleEvent.EnemyCollapse
-            && East(12,39).Fight.Situation == BattleEvent.Clash, "2x odds and probability boundary");
+        // 东岸守军是弱方时，首掷 84/85、94/95；换成我军处于劣势，仍用 74/75、89/90。
+        Check(East(11,43).Fight.Situation == BattleEvent.Clash && East(12,43).Fight.Situation == BattleEvent.EnemyCollapse
+            && East(12,173).Fight.Situation == BattleEvent.Clash, "loose ranks: 2x odds, 85 percent");
+        Check(East(18,3).Fight.Situation == BattleEvent.EnemyCollapse && East(18,64).Fight.Situation == BattleEvent.Clash,
+            "loose ranks: 3x odds, 95 percent");
+        Check(East(3,14).Fight.Situation == BattleEvent.OurCollapse && East(3,39).Fight.Situation == BattleEvent.Clash,
+            "loose ranks do not affect our 2x odds");
         Check(East(3,41).Fight.Situation == BattleEvent.Clash && East(2,41).Fight.Situation == BattleEvent.OurCollapse
             && East(2,66).Fight.Situation == BattleEvent.Clash, "3x odds and probability boundary");
 
         var strong = East(12,14);
         strong.AdvanceBattle(2);
         var f = strong.Fight;
-        Check(f.Power == f.StartPower && Near(f.EnemyPower,90-4*4.5*1.5) && f.Situation == BattleEvent.Standoff
+        Check(f.Power == f.StartPower && Near(f.EnemyPower,90-4*4.5*1.5) && f.Situation == BattleEvent.LooseRanks
             && f.History[3].Cause == BattleCause.Outnumbered, "four pursuit hits then terrain resumes");
         var weak = East(3,14,Order.Trick);
         weak.SelectOrder(Order.Guard,.5);
@@ -360,7 +405,7 @@ public static class ChapterChecks
             double ours = fight.Power-taken*fight.EnemyFactor, theirs = fight.EnemyPower-dealt*fight.ArmyFactor;
             ch.AdvanceBattle(10);
             Check(Near(fight.History[16].Ours,ours) && Near(fight.History[16].Theirs,theirs)
-                && fight.History[19].Event == expected && fight.Situation == BattleEvent.Standoff,
+                && fight.History[19].Event == expected && fight.Situation == BattleEvent.LooseRanks,
                 "counter and terrain: "+expected);
         }
         Counter(Order.Attack,BattleEvent.Bulwark,Order.Trick,6,2.5);
@@ -390,7 +435,7 @@ public static class ChapterChecks
         const double defender = 4.9-40.0/22;
         // 无修正，每 15 军力代表一名有效兵力。检查前十六拍（双方都高于 8 人）。
         double LakeFactor(double power) => power > 390 ? 4.9-600/(power-90) : .3+power/150;
-        Skirmish Race(int troops, double factor, int ticks)
+        Skirmish Race(int troops, double factor, int ticks, bool win = true)
         {
             var ch = Sortie(troops,Order.Attack);
             var f = ch.Fight;
@@ -398,16 +443,25 @@ public static class ChapterChecks
                 && f.StartPower == troops*15 && f.EnemyStartPower == 420, "independent factors, unchanged power");
             ch.AdvanceBattle(120);
             var h = f.History;
-            Check(f.Won && f.Tick == ticks && Near(420-h[0].Theirs,3.5*factor)
+            Check(f.Result == (win ? Outcome.Victory : Outcome.Defeat) && f.Tick == ticks && Near(420-h[0].Theirs,3.5*factor)
                 && Near(h[6].Ours-h[7].Ours,6*LakeFactor(h[6].Theirs)), "scaled attack, incoming volley and duration");
             return f;
         }
-        Race(27,4.9-40.0/21,98);
-        var equal = Race(28,defender,79);
+        // 种子 17 前三轮均是暮湖强袭。27 人只攻会败，按预警换招则可取胜。
+        Race(27,4.9-40.0/21,93,false);
+        var respond=Sortie(27,Order.Attack);
+        var fight=respond.Fight;
+        while (!fight.Finished && fight.Tick<240)
+        {
+            respond.SelectOrder(fight.Alert==TraitAlert.None ? Order.Attack : fight.AlertOrder, fight.NextTime-.1);
+            respond.AdvanceBattle(fight.NextTime);
+        }
+        Check(fight.Won && fight.Tick==82 && fight.Losses==20,"27v28: responding to alerts reverses defeat");
+        var equal = Race(28,defender,97);
         var larger = Race(40,4.9-40.0/34,36);
-        Check(equal.Losses == 21 && larger.Losses == 9 && larger.Tick < equal.Tick, "faster win with fewer casualties");
-        Check(equal.Wounded == 16 && equal.Killed == 5 && equal.EnemyWounded == 7 && equal.EnemyKilled == 21,
-            "21 winner casualties split 16/5, 28 loser casualties split 7/21");
+        Check(equal.Losses == 26 && larger.Losses == 10 && larger.Tick < equal.Tick, "faster win with fewer casualties");
+        Check(equal.Wounded == 20 && equal.Killed == 6 && equal.EnemyWounded == 7 && equal.EnemyKilled == 21,
+            "26 winner casualties split 20/6, 28 loser casualties split 7/21");
         var first = equal.History[0];
         var second = equal.History[1];
         Check(Near(first.Ours-second.Ours,3*LakeFactor(first.Theirs))
@@ -422,8 +476,9 @@ public static class ChapterChecks
             timed.SelectOrder(Order.Guard,secondAt-.1);
             timed.SelectOrder(Order.Attack,secondAt);
         }
-        Check(rush.Fight.Result==Outcome.Defeat && rush.Fight.Tick==97 && rush.Fight.Losses==26
-            && timed.Fight.Won && timed.Fight.Tick==103 && timed.Fight.Losses==23, "26v28: guarding volleys reverses defeat");
+        Check(rush.Fight.Result==Outcome.Defeat && rush.Fight.Tick==79 && rush.Fight.Losses==26
+            && timed.Fight.Won && timed.Fight.Tick==107 && timed.Fight.Losses==26
+            && timed.Fight.History[40].Event==BattleEvent.ShieldGap, "26v28: guarding volleys opens a gap and reverses defeat");
         var retreat = Sortie(28,Order.Attack);
         retreat.HoldRetreat(true,15);
         retreat.AdvanceBattle(16);
@@ -511,7 +566,7 @@ public static class ChapterChecks
         ch.AdvanceBattle(30);
         Check(ch.Fight.Won && ch.M.Wounded == 4 && ch.M.Recruits == 0, "no new recruits in deficit");
         Settle(ch);
-        Check(ch.IsReport && ch.M.Year == 2 && ch.M.GoldShort && ch.M.Wounded == 0 && ch.M.Troops == 5,
+        Check(ch.FirstNewYear && ch.M.Year == 2 && ch.M.GoldShort && ch.M.Wounded == 0 && ch.M.Troops == 5,
             "wounds heal across year end even with no gold");
     }
 
@@ -602,7 +657,7 @@ public static class ChapterChecks
         Check(ch.M.BuySerf() && ch.M.Population == 5 && ch.M.Tents == 0, "paid arrival");
         Check(ch.M.Build(9) && ch.M.Workers(0) == 1 && ch.M.Move(-1, 0, 9), "second farm");
         Settle(ch);
-        Check(ch.M.Food == 11 && ch.M.Gold == 12 && ch.News.Contains("暴雨"), "productive route");
+        Check(ch.M.Food == 13 && ch.M.Gold == 12 && ch.News.Contains("暴雨"), "productive route");
         ch = At(5);
         Check(ch.M.Month == 8 && ch.EventId == 2 && ch.Choices.Length == 3, "caravan");
         SetStock(ch, 0, 6);
@@ -623,33 +678,55 @@ public static class ChapterChecks
 
     static void River()
     {
+        const int site = Manor.Ford;
         var ch = At(2);
-        Check(ch.Crisis == 1 && ch.Left == 2 && ch.Labor == 0, "river opens");
+        Check(ch.Crisis == 1 && ch.Left == 2 && ch.Labor == 0 && ch.M.LeveeOpen &&
+            ch.M.Capacity(site) == 2 && ch.M.FordWorkers == 0, "river opens");
         SetStock(ch, 20, 5);
-        Check(!ch.Pay(0) && ch.M.Gold == 5, "cannot spend expected income");
+        Check(ch.M.Move(4,0,site) && !ch.Pay(0) && ch.M.Gold == 5 && ch.M.FordWorkers == 1,
+            "cannot spend expected income; no premature release");
         ch.M.Reward(0, 1);
-        Check(ch.Pay(0) && ch.M.Gold == 0 && !ch.Pay(0) && ch.Left == 0, "pay exactly once");
+        Check(ch.Pay(0) && ch.M.Gold == 0 && !ch.Pay(0) && ch.Left == 0 && !ch.M.FordOpen &&
+            ch.M.FordWorkers == 0 && ch.M.SiteWorkers(-1,0) == 1, "hire workers: release immediately, pay once");
         Settle(ch);
         Settle(ch);
         Check(ch.Crisis == 0, "no repeat crisis");
 
         ch = At(2);
-        ch.M.Move(1, 2, -1);
-        Check(ch.M.Idle == 1, "one worker");
+        Check(ch.M.Move(1, 2, -1) && ch.M.Move(2, 1, -1), "two idle residents");
         Settle(ch);
-        Check(ch.Labor == 1 && ch.Left == 1, "progress kept");
-        ch.M.Move(2, 1, -1);
-        ch.M.Move(3, 1, -1);
-        Check(ch.M.Idle == 3 && ch.ProjectedFood == ch.M.Food + ch.M.FoodDelta - ch.RaidLoss, "last month 1+3 saves crop");
+        Check(ch.Labor == 0 && ch.Left == 1 && ch.ProjectedFood == ch.M.Food + ch.M.FoodDelta - ch.RaidLoss - 12,
+            "idle residents no longer repair automatically");
+        Check(ch.M.Move(-1,2,site) && ch.M.Move(-1,1,site) && !ch.M.Move(4,0,site) &&
+            ch.M.Idle == 0 && ch.ProjectedFood == ch.M.Food + ch.M.FoodDelta - ch.RaidLoss, "2 hands save crop");
+        ch = Chapter.Restore(ch.Capture());
+        Check(ch.M.FordWorkers == 2 && ch.M.SiteWorkers(site,2) == 1 && ch.M.SiteWorkers(site,1) == 1,
+            "mixed crew restored by class");
         Settle(ch);
-        Check(ch.Crisis == 0 && ch.Labor == 4, "labor route");
+        Check(!ch.M.FordOpen && ch.M.Idle == 2 && ch.Labor == 2 && ch.LeveeRepaired && ch.ClaimEventTech(2),
+            "labor route releases both and enables irrigation");
+
+        ch = At(2);
+        Check(ch.M.Move(3,1,site), "transfer direct from market");
+        Settle(ch);
+        ch = Chapter.Restore(ch.Capture());
+        Check(ch.Labor == 1 && ch.Left == 1 && ch.M.Capacity(site) == 1 && ch.M.FordWorkers == 1 &&
+            !ch.M.Move(4,0,site), "one more month; cannot overstaff");
+        var expired = Chapter.Restore(ch.Capture());
+        Check(expired.M.Move(site,1,-1), "unload before deadline");
+        Settle(expired);
+        Check(!expired.LeveeRepaired && !expired.M.FordOpen && expired.Labor == 1 && !expired.CanClaimEventTech(2),
+            "dismissed hand cannot finish job");
+        Settle(ch);
+        Check(ch.Crisis == 0 && ch.Labor == 2 && ch.M.Idle == 1 && ch.LeveeRepaired, "single worker for two months");
 
         ch = At(2, reserve: 10);
         Settle(ch);
-        Check(ch.Labor + ch.M.Idle < 4 && ch.ProjectedFood == ch.M.Food + ch.M.FoodDelta - ch.RaidLoss - 12, "flood forecast");
+        Check(ch.M.Move(3,1,site) && ch.ProjectedFood == ch.M.Food + ch.M.FoodDelta - ch.RaidLoss - 12, "flood forecast");
         SetStock(ch, 0, 0);
         Settle(ch);
-        Check(ch.M.FoodShort && ch.ShortMonths == 1 && ch.Crisis == 0, "loss affects this balance");
+        Check(ch.M.FoodShort && ch.ShortMonths == 1 && ch.Crisis == 0 && !ch.M.FordOpen &&
+            ch.M.SiteWorkers(-1,1) == 1, "loss affects this balance and workers return");
         Check(ch.ProjectedFood == ch.M.Food + ch.M.FoodDelta - ch.RaidLoss, "loss is one-shot");
     }
 
@@ -658,7 +735,7 @@ public static class ChapterChecks
         var ch = At(7);
         Check(ch.Crisis == 0 && ch.News.Contains("初雪"), "early winter warning");
         Settle(ch);
-        Check(ch.Crisis == 2 && ch.Left == 2 && ch.WinterLoss == ch.M.Workers(0), "winter begins");
+        Check(ch.Crisis == 2 && ch.Left == 2 && ch.WinterLoss == 2 * ch.M.Workers(0), "winter begins");
         SetStock(ch, 30, 17);
         Check(!ch.Pay(1) && ch.Pay(0) && ch.M.Food == 0 && ch.WinterLoss == 0, "relief in kind");
         Settle(ch);
@@ -669,24 +746,24 @@ public static class ChapterChecks
         Settle(ch);
         ch = At(8, reserve: 90);
         Settle(ch);
-        SetStock(ch, 9, 0); // 10 收成 - 8 口粮 - 1 霜冻 - 10 劫粮，月底恰好 0 粮。
+        SetStock(ch, 10, 0); // 10 收成 - 8 口粮 - 2 霜冻 - 10 劫粮，月底恰好 0 粮。
         int troops = ch.M.Troops, previous = ch.ShortMonths;
-        Check(ch.ProjectedGold == ch.M.GoldDelta - 18, "winter deadline");
+        Check(ch.ProjectedGold == ch.M.GoldDelta - 24 && ch.M.Recruits == 0, "winter deadline and recruitment forecast");
         Settle(ch);
         Check(ch.M.Troops == troops && ch.M.GoldShort && !ch.M.FoodShort, "gold shortage, no reinforcements");
-        Check(ch.ShortMonths == previous + 1 && ch.IsReport && ch.M.Year == 2 && ch.M.Month == 1, "report not defeat");
+        Check(ch.ShortMonths == previous + 1 && ch.FirstNewYear && ch.M.Year == 2 && ch.M.Month == 1, "report not defeat");
     }
 
     static void Extensions()
     {
         // Keep the calendar and preview check independent of the compulsory battle.
         var ch = At(10, seed:93);
-        Check(ch.IsReport && ch.Left == 0 && ch.Crisis == 0 && ch.WorldOffer, "ten-turn checkpoint");
+        Check(ch.FirstNewYear && ch.Left == 0 && ch.Crisis == 0 && ch.WorldOffer, "ten-turn checkpoint");
         for (int i = 0; i < 14; i++)
         {
             if (ch.WorldOffer) Check(ch.ChooseWorld(false), "decline commission before taking forecast");
             Settle(ch);
-            Check(!ch.IsReport && ch.Crisis == 0 && ch.EventId == (ch.M.Month==8 ? 2 : 0),
+            Check(!ch.FirstNewYear && ch.Crisis == 0 && ch.EventId == (ch.M.Month==8 ? 2 : 0),
                 "annual caravan, no repeating tutorial");
             if (ch.EventId==2) Check(ch.Choose(2), "second-year caravan can be declined");
         }

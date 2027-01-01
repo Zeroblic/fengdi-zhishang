@@ -20,7 +20,7 @@ namespace Fief
             if (worldPractice) return;
             try
             {
-                saves.Write(0, chapter, manorName, chapter.IsReport);
+                saves.Write(0, chapter, manorName);
                 saveWarning = "";
                 savedAt = Now;
             }
@@ -92,8 +92,7 @@ namespace Fief
                 savedAt = noteTime = seasonTime = -10;
                 lesson = SpringStep.Off;
                 ResetMap();
-                AfterPromotion(() => Show(game.ReportPending ? Page.Report :
-                    chapter.WorldAlarm || chapter.WorldDisaster || chapter.WorldIntel ? Page.World :
+                AfterPromotion(() => Show(chapter.WorldAlarm || chapter.WorldDisaster || chapter.WorldIntel ? Page.World :
                     chapter.EventId != 0 ? Page.Decision :
                     slot==0 && chapter.Turn==1 && chapter.Threat ? Page.Camp :
                     chapter.Crisis!=0 ? Page.Danger : Page.None));

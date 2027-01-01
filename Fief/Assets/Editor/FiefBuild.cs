@@ -27,7 +27,7 @@ public static class FiefBuild
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         PlayerSettings.companyName = "Riverbend";
         PlayerSettings.productName = "封地之上";
-        PlayerSettings.bundleVersion = "0.1.0";
+        // 版本号由 Project Settings → Player → Version 统一管理，构建时不覆盖。
         PlayerSettings.defaultScreenWidth = 1440;
         PlayerSettings.defaultScreenHeight = 810;
         PlayerSettings.resizableWindow = true;

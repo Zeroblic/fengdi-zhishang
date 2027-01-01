@@ -9,7 +9,7 @@ namespace Fief
         int giftRank, giftChoice = -1;
         static readonly string[] giftTypes = { "经济", "军事", "人才" };
         static readonly string[] titleRights =
-            { "经营庄园", "旧臣来投", "领地大集", "优先征募佣兵", "颁布王令" };
+            { "经营庄园", "主堡Ⅱ · 旧臣来投", "主堡Ⅲ · 领地大集", "优先征募佣兵", "颁布王令" };
 
         // A menu-only sandbox: use real progression and payouts but never the player's chapter.
         void BeginTitlePractice()
@@ -65,9 +65,12 @@ namespace Fief
         void DrawTitleGifts(int rank)
         {
             Label(R(798,123,568,64),$"领地规模  {chapter.RealmSize} / {NobleTitle.Size(rank)}     威望  {chapter.Prestige} / {NobleTitle.Prestige(rank)}",22,mint,Right);
-            string intro = rank == 1
-                ? "父亲的旧臣愿意来投。无论选哪一份封赏，稍后都能免费接纳他。"
-                : $"本次晋升{NobleTitle.Name(rank)}，请从以下三份封赏中选一份。";
+            string intro = rank switch
+            {
+                1 => "解锁主堡Ⅱ，按 B 升级可得 1 名贵族。另有 1 名旧臣可免费接纳。",
+                2 => "解锁主堡Ⅲ，按 B 升级可得 1 名贵族。",
+                _ => $"本次晋升{NobleTitle.Name(rank)}，请从以下三份封赏中选一份。"
+            };
             Label(R(222,221,1156,50),intro,23,ivory,Center);
             for (int pick=0; pick<3; pick++) DrawGiftCard(rank,pick);
 
@@ -159,7 +162,7 @@ namespace Fief
                 Label(R(242,y,180,48),NobleTitle.Name(i)+(current?"   ·   当前":""),20,textColor);
                 Label(R(425,y,108,48),NobleTitle.Size(i).ToString(),20,textColor,Center);
                 Label(R(537,y,108,48),NobleTitle.Prestige(i).ToString(),20,textColor,Center);
-                Label(R(702,y,245,48),titleRights[i]+(i>=2?"（未开放）":""),19,textColor);
+                Label(R(702,y,245,48),titleRights[i]+(i==2?"（待开）":i>2?"（未开放）":""),18,textColor);
                 int pick = i==0 ? -1 : chapter.RewardAt(i);
                 string record = pick<0 ? i==0?"起始爵位":"—" : NobleTitle.Gift(i,pick).name+"   ·   "+GiftAmount(i,pick);
                 Label(R(952,y,410,48),record,19,textColor);
@@ -179,7 +182,7 @@ namespace Fief
             else
             {
                 string message = rank==0 ? "规模与威望同时达标即可晋爵，晋升不扣威望。" : "旧臣已接纳    ·    新领民入住后需手动派工";
-                string hint = rank==0 ? "升为子爵后，父亲的一名旧部将前来效忠。" : $"全庄住房 {M.HousingUsed} / {M.HousingCap}    ·    {M.Tents} 人等房";
+                string hint = rank==0 ? "升为子爵可升主堡Ⅱ，另可接纳一名旧臣。" : $"全庄住房 {M.HousingUsed} / {M.HousingCap}    ·    {M.Tents} 人等房";
                 Label(R(239,657,903,45),message,22,ivory);
                 Label(R(239,706,903,41),hint,19,muted);
                 if (Button(R(1152,683,197,55),titlePractice?"结束演练":"返回",true)) Close();

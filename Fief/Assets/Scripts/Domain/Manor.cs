@@ -56,7 +56,19 @@ namespace Fief
         public int TradeIncome => FacilityOutput(3);
         public int Training => FacilityOutput(2);
         public int FoodDelta => Harvest + Idle * B.IdleFood - Rations;
-        public int GoldDelta => B.Rent + TradeIncome - Upkeep;
+        // 商田自销，不计入交易所主岗、助手加成或商路塌方损失。
+        public int CropIncome
+        {
+            get
+            {
+                int gold = 0;
+                if (cropMask != 0)
+                    for (int id = EastBank; id <= District.LastSite; id++)
+                        if (IsCashCrop(id)) gold += SiteWorkers(id) * B.CropGold;
+                return gold;
+            }
+        }
+        public int GoldDelta => B.Rent + TradeIncome + CropIncome - Upkeep;
         public int ScienceDelta => FacilityOutput(1);
 
         public int TroopCap => B.KeepCapacity + B.CampCapacity

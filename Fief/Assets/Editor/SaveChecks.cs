@@ -23,10 +23,12 @@ public static class SaveChecks
             Research(store);
             EventResearch(store);
             Keep(store);
+            Harvest(store);
             Aides(store);
             Wounds(store);
             UpgradeV6(store);
             UpgradeV7(store);
+            UpgradeV10(store);
             Debug.Log($"[Fief] PASS: {count} save checks.");
         }
         finally
@@ -66,7 +68,7 @@ public static class SaveChecks
         store.Write(2, ch, "东岸庄园");
         var saved = store.Read(2);
         var copy = saved.Chapter.M;
-        Check(saved.Name == "东岸庄园" && !saved.ReportPending && State(saved.Chapter) == State(ch), "manual slot");
+        Check(saved.Name == "东岸庄园" && State(saved.Chapter) == State(ch), "manual slot");
         Check(copy.SiteWorkers(7, 0) == 1 && copy.SiteWorkers(4, 0) == 1 && copy.SerfPrice == 15 && copy.Researched(0)
               && copy.Level(7) == 2 && copy.JobOf(9) == -1 && copy.Tents == 0, "purchase, explicit placements and layout");
         m.Reward(-200, -200);
@@ -86,7 +88,7 @@ public static class SaveChecks
         var original = store.Read(1, true);
         Check(original.Name == "初春" && original.Chapter.EventId == 0 && original.Chapter.M.Idle == 4, "previous valid backup");
         Check(State(store.Read(2).Chapter) == State(saved.Chapter), "separate slot and independent instance");
-        Reject(() => store.Write(2, ch, "提前复盘", true), "invalid checkpoint refused");
+        Reject(() => store.Write(2, ch, ""), "empty name refused");
         Check(store.Read(2).Name == saved.Name, "failed overwrite leaves primary playable");
         var broken = ch.Capture();
         broken.Manor.People[0].Site = 999;
@@ -109,6 +111,72 @@ public static class SaveChecks
         }
     }
 
+    static void UpgradeV10(SaveStore store)
+    {
+        string root=Environment.GetEnvironmentVariable("FIEF_V10_REVIEW");
+        if (string.IsNullOrEmpty(root)) return;
+        foreach (string sub in new[]{"Saves", "Frontier/Saves", "FullTech/Saves", "World/FordSaves", "World/Saves"})
+        {
+            var source=new SaveStore(Path.Combine(root,sub));
+            for (int slot=0;slot<SaveStore.Slots;slot++)
+            {
+                if (!File.Exists(source.PathFor(slot))) continue;
+                Check(FileVersion(source,slot)==10, "expected v10 fixture");
+                var old=source.Read(slot).Chapter;
+                Check(old.M.CropIncome==0 && old.TechNotices==0 && old.Labor<=2,
+                    "v10 keeps its farms, maps construction progress and preserves assignments");
+                store.Write(1,old,"来信旧档");
+                var copy=store.Read(1).Chapter;
+                Check(State(copy)==State(old) && FileVersion(store,1)==Chapter.SaveVersion,
+                    "v10 migration never grants a second noble or resets the ford");
+            }
+        }
+    }
+
+    static void Harvest(SaveStore store)
+    {
+        var c = new Chapter();
+        var m = c.M;
+        m.Reward(120,60,30);
+        Check(!m.Build(9,true,true) && !m.Build(10,true,true), "商田仅开放在收复地块");
+        var state=c.Capture();
+        state.Manor.Reclaimed=true;
+        state.Manor.Holdings=District.At(District.East).Bit;
+        c=Chapter.Restore(state);
+        m=c.M;
+        int gold=m.Gold;
+        Check(!m.Build(10,false,true) && m.Build(10,true,true) && m.Gold==gold-6 &&
+            m.CropIncome==0 && m.Move(-1,0,10) && m.Harvest==7 && m.CropIncome==2 &&
+            m.TradeIncome==0 && m.Gold==gold-6, "商田每岗少三粮多两金，不预支");
+        int projected=c.ProjectedGold;
+        c.EndMonth();
+        Check(m.Gold==projected && c.NextTechGift==1, "商田预计与实账一致，算首收");
+        Check(m.Research(Tech.Fields) && m.Build(10) && m.Move(-1,1,10) &&
+            m.Harvest==16 && m.CropIncome==4, "升级扩岗，逐人结算");
+        c.EndMonth();
+        Check(m.Move(-1,2,Manor.Ford) && m.Idle==1, "修堤前派入贵族");
+        c.EndMonth();
+        Check(c.Labor==1 && m.FordWorkers==1, "仅在岗者计工");
+        store.Write(1,c,"商田河堤");
+        var d=store.Read(1).Chapter;
+        Check(State(c)==State(d) && d.M.CropIncome==4 && d.M.Yield(10)==8 &&
+            d.M.SiteWorkers(Manor.Ford,2)==1, "在岗读回，商田与修堤");
+        var invalid=d.Capture();
+        invalid.Manor.CropMask |= 1<<9;
+        Reject(()=>Chapter.Restore(invalid), "主庄不能伪造商田");
+        invalid=d.Capture();
+        invalid.Manor.CropMask |= 1<<11;
+        Reject(()=>Chapter.Restore(invalid), "未收复空地不能有商田");
+        invalid=d.Capture(); invalid.TechNotices=64;
+        Reject(()=>Chapter.Restore(invalid), "科技通知仅六位");
+        d.EndMonth();
+        Check(d.LeveeRepaired && !d.M.FordOpen && d.M.FordWorkers==0 && d.NextTechGift==2,
+            "读回后完工释放工人，水道图可领");
+        Check(d.M.Demolish(10) && d.M.CropIncome==0 && d.M.Build(10,true) && !d.M.IsCashCrop(10) &&
+            d.M.Move(-1,0,10) && d.M.Harvest==10, "拆除商田后改回普通田，无残留收益");
+        Check(c.M.FordWorkers==1 && c.M.CropIncome==4, "新旧对象分离");
+    }
+
     static void Keep(SaveStore store)
     {
         var ch=new Chapter();
@@ -117,19 +185,20 @@ public static class SaveChecks
         Check(ch.M.Research(Tech.Timber) && ch.M.Research(Tech.Stone), "keep research");
         store.Write(3,ch,"旧堡");
         var copy=store.Read(3).Chapter;
-        Check(copy.M.Level(0)==1 && copy.M.Count(2)==1 && copy.M.Build(0), "research alone grants no noble on load");
+        Check(copy.M.Level(0)==1 && copy.M.Count(2)==1 && !copy.M.Build(0) &&
+            copy.AddExternalLand(9) && copy.ClaimReward(1) && copy.M.Build(0), "research alone cannot bypass rank");
         store.Write(3,copy,"石堡");
         var second=store.Read(3).Chapter;
         Check(State(second)==State(copy) && second.M.Waiting(2)==1 && second.M.Build(5) &&
-            second.M.Move(-1,2,1) && second.M.Build(0), "grade II save, house one and upgrade to III");
+            second.M.Move(-1,2,1) && !second.M.Build(0) && second.AddExternalLand(11) && second.ClaimReward(1) && second.M.Build(0), "grade II save, house one and upgrade to III");
         store.Write(3,second,"主城");
         var third=store.Read(3).Chapter;
         Check(FileVersion(store,3)==Chapter.SaveVersion && State(third)==State(second) && !third.M.Build(0) &&
             third.M.Level(0)==3 && third.M.Count(2)==3 && third.M.Waiting(2)==1 &&
             third.M.SiteWorkers(1,2)==1 && third.M.Gold==0, "grade III round trip, no duplicate grants");
         var bad=second.Capture();
-        bad.Manor.Technologies[Tech.Stone]=false;
-        Reject(()=>Chapter.Restore(bad),"keep missing research");
+        bad.Titles = copy.Capture().Titles;
+        Reject(()=>Chapter.Restore(bad),"keep missing rank");
         bad=second.Capture();
         bad.Manor.Levels[0]=4;
         Reject(()=>Chapter.Restore(bad),"invalid keep level");
@@ -313,7 +382,7 @@ public static class SaveChecks
         }
 
         Check(loaded.ClaimEventTech(1) && loaded.M.Build(4) && loaded.M.Build(4) &&
-            loaded.M.Research(Tech.Timber) && loaded.M.Build(0) && loaded.ClaimEventTech(5), "field and keep upgrades");
+            loaded.AddExternalLand(9) && loaded.ClaimReward(1) && loaded.M.Build(0) && loaded.ClaimEventTech(5), "field and keep upgrades");
         while (loaded.Turn<7) loaded.EndMonth();
         Check(loaded.ClaimEventTech(4), "first snow");
         store.Write(2,loaded,"雪窖");
@@ -404,10 +473,10 @@ public static class SaveChecks
             restored.EndMonth();
             Check(State(restored) == State(ch), "continued staffing, delegated trade and winter");
         }
-        store.Write(0, ch, "岁末", true);
+        store.Write(0, ch, "新年");
         var report = store.Read(0);
-        Check(report.ReportPending && report.Chapter.IsReport && report.Chapter.M.Reclaimed
-              && !report.Chapter.Attack() && State(report.Chapter) == State(ch), "yearly report, no repeat reward");
+        Check(report.Chapter.WorldOffer && report.Chapter.FirstNewYear && report.Chapter.M.Reclaimed
+              && !report.Chapter.Attack() && State(report.Chapter) == State(ch), "first letter, no repeat reward");
         for (int t=10; t<23; t++)
         {
             if (ch.WorldOffer) Check(ch.ChooseWorld(false), "decline commission");

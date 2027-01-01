@@ -11,14 +11,12 @@ namespace Fief
         public Chapter Chapter { get; }
         public string Name { get; }
         public bool Legacy { get; }
-        public bool ReportPending { get; }
         public DateTime SavedAt { get; }
 
-        internal SavedGame(Chapter chapter, string name, bool report, DateTime when, bool legacy)
+        internal SavedGame(Chapter chapter, string name, DateTime when, bool legacy)
         {
             Chapter = chapter;
             Name = name;
-            ReportPending = report;
             SavedAt = when;
             Legacy = legacy;
         }
@@ -44,7 +42,6 @@ namespace Fief
         {
             public long savedUtc;
             public string name;
-            public bool reportPending;
             public ChapterState state;
         }
 
@@ -80,8 +77,7 @@ namespace Fief
                     data.savedUtc <= 0 || data.state == null)
                     throw new InvalidDataException("存档信息不完整");
                 var ch = Chapter.Restore(data.state, envelope.version);
-                if (data.reportPending && !ch.IsReport) throw new InvalidDataException("复盘月份不符");
-                return new SavedGame(ch, data.name, data.reportPending, new DateTime(data.savedUtc, DateTimeKind.Utc), envelope.version == 1);
+                return new SavedGame(ch, data.name, new DateTime(data.savedUtc, DateTimeKind.Utc), envelope.version == 1);
             }
             catch (ArgumentException e)
             {
@@ -89,11 +85,11 @@ namespace Fief
             }
         }
 
-        public void Write(int slot, Chapter chapter, string manorName, bool reportPending = false)
+        public void Write(int slot, Chapter chapter, string manorName)
         {
             string path = PathFor(slot);
             var data = new Data { savedUtc = DateTime.UtcNow.Ticks, name = manorName,
-                reportPending = reportPending, state = chapter.Capture() };
+                state = chapter.Capture() };
             string payload = JsonUtility.ToJson(data);
             var json = JsonUtility.ToJson(new Envelope { version = Version, payload = payload, sha256 = Digest(payload) });
             byte[] bytes = Utf8.GetBytes(json);

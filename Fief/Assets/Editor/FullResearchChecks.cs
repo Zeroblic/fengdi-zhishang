@@ -133,12 +133,14 @@ public static class FullResearchChecks
         Check(ch.M.Researched(Tech.Fields) && ch.M.Science==0 && ch.M.CanBuild(4), "农学士免费授予基础科技");
 
         var failed=Estate();
-        Check(failed.M.Move(-1,0,4) && failed.M.Move(-1,1,3) && failed.M.Move(-1,2,1), "仅留一人修堤");
+        Check(failed.M.Move(-1,0,4) && failed.M.Move(-1,1,3) && failed.M.Move(-1,2,1), "仅留一人闲置");
         Advance(failed,4);
         Check(!failed.LeveeRepaired && !failed.ClaimEventTech(2), "决口失败不授图");
         var labor=Estate();
+        Advance(labor,2);
+        Check(labor.M.Move(-1,1,Manor.Ford,true) && labor.M.FordWorkers==2, "派两名自由民修堤");
         Advance(labor,3);
-        Check(labor.LeveeRepaired && labor.ClaimEventTech(2), "四名闲人出工也能修堤取图");
+        Check(labor.LeveeRepaired && labor.ClaimEventTech(2), "两名工人一个月修复河堤取图");
 
         ch=Estate();
         Advance(ch,2);
@@ -175,6 +177,7 @@ public static class FullResearchChecks
 
         var ch=Estate();
         Learn(ch.M,Tech.Timber);
+        Check(ch.AddExternalLand(9) && ch.ClaimReward(1), "晋爵后可升主堡Ⅱ");
         Check(ch.M.Build(5) && !ch.CanClaimEventTech(5) && ch.M.Build(0), "主堡Ⅱ才可请石匠");
         ch=Claim(ch,5);
         var m=ch.M;
@@ -213,10 +216,10 @@ public static class FullResearchChecks
         Advance(expired,10);
         Check(expired.M.WinterPassed && !expired.M.Research(Tech.WinterSeed), "逾期结束也关闭耐寒麦种");
         int forecast=ch.ProjectedFood;
-        Check(ch.WinterLoss==2 && m.Research(Tech.WinterSeed) && ch.WinterSaved==2 &&
-            ch.WinterLoss==0 && ch.ProjectedFood==forecast+2, "每岗只抵实际 1 粮霜损，不能净增产");
+        Check(ch.WinterLoss==4 && m.Research(Tech.WinterSeed) && ch.WinterSaved==4 &&
+            ch.WinterLoss==0 && ch.ProjectedFood==forecast+4, "每岗只抵实际 2 粮霜损，不能净增产");
         ch.EndMonth();
-        Check(m.Food==forecast+2 && ch.WinterSaved==2 && ch.Pay(0) && ch.WinterSaved==0, "实收与抵损预测一致，赈济后不再减免");
+        Check(m.Food==forecast+4 && ch.WinterSaved==4 && ch.Pay(0) && ch.WinterSaved==0, "实收与抵损预测一致，赈济后不再减免");
         foreach (int month in new[]{12,1,2})
         {
             Check(m.Month==month && m.Tents==2 && m.GrainSaved==1 && m.SnowSaved==1 && m.Rations==18,

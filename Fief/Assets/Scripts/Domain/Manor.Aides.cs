@@ -12,7 +12,7 @@ namespace Fief
         public int AideLevel(int id) => HasAideWing(id) ? aideLevels[id-1] : 0;
         public int Aides(int id) => HasAideWing(id) ? SiteWorkers(id,0) : 0;
         public int MainWorkers(int id) => SiteWorkers(id) - Aides(id);
-        public int Vacancies(int id, int rank) => id == Ford && (rank != 0 || !FordOpen) ? 0 : IsAide(id,rank)
+        public int Vacancies(int id, int rank) => id == Ford && (!FordOpen || !Qualified(FordJob,rank)) ? 0 : IsAide(id,rank)
             ? AideLevel(id) - Aides(id) : Capacity(id) - MainWorkers(id);
 
         public int AideCost(int id) => HasAideWing(id) && AideLevel(id)<MaxLevel

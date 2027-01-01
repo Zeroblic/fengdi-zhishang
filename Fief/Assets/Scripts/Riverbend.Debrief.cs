@@ -9,22 +9,21 @@ namespace Fief
 
         void Debrief(Skirmish f)
         {
-            Panel(R(246,56,1108,780));
+            Panel(R(246,87,1108,749));
             string result = f.Won ? (M.Unified ? "主线完成  ·  统一完整领土" : "胜利  ·  收复"+chapter.Target.Name) :
                 f.Result == Outcome.Withdrawn ? "主动撤退" : "我军溃退";
             if (chapter.DefenseFight) result=f.Won?"守住了主庄园":"主庄园沦陷";
-            if (chapter.InterceptFight) result=f.Won?"截击得手  ·  前锋溃散":f.Result==Outcome.Withdrawn?"截击撤回":"截击失利";
-            Label(R(304,91,295,38),chapter.Target.Battlefield+"   /   战报",20,gold);
-            Label(R(304,130,680,56),result,41,f.Won?mint:ivory,Left,true);
-            Label(R(930,103,366,40),Date,20,muted,Right);
-            Label(R(930,147,366,34),$"交锋 {f.Tick} 次   /   每次 {Skirmish.Step:0.0} 秒",18,gold,Right);
-            Divide(304,200,992);
+            if (chapter.InterceptFight) result=f.Won?"截击得手":f.Result==Outcome.Withdrawn?"截击撤回":"截击失利";
+            Label(R(304,112,652,64),result,34,f.Won?mint:ivory);
+            Label(R(964,112,332,64),detailOpen?$"交锋 {f.Tick} 次    /    {f.Tick*Skirmish.Step:0.#} 秒":
+                chapter.Target.Battlefield+"    /    战报",20,muted,Right);
+            Divide(304,193,992);
 
             if (detailOpen) DebriefHistory(f);
             else DebriefTotals(f);
 
             Divide(304,704,992);
-            if (Button(R(361,737,278,58),detailOpen?"返回战报":"军力曲线与战术记录"))
+            if (Button(R(361,737,278,58),detailOpen?"返回战报":"战斗详情",false,true,detailOpen?"":"军力曲线与战术记录"))
                 detailOpen = !detailOpen;
             if (WorldBattle)
             {
@@ -48,55 +47,54 @@ namespace Fief
 
         void DebriefTotals(Skirmish f)
         {
-            Label(R(344,229,200,42),"参战部队",18,muted);
-            Label(R(505,229,110,42),"出战",18,muted,Center);
-            Label(R(615,229,110,42),"受伤",18,gold,Center);
-            Label(R(725,229,110,42),"阵亡",18,coral,Center);
-            Label(R(835,229,110,42),"未伤",18,muted,Center);
-            Label(R(957,229,300,42),"军力变化",18,muted,Center);
-            Row(283,"我方常规军",mint,f.Army,f.Wounded,f.Killed,f.StartPower,f.Power);
-            Row(367,chapter.Target.Holder,coral,f.Enemy,f.EnemyWounded,f.EnemyKilled,f.EnemyStartPower,f.EnemyPower);
-            Label(R(311,458,970,43),$"本月可战 {M.Troops} 人    /    {ReinforcementForecast}",22,mint,Left,true);
-            string rescue=M.Researched(Tech.Medicine) ? $"救护减伤亡 {f.SavedFromLosses} 人" : "";
-            if(M.Researched(Tech.Recovery)) rescue+=$"    收容转伤 {f.SavedFromDeath} 人";
-            if(rescue.Length>0) Label(R(916,458,372,43),rescue,18,gold,Right);
-            Label(R(311,507,650,40),$"在册 {M.Roster} 人，含伤兵 {M.Wounded} 人。伤兵照付军费，仍占容量。",18,muted);
-            Label(R(980,507,308,40),$"本月军费   {f.UpkeepBefore} → {M.Upkeep} 金",19,ivory,Right);
-            bool arrivals=f.Won && chapter.Target.Freemen>0;
-            int y=arrivals?554:570, height=arrivals?135:108;
-            Fill(R(304,y,992,height),C(0x0e201e));
-            Fill(R(304,y,4,height),brass);
-            if (WorldBattle)
-            {
-                Label(R(333,y+8,935,42),chapter.WorldSummary,22,gold);
-                string line=chapter.InterceptFight?"本月不能再截击。军队伤亡已计入庄园，未占领新领地。":
-                    chapter.WorldLost?"城门失守，河湾庄园的历程到此结束。":
-                    chapter.WorldWon?"围城已解，河湾重归平静。":"敌军退走了，趁机整顿守军。";
-                if (f.RotationTriggered) line+="    ·    城门轮防回复 8% 军力";
-                Label(R(333,627,935,37),line,19,ivory);
-                return;
-            }
-            Label(R(333,y+8,935,42),f.Won ?
-                chapter.Target.Spoils + $"     ·     统一完整领土   {chapter.TerritoryGain}/9" :
-                $"未取得{chapter.Target.Name}，本次没有奖励。",22,gold);
-            if (arrivals)
-                Label(R(333,600,935,37),"当地自由民归附，"+chapter.Settlement,20,M.Waiting(1)>0?gold:mint);
-            Label(R(333,arrivals?640:627,935,37),f.Won ?
-                (campId==District.East?"本月起停止劫粮。":"")+$"新建造点 {chapter.Target.Plots} 处   /   {chapter.Target.Terrain}。免开垦费，建造仍需金币。" :
-                M.Troops>0 ? "敌军已恢复。可用未受伤的士兵再战。" :
-                M.Wounded>0 ? "敌军已恢复。我方无人可战，伤兵下月归队。" :
-                "敌军已恢复。我方无人可战，可回庄安排练兵。",19,ivory);
+            Label(R(340,215,310,45),"本战伤亡",21,muted);
+            Label(R(668,215,300,45),"受伤",21,gold,Center);
+            Label(R(968,215,300,45),"阵亡",21,coral,Center);
+            Row(272,"我军",f.Wounded,f.Killed);
+            Row(363,chapter.Target.Holder,f.EnemyWounded,f.EnemyKilled);
 
-            void Row(float y,string name,Color tint,int entered,int wounded,int killed,double start,double end)
+            // 只报本次实际结算。科技减损已含在人数里，细项放在悬停提示。
+            string rescue = M.Researched(Tech.Medicine) ? $"救护减伤亡 {f.SavedFromLosses} 人" : "";
+            if(M.Researched(Tech.Recovery)) rescue+=$"   收容转伤 {f.SavedFromDeath} 人";
+            if(Over(R(304,272,992,82)))
+                tooltip=$"出战 {f.Army} 人   未伤 {f.Army-f.Losses} 人"+(rescue.Length>0?"\n"+rescue:"");
+            if(Over(R(304,363,992,82)))
+                tooltip=$"出战 {f.Enemy} 人   未伤 {f.Enemy-f.EnemyLosses} 人";
+
+            Label(R(304,481,992,44),WorldBattle?"战果":"本战收获",21,muted);
+            Fill(R(304,536,992,134),C(0x0e201e));
+            Fill(R(304,536,4,134),brass);
+            string gain, note;
+            if(WorldBattle)
             {
-                Fill(R(304,y,992,76),C(0x213832));
-                Jewel(331,y+38,9,tint);
-                Label(R(351,y,154,76),name,22,tint);
-                Label(R(505,y,110,76),$"{entered} 人",22,ivory,Center);
-                Label(R(615,y,110,76),$"{wounded} 人",22,wounded>0?gold:muted,Center);
-                Label(R(725,y,110,76),$"{killed} 人",22,killed>0?coral:muted,Center);
-                Label(R(835,y,110,76),$"{entered-wounded-killed} 人",22,ivory,Center);
-                Label(R(957,y,300,76),$"{start:0.##} → {end:0.##}",22,tint,Center);
+                gain=chapter.WorldSummary;
+                note=chapter.InterceptFight?"本月不能再截击。":
+                    chapter.WorldLost?"主庄园失守，经营结束。":
+                    chapter.WorldWon?"围城已解，河湾重归平静。":"敌军退走了，趁机整顿守军。";
+                if(f.RotationTriggered) note+="    ·    城门轮防回复 8% 军力";
+            }
+            else if(f.Won)
+            {
+                gain=chapter.Target.Spoils;
+                note=$"新增建造点 {chapter.Target.Plots} 处    /    {chapter.Target.Terrain}";
+                if(campId==District.East) note+="    ·    本月起停止劫粮";
+                if(chapter.Target.Freemen>0) note+="    ·    自由民"+chapter.Settlement;
+            }
+            else
+            {
+                gain="未取得"+chapter.Target.Name+"，无奖励";
+                note=M.Troops>0 ? $"敌军已恢复。我军还有 {M.Troops} 人可战。" :
+                    M.Wounded>0 ? "我方无人可战，伤兵下月归队。" : "我方无人可战，可回庄安排练兵。";
+            }
+            Label(R(340,546,925,58),gain,24,f.Won?gold:ivory);
+            Label(R(340,604,925,54),note,20,muted);
+
+            void Row(float y,string name,int wounded,int killed)
+            {
+                Fill(R(304,y,992,82),C(0x213832));
+                Label(R(340,y,310,82),name,24,ivory);
+                Label(R(668,y,300,82),$"{wounded} 人",28,wounded>0?gold:muted,Center);
+                Label(R(968,y,300,82),$"{killed} 人",28,killed>0?coral:muted,Center);
             }
         }
 
@@ -121,8 +119,16 @@ namespace Fief
                 if (j%2==0) Fill(R(304,y,992,33),C(0x213832));
                 Label(R(324,y,130,33),$"{(i+1)*Skirmish.Step:0.0} 秒",17,muted);
                 Label(R(476,y,170,33),OrderResult(sample),18,ivory);
+                if(sample.Alert!=TraitAlert.None)
+                {
+                    var result=AlertResult(sample);
+                    Label(R(649,y,360,33),$"{chapter.Target.Plan.Style}  /  {AlertInfo(sample.Alert).name}",17,AlertTint(sample.AlertOrder));
+                    Label(R(1015,y,245,33),result.text,17,result.color,Right);
+                    continue;
+                }
                 var info=EventInfo(sample.Event);
-                Label(R(649,y,360,33),info.name,17,info.color);
+                string eventName=f.TraitWindow(sample.Event) ? $"{chapter.Target.Plan.Style}  /  {info.name}" : info.name;
+                Label(R(649,y,360,33),eventName,17,info.color);
                 if(sample.Volley)
                     Label(R(1015,y,245,33),sample.Used==Order.Guard?"借掩体挡箭":"箭雨命中",17,ivory,Right);
                 else if(sample.Cause!=BattleCause.None && (j==0 || f.History[i-1].Cause!=sample.Cause))

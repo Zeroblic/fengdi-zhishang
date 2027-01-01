@@ -115,32 +115,34 @@ public static class ResearchChecks
 
     static void Keep()
     {
-        var m=new Manor();
-        Check(m.Level(0)==1 && m.UpgradeTech(0)==Tech.Timber && m.UpgradeBudget(0,Tech.Timber)==18 &&
-            m.UpgradeBudget(0,Tech.Stone)==54 && m.UpgradeBudget(0,Tech.Fields)==0, "主堡逐级预算");
-        Check(m.UpgradeDestination(Tech.Timber,0)==0 && m.UpgradeDestination(Tech.Stone,0)==0 &&
-            m.UpgradeDestination(Tech.Timber,-1)==1 && m.UpgradeDestination(-1,0)==-1, "主堡与未选建筑分开");
+        var ch=new Chapter();
+        var m=ch.M;
+        Check(m.Level(0)==1 && m.UpgradeTech(0)==-1 && m.UpgradeBudget(0,Tech.Timber)==0 &&
+            m.UpgradeDestination(Tech.Timber,0)==1 && m.UpgradeDestination(Tech.Stone,0)==1,
+            "主堡不再是木构、石砌的科技目标");
         m.Reward(0,5,18);
-        Check(!m.Build(0) && m.Research(Tech.Timber) && !m.Build(0) && m.Gold==17 &&
-            m.Count(2)==1 && m.BuildCount==0, "研究与余额不足都不赠人");
+        Check(!m.Build(0) && ch.AddExternalLand(9) && ch.ClaimReward(1) && !m.Build(0) &&
+            m.Gold==17 && m.Count(2)==1 && m.BuildCount==0, "晋爵只解锁，余额不足不施工");
         m.Reward(0,1);
         int food=m.FoodDelta;
         Check(m.Build(0) && m.Level(0)==2 && m.Gold==0 && m.Count(2)==2 && m.Waiting(2)==1 &&
             m.HousingUsed==10 && m.HousingCap==14 && m.SerfPrice==15 && m.FoodDelta==food-2,
             "主堡Ⅱ：新增贵族占五空间，四空位暂等房，照计口粮和购人价");
         m.Reward(0,36);
-        Check(!m.Build(0) && m.UpgradeTech(0)==Tech.Stone && m.UpgradeBudget(0,Tech.Stone)==36 &&
-            m.Research(Tech.Stone) && m.UpgradeDestination(Tech.Stone,-1)==0, "主堡可直升Ⅲ时优先于Ⅰ级建筑");
+        Check(!m.Build(0) && m.Research(Tech.Timber) && m.Research(Tech.Stone) &&
+            !m.Build(0) && ch.AddExternalLand(11) && ch.ClaimReward(1), "仅伯爵可升Ⅲ，科技不绕过爵位");
         Check(m.Build(0) && m.Level(0)==3 && !m.Build(0) && !m.Demolish(0) && !m.Build(0,false) &&
             m.Cost(0)==0 && m.Gold==0 && m.BuildCount==2 && m.Count(2)==3 && m.Waiting(2)==2 &&
-            m.TroopCap==60 && m.Recruits==1 && m.Capacity(0)==0 && m.JobOf(0)<0, "主堡Ⅲ封顶，不加容量、兵或岗位");
+            m.TroopCap==60 && m.Troops==15 && m.Capacity(0)==0 && m.JobOf(0)<0, "主堡Ⅲ封顶，不加容量、兵或岗位");
         m.Reward(0,12);
         m.Arrive(1); // 农奴先用掉 1 空间，首栋住宅扩建后仅余 9 空间。
         Check(m.Move(-1,2,1) && !m.Move(-1,2,2) && m.Build(5) && m.Waiting(2)==1 &&
             m.SiteWorkers(-1,2)==1 && m.Build(6) && m.Waiting(2)==0 && m.SiteWorkers(-1,2)==2 &&
             m.SiteWorkers(1,2)==1 && m.Move(-1,2,2), "扩房后依次入住，不自动调岗");
 
-        var full=new Manor();
+        var other=new Chapter();
+        var full=other.M;
+        Check(other.AddExternalLand(9) && other.ClaimReward(1), "子爵主堡许可");
         full.Reward(0,12,18);
         full.Arrive(6);
         Check(full.Build(7,false) && full.HousingCap-full.HousingUsed==5 && full.Research(Tech.Timber) &&
@@ -188,20 +190,20 @@ public static class ResearchChecks
         Check(Near(ch.Fight.EnemyPower,90-3.85*2.7) && Near(ch.Fight.ArmyFactor,.3+2.4*393/396),
             "进攻增伤按拍前规模，下一拍按地形修正后初始军力折算");
         ch.AdvanceBattle(4);
-        void CheckVolley()
+        void CheckVolley(double covered)
         {
             var before=ch.Fight.History[6];
             double factor=before.Theirs<=120 ? .7+before.Theirs/300 : .3+before.Theirs/150;
-            Check(Near(before.Ours-ch.Fight.Power,1.8*factor) && ch.Fight.Tick==8,
+            Check(Near(before.Ours-ch.Fight.Power,covered*.9*factor) && ch.Fight.Tick==8,
                 "盾阵挡箭乘敌方当拍规模，齐射节奏不变");
         }
-        CheckVolley();
+        CheckVolley(2);
         ch.SelectOrder(Order.Attack,4);
         ch.AdvanceBattle(120);
         Check(ch.Fight.Won && ch.Attack(8) && Near(ch.Fight.StartPower,m.Troops*15*1.12),"外圈加成不叠加");
         Check(ch.StartBattle(Order.Guard,0) && Near(ch.Fight.EnemyFactor,1.8),"白渡守军倍率");
         ch.AdvanceBattle(4);
-        CheckVolley();
+        CheckVolley(1); // 白渡重箭挡住后基础承伤 1，仍受盾阵减伤。
         double TrickHit(bool screen)
         {
             var battle=Army(8);

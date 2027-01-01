@@ -106,7 +106,7 @@ namespace Fief
             AudioButtons(111,709,297);
             if(Button(R(430,709,208,49),"局势演练",false,true,"选择一场战事或灾害，从确报月开始，不写入存档",21))
                 Show(Page.WorldMenu);
-            Label(R(110,797,720,48),"河湾来信     /     试玩版     ·     独立存档",17,C(0xded9ba));
+            Label(R(110,797,720,48),$"九区应变     /     独立试玩 v{Application.version}",17,C(0xded9ba));
             Label(R(1020,797,500,48),"河湾封地     ·     西岸",18,ivory,Right,true,true);
         }
         Chapter preWorldPractice;
@@ -373,7 +373,7 @@ namespace Fief
             }
             if(!hovered) return;
             tooltip=production ? ProductionTip(id) : name+"  ·  "+
-                (blank ? M.FarmBonus(id)>0?$"农田每岗多产 {M.FarmBonus(id)} 粮":"建造住宅或农田" :
+                (blank ? id>=Manor.EastBank?"可建住宅、农田或商田":M.FarmBonus(id)>0?$"农田每岗多产 {M.FarmBonus(id)} 粮":"建造住宅或农田" :
                     id==0 ? (M.Level(0)<Manor.MaxLevel?"账本 B  ·  升级招来 1 名贵族":"已满级 / 月度账本   B") : $"住房 {M.Capacity(id)}");
             if((labelId==id && Hit(rect)) || (pinActive && Hit(target))) InspectFromMap(id);
         }
@@ -391,6 +391,9 @@ namespace Fief
             int actual=SiteOutput(id), room=SiteOutput(id,true)-actual;
             string jobs=$"{SiteTitle(id)}  ·  主岗 {M.MainWorkers(id)}/{M.Capacity(id)}";
             if(Manor.HasAideWing(id)) jobs+=M.AideLevel(id)==0?"  ·  可建助手所":$"  ·  助手 {M.Aides(id)}/{M.AideLevel(id)}";
+            if(M.IsCashCrop(id))
+                return jobs+$"\n月产 {actual} 粮、{M.SiteWorkers(id)*TrialBalance.CropGold} 金"+
+                    (room>0?$"  ·  补满再增 {room} 粮、{(M.Capacity(id)-M.SiteWorkers(id))*TrialBalance.CropGold} 金":"");
             return jobs+$"\n月产 {actual} {OutputUnit(id)}"+(room>0?$"  ·  补满空岗再增 {room}":"");
         }
 
@@ -400,6 +403,14 @@ namespace Fief
         {
             int actual=SiteOutput(id), room=SiteOutput(id,true)-actual;
             bool large=rect.height>=40;
+            if(M.IsCashCrop(id))
+            {
+                bool active=actual>0;
+                int hands=active ? M.SiteWorkers(id) : M.Capacity(id);
+                Label(rect,$"{(active?actual:room)}粮  {hands*TrialBalance.CropGold}金",large?20:16,active?mint:muted,Center);
+                if(large && Over(rect)) tooltip=ProductionTip(id);
+                return;
+            }
             bool pair=actual>0 && room>0;
             float pitch=large?76:46;
             void Count(int amount,bool live,float x)
@@ -430,7 +441,7 @@ namespace Fief
                     at+=shift*Mathf.Clamp01(3-2*zoom);
                 }
                 int actual=production?SiteOutput(id):0;
-                float size=!production?28:actual>0 && actual<SiteOutput(id,true)?96:50;
+                float size=!production?28:M.IsCashCrop(id) || actual>0 && actual<SiteOutput(id,true)?96:50;
                 return R(at.x-size*.5f,at.y-14,size,28);
             }
             Vector2 p=NamePosition(id);
@@ -465,7 +476,7 @@ namespace Fief
             else if(chapter.Crisis>0)
             {
                 top=chapter.Crisis==1?"河堤决口":"严冬赈济";
-                sub=$"余 {chapter.Left} 月  ·  "+(chapter.Crisis==1?$"已修 {chapter.Labor} / 4 人月":"赈粮或外购"); action=Page.Danger;
+                sub=$"余 {chapter.Left} 月  ·  "+(chapter.Crisis==1?$"月底 {chapter.Labor+M.FordWorkers}/{Chapter.WorkNeeded} 人月":"赈粮或外购"); action=Page.Danger;
             }
             else if(CurrentPrelude!=null)
             {

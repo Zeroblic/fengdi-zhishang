@@ -329,9 +329,9 @@ namespace Fief
             bool arrivals=ready && area.Freemen>0;
             Label(R(568,arrivals?284:296,555,48),own?manorName:area.Holder,29,ivory,Left,true);
             string claim=own?$"建造点 {area.Plots} 处   ·   {area.Terrain}":ready?
-                $"敌军{area.Estimate}    /    建造点 {area.Plots} 处": "与已控制的土地接壤后，才能探明守军。";
+                $"敌军{area.Estimate}    /    我军 {M.Troops} 人": "与已控制的土地接壤后，才能探明守军。";
             Label(R(568,arrivals?323:344,558,46),claim,20,own?mint:ready?coral:muted);
-            if(arrivals) ArrivalPreview(R(568,365,558,34),area);
+            if(arrivals) ArrivalPreview(R(568,365,558,34),area,false);
             Divide(470,405,658);
             string road=area.Borders(0)?"主庄园":"";
             for(int j=1;j<=District.Count;j++) if(area.Borders(j))
@@ -339,8 +339,8 @@ namespace Fief
             Label(R(470,414,661,ready?42:70),(ready||own?"相邻：":"需先收复其中一处：")+road,19,gold);
             if(ready)
             {
-                FieldBrief(area,457);
-                Label(R(470,535,658,40),$"可战 {M.Troops} 人    /    {ReinforcementForecast}",20,ivory);
+                Label(R(470,478,658,44),area.Spoils,20,ivory);
+                Label(R(470,524,658,40),$"建造点 {area.Plots} 处",19,muted);
             }
             else Label(R(470,490,658,70),own?"选择地块查看建设情况，建造费用以金币支付。":"可在行军图中查看其他路线。",21,ivory);
             Divide(470,582,658);
@@ -357,29 +357,12 @@ namespace Fief
             }
         }
 
-        void ArrivalPreview(Rect r,District area)
+        void ArrivalPreview(Rect r,District area,bool showReward=true)
         {
             int need=TrialBalance.Space[1]*area.Freemen, free=M.HousingCap-M.HousingUsed;
-            Label(r,$"收复可得  {area.Grain} 粮、{area.Freemen} 名自由民",18,mint,Left,true);
+            if(showReward) Label(r,$"收复可得  {area.Grain} 粮、{area.Freemen} 名自由民",18,mint);
             string housing=free>=need ? $"住房需 {need}，余 {free}" : $"住房缺 {need-free}，先住帐篷";
-            Label(r,housing,18,free>=need?ivory:gold,Right);
-        }
-
-        void TraitLine(Rect r,FieldPlan plan)
-        {
-            var badge=R(r.x,r.center.y-15,104,30);
-            Fill(badge,gold);
-            Label(badge,plan.Style,20,deep,Center,true);
-            Label(R(r.x+118,r.y,r.width-118,r.height),plan.Tactic,19,ivory);
-        }
-
-        void FieldBrief(District area,float y)
-        {
-            var plan=area.Plan;
-            Fill(R(470,y,658,76),C(0x213832));
-            TraitLine(R(486,y+3,625,36),plan);
-            Label(R(486,y+39,104,34),area.Battlefield,18,muted,Center);
-            Label(R(604,y+39,507,34),plan.Ground,18,ivory);
+            Label(r,housing,18,free>=need?ivory:gold,showReward?Right:Left);
         }
 
         void ReturnFromVictory(bool build)

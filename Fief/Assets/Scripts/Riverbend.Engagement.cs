@@ -25,7 +25,14 @@ namespace Fief
             Line(seam,337,seam,561,C(0xffdda4,118),2);
             Jewel(seam,FrontY,11 + 12*impact,gold,true);
             Formation(seam,1,oursBroken?Order.Attack:f.Selected,ours,mint,push,impact,change,oursBroken);
-            Formation(seam,-1,f.Formation,theirs,coral,push,impact,1,theirsBroken);
+            var enemyShape=f.Alert switch
+            {
+                TraitAlert.ForestRaid or TraitAlert.Split or TraitAlert.LakeCenter => Order.Trick,
+                TraitAlert.WarCry or TraitAlert.LakeRush or TraitAlert.Overreach => Order.Attack,
+                _ => f.Formation
+            };
+            Formation(seam,-1,enemyShape,theirs,coral,push,impact,1,theirsBroken,
+                f.Situation==BattleEvent.LooseRanks || f.Alert==TraitAlert.Rotation);
             if (f.Situation is BattleEvent.EnemyLeaderLost or BattleEvent.OurLeaderLost)
             {
                 // The standard falls behind the disrupted line, away from the arrow callout.
@@ -50,8 +57,30 @@ namespace Fief
 
         void BattleSignals(Skirmish f, float next)
         {
-            var info = EventInfo(f.Situation);
             var box = R(405,180,790,90);
+            if (f.Alert!=TraitAlert.None)
+            {
+                var order=f.AlertOrder;
+                var tint=AlertTint(order);
+                var cue=AlertInfo(f.Alert);
+                Fill(box,order==Order.Guard?C(0x431a1a,251):C(0x0b2420,251));
+                Stroke(box,tint,2);
+                Label(R(420,185,296,73),cue.name,34,tint,Center,true);
+                var key=R(730,197,54,51);
+                Fill(key,tint);
+                Label(key,$"{(int)order+1}",30,deep,Center);
+                Label(R(804,185,213,73),(f.Selected==order?"保持":"立即")+OrderName(order),30,ivory);
+                Fill(R(1016,201,1,42),tint);
+                Label(R(1022,185,161,73),$"{next:0.00} 秒",23,tint,Center);
+                Bar(box.x+1,box.yMax-6,box.width-2,next/(float)Skirmish.Step,tint);
+            }
+            else SituationPanel(f,box,next);
+            VolleyOrIntent(f,box,next);
+        }
+
+        void SituationPanel(Skirmish f,Rect box,float next)
+        {
+            var info = EventInfo(f.Situation);
             Fill(box,C(0x081c1a,245));
             Stroke(box,info.color);
             Label(R(box.x,185,box.width,41),info.name,26,info.color,Center,true);
@@ -62,6 +91,10 @@ namespace Fief
                 float remaining = (f.ResponseBeatsLeft-1 + next/(float)Skirmish.Step) / 4;
                 Fill(R(box.x,box.yMax-4,box.width*remaining,4),info.color);
             }
+        }
+
+        void VolleyOrIntent(Skirmish f,Rect box,float next)
+        {
             var strip = R(box.x,box.yMax,box.width,48);
             // The last four beats have no volley warning, even with scouts.
             if (f.Intent is BattleEvent intent)
@@ -102,7 +135,7 @@ namespace Fief
         }
 
         void Formation(float seam,int dir,Order shape,float ratio,Color tint,
-            float push,float impact,float blend,bool scattering)
+            float push,float impact,float blend,bool scattering,bool loose=false)
         {
             int ranks = Mathf.CeilToInt(ratio*5);
             bool wall = shape==Order.Guard, wings = shape==Order.Trick;
@@ -115,6 +148,13 @@ namespace Fief
                 float y = FrontY+row*Mathf.Lerp(38,spacing,blend);
                 float distance = wall?145:wings?110-flank*23:76+flank*39;
                 float lunge = wall?0:wings?push*flank*24:push*51;
+                if (loose)
+                {
+                    // Break the line without the retreat animation used for a rout.
+                    y += row*6;
+                    distance += (row%2==0 ? 51 : 4) + row*11;
+                    lunge *= .25f;
+                }
                 if (scattering)
                 {
                     float fallBack = (Mathf.Sin(Now*5+row)+1)*18;
@@ -126,8 +166,9 @@ namespace Fief
                 for (int j=0;j<ranks;j++)
                 {
                     float px = x-dir*j*(wall?40:47);
-                    Jewel(px,y,28,deep);
-                    Jewel(px,y,21,tint,j!=0);
+                    float py=loose ? y+((j+row+2)%3-1)*6 : y;
+                    Jewel(px,py,28,deep);
+                    Jewel(px,py,21,tint,j!=0);
                 }
                 if (wall)
                 {
@@ -137,7 +178,7 @@ namespace Fief
                     Jewel(edge,y,10,deep);
                     Jewel(edge,y,6,gold);
                 }
-                else if (!scattering && (!wings || flank==2))
+                else if (!loose && !scattering && (!wings || flank==2))
                 {
                     // Forward-facing tips; the two outer wings reach past the centre.
                     Line(x+dir*19,y-7,x+dir*26,y,tint,3);
@@ -184,10 +225,20 @@ namespace Fief
             {
                 var shot = hit.Volley?hit:f.History[f.Tick-2];
                 bool held = shot.Used==Order.Guard;
-                BattleCallout(174,held?"格挡成功":"箭雨命中",held?mint:coral,(hit.Volley?beat:1+beat)*.5f);
+                string message=shot.Alert!=TraitAlert.None ? AlertResult(shot).text : held?"格挡成功":"箭雨命中";
+                BattleCallout(174,message,held?mint:coral,(hit.Volley?beat:1+beat)*.5f);
             }
-            if (hit.Used==Order.Trick && !hit.Suppressed)
-                BattleCallout(1426,hit.TrickWorked?"奇袭得手":"奇袭失手",hit.TrickWorked?mint:coral,beat);
+            if (hit.Alert!=TraitAlert.None && !hit.Volley)
+            {
+                var result=AlertResult(hit);
+                BattleCallout(hit.AlertOrder==Order.Guard?174:1426,result.text,result.color,beat);
+            }
+            else if (hit.Used==Order.Trick && !hit.Suppressed)
+            {
+                bool heavy=hit.Event==BattleEvent.LooseRanks ||
+                    (f.Trait==GuardTrait.Entrenched && f.TraitWindow(hit.Event));
+                BattleCallout(1426,!hit.TrickWorked?"奇袭失手":heavy?"奇袭重创":"奇袭得手",hit.TrickWorked?mint:coral,beat);
+            }
         }
 
         void BattleCallout(float centre,string message,Color tint,float age)

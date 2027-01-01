@@ -11,6 +11,12 @@ namespace Fief
         };
         readonly int[] levels = InitialLevels();
         readonly bool[] farms = InitialUse();
+        // 特产田仍占农田岗位，单独保存品种，不改变旧地块的用途或工人。
+        int cropMask;
+        public bool IsCashCrop(int site) => site >= EastBank && site <= District.LastSite &&
+            (cropMask & (1 << site)) != 0;
+        internal int LordRank { get; set; }
+        internal int LegacyKeep { get; set; }
         static int[] InitialLevels()
         {
             var result=new int[District.LastSite+1];
@@ -29,11 +35,11 @@ namespace Fief
         {
             District area=District.OfSite(id);
             string suffix=area.Plots==1?"":id==area.Site?"甲":"乙";
-            return area.ShortName+(farms[id]?"田":"住宅")+suffix;
+            return area.ShortName+(IsCashCrop(id)?"商田":farms[id]?"田":"住宅")+suffix;
         }
         public string SiteName(int id) => id switch
         {
-            Ford => "渡口工地",
+            Ford => FordName,
             >= EastBank => OutlyingName(id),
             7 when farms[id] => "新田",
             8 when !farms[id] => "南住宅",
@@ -48,6 +54,7 @@ namespace Fief
         // 研究只决定是否可以付费升下一级。同一张表用于读取存档。
         static int RequiredTech(int id, bool farm, int target) => id switch
         {
+            0 => -1, // 主堡施工只看爵位和金币
             2 => target == 2 ? Tech.Camp : Tech.Supply,
             3 => target == 2 ? Tech.Market : Tech.Escort,
             _ when farm => target == 2 ? Tech.Fields : Tech.Irrigation,
@@ -63,10 +70,8 @@ namespace Fief
             if (!Tech.UnlocksBuilding(tech)) return -1;
             if (preferred>=0 && UpgradeTech(preferred)==tech) return preferred;
             int fallback=-1;
-            // 保留原科技页的默认顺序：天文台、住宅先于主堡（0），-1 才是无目标。
-            for (int i=1; i<=levels.Length; i++)
+            for (int site=1; site<levels.Length; site++)
             {
-                int site=i%levels.Length;
                 if (UpgradeTech(site)==tech) return site;
                 if (Level(site)==1 && RequiredTech(site,farms[site],3)==tech && (fallback<0 || site==preferred))
                     fallback=site;
@@ -80,7 +85,7 @@ namespace Fief
             if (Level(id) == 0) return 0;
             return id switch
             {
-                Ford => FordCapacity,
+                Ford => FordLimit,
                 1 or 2 => Level(id),
                 3 => B.MarketJobs + Level(id) - 1,
                 >= 4 when farms[id] => B.FieldJobs + Level(id) - 1,
@@ -99,7 +104,8 @@ namespace Fief
                 1 => B.Study + level - 1,
                 2 => level == 3 ? 3 : B.Training,
                 3 => level switch { 1 => B.Market, 2 => 7, _ => 8 },
-                _ when farms[id] => (level == 1 ? B.Field : B.ImprovedField + level - 2) + FarmBonus(id),
+                _ when farms[id] => (level == 1 ? B.Field : B.ImprovedField + level - 2) + FarmBonus(id)
+                    - (IsCashCrop(id) ? B.CropGrainCost : 0),
                 _ => 0
             };
         }
@@ -119,7 +125,7 @@ namespace Fief
         // 仅估算选中这栋到目标等级的实际施工支出，不包含科技或助手所。
         public int UpgradeBudget(int site, int tech)
         {
-            if (site<0 || site>=levels.Length || Level(site)==0) return 0;
+            if (site<=0 || site>=levels.Length || Level(site)==0) return 0;
             int total=0;
             for (int grade=Level(site)+1; grade<=MaxLevel; grade++)
             {
@@ -149,6 +155,7 @@ namespace Fief
             if (id < 0 || id >= levels.Length) return "本次试玩未开放此处升级";
             if (!OpenLand(id)) return "先收复" + District.OfSite(id).Name;
             if (Level(id) >= MaxLevel) return "已达试玩最高级";
+            if (id == 0 && LordRank < Level(0)) return $"需晋升{NobleTitle.Name(Level(0))}";
             int tech = UpgradeTech(id);
             if (tech >= 0 && !Researched(tech)) return "先研究「" + Tech.At(tech).Name + "」";
             int price = Cost(id, farm);
@@ -157,12 +164,14 @@ namespace Fief
         }
         public bool CanBuild(int id, bool? farm = null) => BuildReason(id, farm).Length == 0;
 
-        public bool Build(int id, bool farm)
+        public bool Build(int id, bool farm, bool cashCrop = false)
         {
             if (id < 7 || id > District.LastSite || Level(id) != 0) return Reject("只能在空地上选择建筑");
+            if (cashCrop && (!farm || id < EastBank)) return Reject("仅收复的领地可建商田");
             string reason = BuildReason(id, farm);
             if (reason != "") return Reject(reason);
             farms[id] = farm;
+            if (cashCrop) cropMask |= 1 << id;
             return Build(id);
         }
 
@@ -231,6 +240,7 @@ namespace Fief
                 displaced = KeepResidents(HousingCap, true);
                 HouseQueue();
             }
+            cropMask &= ~(1 << id);
             farms[id] = id != 7;
             Message = $"拆除{name}，不返还金币";
             if (displaced > 0) Message += $"，{displaced} 人移入帐篷";

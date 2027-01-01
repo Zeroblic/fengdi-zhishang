@@ -17,7 +17,7 @@ namespace Fief
         static readonly Dispatch rain=new Dispatch(
             "上游连日暴雨","堤岸渗水，留些金币或人手","西堤巡守",
             "大人，昨夜我在西堤打了根木桩，记下水位。今早去看，河水已经没过了桩顶。堤脚那片草地上，有几处正往外冒浑水。",
-            "上游的雨还没停。请留几个人随时上堤抢修。要是田里实在抽不出人，也得留些金币雇工。");
+            "上游的雨还没停。若是决口，得派人上堤抢修。要是田里实在抽不出人，也得留些金币雇工。");
         static readonly Dispatch snow=new Dispatch(
             "北路初雪","车队迟迟未到，先备好冬粮","粮仓管事",
             "大人，北边落了头一场雪。说好昨日进庄的运粮车，到今早也没见踪影。刚从山口回来的马夫说，坡道已经结了冰，满载的车根本爬不上来。",
@@ -65,6 +65,11 @@ namespace Fief
                 if(chapter.World==WorldKind.Trade)
                     income=$"路阻，货款 {trade} 金实收 {trade-chapter.WorldGoldLoss} 金，";
                 else costs+=$"。\n商栈受淹损失 {chapter.WorldGoldLoss} 金";
+            }
+            if(M.CropIncome>0)
+            {
+                int received=chapter.World==WorldKind.Trade?trade-chapter.WorldGoldLoss:trade;
+                income=$"经商实收 {received} 金，商田 {M.CropIncome} 金，";
             }
             return income+$"收取庄租 {TrialBalance.Rent} 金。\n"+costs+"。";
         }
@@ -120,15 +125,15 @@ namespace Fief
                 Button(action,"已满级",false,false);
                 return;
             }
-            int tech=M.UpgradeTech(0), free=M.HousingCap-M.HousingUsed, need=TrialBalance.Space[2];
+            int free=M.HousingCap-M.HousingUsed, need=TrialBalance.Space[2];
             string next=Manor.Grade(level+1);
             Label(R(498,606,429,36),$"{title} → {next}    ·    {M.Cost(0)} 金    ·    贵族 +1",21,gold);
             string settling=free>=need?"可入住，等候派工":"先住帐篷，暂不能派工";
             Label(R(498,641,429,34),$"住房余 {free}，需 {need}    ·    {settling}",17,free>=need?mint:coral);
-            if(!M.Researched(tech))
+            if(chapter.Rank<level)
             {
-                if(Button(action,"研究「"+Tech.At(tech).Name+"」 ›",false,true,"研究后另付金币升级",18))
-                    Show(Page.Study,tech);
+                if(Button(action,M.BuildReason(0)+"  ›",false,true,"查看爵位和威望条件",18))
+                    Show(Page.Titles);
                 return;
             }
             bool ready=M.CanBuild(0);
@@ -235,42 +240,35 @@ namespace Fief
         void Camp()
         {
             if (campId!=District.East || M.Owns(campId)) { DistrictIntel(District.At(campId)); return; }
-            Head(R(432,176,736,540),chapter.Threat?"贼寇拦下了运粮车":"东岸林间的炊烟","管家来报   /   东岸贼寇营地");
-            if (chapter.Threat)
-                Label(R(470,292,660,80),$"负面效果：每月粮食-{chapter.RaidLoss}",22,C(0xff554c));
-            else
-                Label(R(470,292,660,80),"大人，东岸有一群贼寇扎营，暂未出动。可提前练兵。",22,ivory);
-            Label(R(470,383,660,48),$"敌军{chapter.Estimate}    /    可战 {M.Troops} 人    /    {ReinforcementForecast}",19,gold);
-            string hint=M.MainWorkers(2)>0?"兵营已有人练兵。":
-                M.Available(3)>0?"把底部的自由民或贵族卡拖到兵营，就能练兵。":
-                "从有人工作的建筑，把自由民或贵族直接拖到兵营。";
-            FieldBrief(District.At(District.East),433);
-            Label(R(470,511,490,69),hint,19,ivory);
-            Label(R(960,511,168,69),"建造点   1 处",18,muted,Right);
-            Divide(470,582,658);
-            if(Button(R(470,612,190,57),"稍后处理")) Close();
-            if(Button(R(680,612,208,57),"定位兵营",false))
-            { Show(Page.None); FocusSite(2); Note(hint); }
-            if(Button(R(908,612,220,57),"出征布阵",true)) Deploy();
+            var east=District.At(campId);
+            Head(R(432,282,736,407),chapter.Threat?"贼寇拦下了运粮车":"东岸林间的炊烟","管家来报   /   东岸贼寇营地");
+            Label(R(470,407,660,58),chapter.Threat?$"每月粮食 −{chapter.RaidLoss}":"东岸贼寇已扎营，尚未出动。",24,chapter.Threat?coral:ivory);
+            Label(R(470,482,462,62),$"敌军{east.Estimate}    /    我军 {M.Troops} 人",22,ivory);
+            Label(R(932,482,196,62),$"建造点 {east.Plots} 处",20,muted,Right);
+            Divide(470,570,658);
+            if(Button(R(470,599,318,57),"稍后处理")) Close();
+            if(Button(R(810,599,318,57),"出征布阵",true)) Deploy();
         }
         void Danger()
         {
             bool flood=chapter.Crisis==1;
             Head(R(460,168,680,566),flood?"河堤决口":"严冬封路",$"领地急报   /   含本月还剩 {chapter.Left} 个月");
             Label(R(496,292,605,118),flood?
-                "河水冲垮了西堤。可以出钱雇人加固，也可留出人手。每到月底，一名已入住的闲人能修一人月，仍有自给粮。":
+                $"河水冲垮了西堤。派 {Chapter.WorkNeeded} 人做一个月，或派 1 人做两个月。只有在工地过月底才算出工。":
                 chapter.WinterLossPerWorker==0?
                 "山村派人来求粮。耐寒麦种已抵消霜冻减产，赈济期限不变。":
-                $"霜冻损坏田里的作物，山村派人来求粮。每名农夫每月少产 {chapter.WinterLossPerWorker} 粮。现在赈济，本月就能免除减产。",22,ivory);
-            string msg=flood?$"已修 {chapter.Labor} / 4 人月，本月另有 {M.Idle} 名闲人。":$"粮仓 {M.Food} 粮    /    金库 {M.Gold} 金    /    本月减产 {chapter.WinterLoss} 粮";
+                $"山村派人来求粮。霜冻使每名农夫每月少产 {chapter.WinterLossPerWorker} 粮，赈济后当月恢复。",22,ivory);
+            string msg=flood?$"已修 {chapter.Labor} / {Chapter.WorkNeeded} 人月    /    工地在岗 {M.FordWorkers} 人":$"粮仓 {M.Food} 粮    /    金库 {M.Gold} 金    /    本月减产 {chapter.WinterLoss} 粮";
             Label(R(496,417,612,52),msg,20,gold);
-            if(flood)Bar(497,479,604,(chapter.Labor+M.Idle)/4f,mint);
-            Label(R(496,497,609,54),flood?"到期不足 4 人月，会一次损失 12 粮。":"到期未能赈济，将损失 18 金。",19,coral);
-            if(Button(R(496,577,295,58),flood?"花 6 金修堤":"交付 30 粮",true,chapter.CanPay(0),chapter.CanPay(0)?"":"库存不足"))
+            bool ready=flood && M.FordWorkers==M.FordLimit;
+            if(flood)Bar(497,479,604,(float)chapter.Labor/Chapter.WorkNeeded,mint);
+            Label(R(496,497,609,54),ready?"本月底可修复，工人随后自动卸下。":
+                flood?$"到期未修复，损失 {Chapter.FloodLoss} 粮。":$"到期未赈济，损失 {Chapter.WinterFine} 金。",19,ready?mint:coral);
+            if(Button(R(496,577,295,58),flood?$"花 {Chapter.RepairCost} 金修堤":$"交付 {Chapter.ReliefFood} 粮",!flood,chapter.CanPay(0),chapter.CanPay(0)?"":"库存不足"))
             {if(chapter.Pay(0) && flood) pending=Cue.Expense; Note(chapter.News); Show(Page.None);return;}
-            if(Button(R(808,577,295,58),flood?"调配闲人":"花 18 金外购",false,flood||chapter.CanPay(1),""))
+            if(Button(R(808,577,295,58),flood?"前往河堤工地":$"花 {Chapter.ReliefGold} 金外购",flood,flood||chapter.CanPay(1),""))
             {
-                if(flood) { Close(); Note("右键建筑撤回人手，月末每名闲人可修一人月"); }
+                if(flood) OpenFord();
                 else {if(chapter.Pay(1)) pending=Cue.Expense; Note(chapter.News);Show(Page.None);}
                 return;
             }
@@ -289,27 +287,10 @@ namespace Fief
             if(Button(R(522,574,259,56),eventOpen?"返回处理":"返回调整")) Show(WorldPending?Page.World:eventOpen?Page.Decision:Page.None);
             if(Button(R(797,574,281,56),eventOpen?"代办并结算":"仍然结算",true)) Settle();
         }
-        void Report()
-        {
-            Head(R(408,117,784,664),"岁末手记",""+manorName+"    /    初春至岁末");
-            Label(R(445,237,709,68),chapter.ShortMonths==0?"整整十个月，账本上一次赤字也没有。":$"十个月里，有 {chapter.ShortMonths} 次月末出现赤字。",26,gold,Center,true);
-            string[] name={"领民","库存","主线","河堤","严冬"};
-            string[] detail={$"全庄 {M.Population} 人     ·     {M.Tents} 人等房",$"{M.Food} 粮     /     {M.Gold} 金     /     {M.Science} 科技点",
-                $"统一完整领土   {chapter.TerritoryGain}/9   ·   威望 {chapter.Prestige}    建设 {chapter.Built} 次",chapter.RiverResult,chapter.WinterResult};
-            for(int i=0;i<5;i++)
-            {
-                float y=310+56*i; Fill(R(445,y,710,50),C(0x213831));
-                Label(R(466,y,129,50),name[i],18,muted);
-                Label(R(614,y,516,50),detail[i],20,ivory,Right);
-            }
-            Label(R(445,598,710,66),WorldPending?"新年的第一封信已经送到，管家正等您拆阅。":"积雪渐消，河湾又迎来了新的一年。",18,muted,Center);
-            if(Button(R(445,689,332,55),"重新开始"))StartGame();
-            if(Button(R(797,689,358,55),"继续经营",true))Close();
-        }
         bool returningToMenu;
         void Pause()
         {
-            Head(R(548,164,504,581),""+manorName+"","封地之上    /    试玩 0.1");
+            Head(R(548,164,504,581),manorName,$"封地之上    /    试玩 v{Application.version}");
             if(Button(R(585,285,430,51),"返回庄园",true))Close();
             if(Button(R(585,345,208,51),"保存游戏",false,!worldPractice,worldPractice?"演练不写入存档":"")) OpenFiles(true);
             if(Button(R(807,345,208,51),"读取存档",false,!worldPractice,worldPractice?"请先退出演练":"")) OpenFiles(false);
@@ -339,8 +320,8 @@ namespace Fief
             string[] titles={"先安家，再生产","调配人手","积累科技","东岸贼寇","操作","查阅来信"};
             string[] tips={
                 "花粮购买农奴，人口越多粮价越高。人口不随月份增加。\n等房的人也要吃粮，入住后才能派工。",
-                "按住底部领民卡，拖到亮起的建筑松开。Shift 填满本栋。\n右键撤回一人。拖出换岗，同楼有多个阶层时点开选择。",
-                "派贵族到天文台，按 T 查看科技树。悬停灰色升级按钮，\n可查所需科技。研究后仍需付金币升级。",
+                "按住底部领民卡，拖到亮起的建筑松开。Shift 填满本栋。\n点建筑里的「卸下」退回闲人，Shift 卸下同岗同阶。",
+                "天文台派贵族，按 T 看科技。主堡改由晋爵解锁，\n按 B 升级，每级增加 1 名贵族。",
                 "开局无兵，拖自由民或贵族到兵营。四月起贼寇劫粮。\n按 Q 查主线，点相邻据点出征。1 / 2 / 3 换招，长按撤退。",
                 "滚轮拉近，左键拖动空白处。Home 复位，P 名册，B 账本。\n绿数是当前产量，灰数是空岗增量，锤子表示可建造。",
                 "点左上角的来信，或按 G 重读驿站消息。\n月底还有来信未回，管家会代为答复。"};

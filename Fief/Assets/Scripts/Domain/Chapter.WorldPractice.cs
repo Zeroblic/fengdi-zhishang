@@ -35,7 +35,10 @@ namespace Fief
             if (stage >= 2)
             {
                 Learn(Tech.Timber,Tech.Camp,Tech.Shields,Tech.Assault,Tech.Screen);
-                Check(m.Build(5) && m.Build(0) && m.Move(-1,2,3));
+                // 演练只需第二名贵族参加经商，不伪造晋爵、地产或绕过升堡门槛。
+                Check(m.Build(5));
+                m.Arrive(0,0,1);
+                Check(m.Move(-1,2,3));
                 m.Arrive(1);
                 Check(m.Build(2) && m.BuildAideWing(3) && m.Move(-1,0,3));
             }

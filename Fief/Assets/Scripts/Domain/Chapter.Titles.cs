@@ -73,6 +73,7 @@ namespace Fief
         void Promote()
         {
             while (CanPromote) Rank++;
+            M.LordRank = Rank;
         }
 
         bool TitleActionAllowed => PendingRank == 0 && (Fight == null || Fight.Finished);
@@ -135,6 +136,7 @@ namespace Fief
                 state.Spent < 0 || (state.Rank == 0 && state.RetainerTaken))
                 throw new InvalidDataException("存档爵位或威望数据不完整");
             Rank = state.Rank;
+            M.LordRank = Rank;
             ExternalSize = state.ExternalSize;
             earnedPrestige = state.Earned;
             spentPrestige = state.Spent;

@@ -4,94 +4,62 @@ namespace Fief
 {
     public sealed partial class Riverbend
     {
-        // 只在这里排版；费用、连线、定位、校验都读同一份节点表。
-        static readonly int[] economy =
+        // 一棵树，左右两支共用纵向坐标。仅排版次序与存档编号分开。
+        static readonly int[] studyGrid =
         {
-            Tech.Fields, Tech.Market, Tech.Timber,
-            Tech.Irrigation, Tech.Escort, Tech.Stone,
-            Tech.Granary, Tech.Weights
-        };
-        static readonly int[] military =
-        {
-            Tech.Camp, Tech.Scouts, Tech.Shields,
-            Tech.Supply, Tech.Guides, Tech.Assault,
-            Tech.Muster, Tech.Survey, Tech.Screen
-        };
-
-        static readonly int[][][] volumes =
-        {
-            new[] { economy,
-                new[] { Tech.Lime, Tech.WinterSeed, Tech.Caravan, Tech.Scribes, Tech.Taxes },
-                new[] { Tech.Despot, Tech.Freemen, Tech.Reform, Tech.Demesne, Tech.Abolition, Tech.Charter, -1, Tech.Academy } },
-            new[] { military,
-                new[] { Tech.Guild, Tech.Audit, Tech.Wedge, Tech.Contract, Tech.Train },
-                new[] { Tech.Fortify, Tech.Medicine, Tech.Knights, Tech.Rotation, Tech.Recovery, Tech.Tutors } }
+            Tech.Fields,     Tech.Market,    Tech.Camp,     Tech.Shields,
+            Tech.Granary,    Tech.Timber,    Tech.Muster,   Tech.Scouts,
+            Tech.Irrigation, Tech.Weights,   Tech.Supply,   Tech.Assault,
+            Tech.WinterSeed, Tech.Escort,    Tech.Guides,   Tech.Screen,
+            Tech.Stone,      Tech.Lime,      Tech.Survey,   Tech.Wedge,
+            Tech.Scribes,    Tech.Caravan,   Tech.Audit,    Tech.Guild,
+            Tech.Despot,     Tech.Freemen,   Tech.Fortify,  Tech.Medicine,
+            Tech.Reform,     Tech.Abolition, Tech.Rotation, Tech.Recovery,
+            Tech.Demesne,    Tech.Academy,   Tech.Knights,  Tech.Contract,
+            Tech.Charter,    Tech.Taxes,     Tech.Tutors,   Tech.Train
         };
         int studyId, studyGoal, studySite, eventId;
-        bool studyEvents, studyConfirm;
+        bool studyEvents, studyConfirm, studyPlan;
         Manor studyOwner;
-        int[][] CurrentTree => volumes[Tech.Military(studyId)?1:0];
         static string TreeName(int id) => Tech.Military(id) ? "军事" : "经济";
 
-        // 同一局只记住未完成的查阅目标；重开、读档、换目标不会继承其他局的定位。
+        // 从建筑进入时定位所需节点；新局和读档不继承上局的浏览位置。
         void BeginStudy(int target)
         {
-            noteTime = -10;
-            studyPlan=studyEvents=studyConfirm=false;
-            studySite = page == Page.Site ? selected : page == Page.Ledger ? 0 : -1;
-            if (studySite>=0)
+            noteTime=-10;
+            studyPlan=studyEvents=studyConfirm=studyDragging=false;
+            studySite=page==Page.Site ? selected : -1;
+            if(studySite>=0)
             {
                 int needed=M.UpgradeTech(studySite);
                 if(needed>=0) target=needed;
             }
-            else if (studyOwner==M && !M.Researched(studyGoal)) target=studyGoal;
-            else if (!M.CanResearch(target))
-            {
-                target=FirstStudy(volumes[0]);
-                int alternative=FirstStudy(volumes[1]);
-                if (M.Researched(target) || (!M.CanResearch(target) && M.CanResearch(alternative)))
-                    target=alternative;
-            }
+            else if(studyOwner==M && !M.Researched(studyGoal)) target=studyGoal;
+            else if(!M.CanResearch(target)) target=FirstStudy();
+            if(studyOwner!=M) studyScroll=0;
             studyOwner=M;
-            studyGoal = studyId = target;
+            studyGoal=studyId=target;
+            RevealStudy(target);
         }
 
-        int FirstStudy(int[][] tree)
+        int FirstStudy()
         {
-            foreach(var sheet in tree)
-                foreach(int id in sheet) if(id>=0 && M.CanResearch(id)) return id;
-            foreach(var sheet in tree)
-                foreach(int id in sheet)
-                    if(id>=0 && !M.Researched(id) && M.HasPrerequisites(id) && M.ResearchLock(id)=="") return id;
-            return tree[0][0];
+            foreach(int id in studyGrid) if(M.CanResearch(id)) return id;
+            foreach(int id in studyGrid)
+                if(!M.Researched(id) && M.HasPrerequisites(id) && M.ResearchLock(id)=="") return id;
+            return Tech.Fields;
         }
 
-        // 总览用于选科技，路线页用于拆解目标。两者共用右侧的研究操作。
-        bool studyPlan;
-        static Rect NodeRect(int pos) => R(142 + pos%3*292, 251 + pos/3*145, 250, 103);
-
-        void TreeTab(Rect rect,string title,int[][] tree)
+        void TreeTab()
         {
-            bool current=!studyEvents && tree==CurrentTree;
-            if(current) Fill(R(rect.x+20,180,rect.width-40,4),gold);
-            int learned=0, count=0, ready=0;
-            foreach(var sheet in tree)
-                foreach(int id in sheet)
-                {
-                    if(id<0) continue;
-                    count++;
-                    if(M.Researched(id)) learned++;
-                    else if(M.CanResearch(id)) ready++;
-                }
-            Label(R(rect.x+8,rect.y,77,rect.height),title,26,current||Over(rect)?gold:muted,Center);
-            Label(R(rect.x+86,rect.y+2,70,rect.height),$"{learned} / {count}",18,current?ivory:muted,Center);
-            if(!Hit(rect,$"已掌握 {learned}/{count} 项，当前可研究 {ready} 项")) return;
+            var r=R(355,109,360,64);
+            int learned=0;
+            foreach(int id in studyGrid) if(M.Researched(id)) learned++;
+            if(!studyEvents) Fill(R(424,180,222,4),gold);
+            Label(r,$"全部科技   {learned} / {Tech.Count}",25,!studyEvents||Over(r)?gold:muted,Center);
+            if(!Hit(r)) return;
             studyEvents=studyPlan=false;
-            if(tree==CurrentTree) return;
-            if(Tech.Military(studyGoal)==(tree==volumes[1])) { studyId=studyGoal; return; }
-            foreach(int id in M.ResearchRoute(studyGoal))
-                if(Tech.Military(id)==(tree==volumes[1]) && !M.Researched(id)) { studyId=id; return; }
-            studyGoal=studyId=FirstStudy(tree);
+            RevealStudy(studyId);
         }
 
         void Study()
@@ -101,14 +69,13 @@ namespace Fief
             Icon(2,146,139,1.1f,gold);
             Label(R(180,108,170,62),"科技树",36,ivory,Left,true);
             Fill(R(116,182,1368,1),rule);
-            TreeTab(R(358,109,168,64),"经济",volumes[0]);
-            TreeTab(R(560,109,168,64),"军事",volumes[1]);
+            TreeTab();
             EventTab();
             float pointsX=1254-M.Science.ToString().Length*22;
             Label(R(pointsX-104,112,90,56),"科技点",21,muted,Right);
             Label(R(pointsX,108,1260-pointsX,62),M.Science.ToString(),36,gold);
             Label(R(1282,112,125,56),M.ScienceDelta==0?"缺少贵族":$"+{M.ScienceDelta} / 月",22,M.ScienceDelta==0?coral:mint);
-            if(Over(R(pointsX-104,108,1500-pointsX,60))) tooltip=$"双树共用，本月不花点数则下月有 {M.Science+M.ScienceDelta} 点";
+            if(Over(R(pointsX-104,108,1500-pointsX,60))) tooltip=$"本月不花点数则下月有 {M.Science+M.ScienceDelta} 点";
             if (X(1430,121)) { Close(); return; }
 
             if(studyEvents) EventBook();
@@ -161,43 +128,96 @@ namespace Fief
             return Hit(rect);
         }
 
+        const int RowPitch=110, CardHeight=82;
+        static readonly Rect studyView=R(116,247,856,3*RowPitch+CardHeight);
+        static float MaxStudyScroll => ((studyGrid.Length+3)/4-1)*RowPitch+CardHeight-studyView.height;
+        float studyScroll, studyDragOffset;
+        bool studyDragging;
+
+        Rect StudyCard(int id)
+        {
+            int pos=System.Array.IndexOf(studyGrid,id);
+            int col=pos%4;
+            return R(128+210*col+(col>=2?10:0),studyView.y+pos/4*RowPitch-studyScroll,192,CardHeight);
+        }
+
+        void RevealStudy(int id)
+        {
+            var card=StudyCard(id);
+            if(card.y<studyView.y || card.yMax>studyView.yMax)
+                studyScroll=Mathf.Clamp(studyScroll+card.y-studyView.y-RowPitch,0,MaxStudyScroll);
+        }
+
+        void ScrollStudy()
+        {
+            var e=Event.current;
+            var rail=R(972,studyView.y,28,studyView.height);
+            float knob=rail.height*rail.height/(rail.height+MaxStudyScroll);
+            float range=rail.height-knob;
+            float y=rail.y+studyScroll/MaxStudyScroll*range;
+            if(block || e.rawType==EventType.MouseUp) studyDragging=false;
+            if(!block && e.type==EventType.ScrollWheel && R(116,186,884,490).Contains(mouse))
+            {
+                studyScroll+=Mathf.Clamp(e.delta.y,-3,3)*RowPitch/3f;
+                e.Use();
+            }
+            if(!block && e.type==EventType.KeyDown && (e.keyCode==KeyCode.PageDown || e.keyCode==KeyCode.PageUp))
+            {
+                studyScroll+=(e.keyCode==KeyCode.PageDown?3:-3)*RowPitch;
+                e.Use();
+            }
+            if(Hit(rail,"滚轮或拖动浏览科技"))
+            {
+                studyDragOffset=mouse.y>=y && mouse.y<=y+knob ? mouse.y-y : knob/2;
+                studyScroll=(mouse.y-rail.y-studyDragOffset)/range*MaxStudyScroll;
+                studyDragging=!reviewClick;
+            }
+            if(studyDragging && e.type==EventType.MouseDrag)
+            {
+                studyScroll=(mouse.y-rail.y-studyDragOffset)/range*MaxStudyScroll;
+                e.Use();
+            }
+            studyScroll=Mathf.Clamp(studyScroll,0,MaxStudyScroll);
+            Fill(R(984,rail.y,4,rail.height),C(0x31443e));
+            Fill(R(980,rail.y+studyScroll/MaxStudyScroll*range,12,knob),Over(rail)||studyDragging?gold:brass);
+        }
+
         void StudyBoard()
         {
-            var sheets=CurrentTree;
-            var tree=sheets[0];
-            for(int col=0;col<sheets.Length;col++)
+            for(int side=0;side<2;side++)
             {
-                var sheet=sheets[col];
-                bool active=System.Array.IndexOf(sheet,studyId)>=0;
-                if(active) tree=sheet;
-                var tabRect=R(NodeRect(col).x,196,250,43);
-                int count=0,ready=0;
-                foreach(int id in sheet)
+                int n=0,count=0;
+                foreach(int id in studyGrid)
+                    if(Tech.Military(id)==(side==1)) { count++; if(M.Researched(id)) n++; }
+                float x=128+side*430;
+                Label(R(x,191,190,48),side==0?"经济":"军事",23,gold);
+                Label(R(x+212,191,190,48),$"{n} / {count}",18,muted,Right);
+            }
+            ScrollStudy();
+
+            // GUI.BeginGroup 裁画面；本项目的自绘点击检测也必须裁掉视口以外的卡片。
+            var point=mouse;
+            bool blocked=block;
+            block|=!studyView.Contains(point);
+            GUI.BeginGroup(studyView);
+            try
+            {
+                mouse-=studyView.position;
+                foreach(int id in studyGrid) StudyLines(id,false);
+                foreach(int id in studyGrid) StudyLines(id,true);
+                foreach(int id in studyGrid)
                 {
-                    if(id<0) continue;
-                    count++;
-                    if(M.CanResearch(id)) ready++;
-                }
-                string name=col==0?"基础":col==1?"拓展":Tech.Military(studyId)?"军事方针":"制度与身份";
-                if(active || Over(tabRect)) Fill(tabRect,C(0x233b34));
-                if(active) Fill(R(tabRect.x,237,250,2),gold);
-                Label(tabRect,$"{name}  ·  {count}",21,active||Over(tabRect)?gold:muted,Center,true);
-                if(ready>0) Jewel(tabRect.x+221,218,7,mint);
-                if(Hit(tabRect,$"{name}  ·  {ready} 项可研究") && !active)
-                {
-                    int target=sheet[0];
-                    foreach(int id in sheet) if(id>=0 && M.CanResearch(id)) { target=id; break; }
-                    studyGoal=studyId=target;
-                    return;
+                    var card=StudyCard(id);
+                    if(!card.Overlaps(studyView)) continue;
+                    card.position-=studyView.position;
+                    if(StudyNode(id,card)) studyGoal=studyId=id;
                 }
             }
-            for(int i=0;i<tree.Length;i++) if(tree[i]>=0) StudyLines(tree,i);
-            for(int i=0;i<tree.Length;i++)
-                if(tree[i]>=0 && StudyNode(tree[i],NodeRect(i)) && studyId!=tree[i]) studyGoal=studyId=tree[i];
-            if(tree==sheets[2])
+            finally
             {
-                // 互斥方针不是前置关系，单独标在两列之间。
-                Label(R(392,277,42,52),"或",18,gold,Center);
+                GUI.EndGroup();
+                mouse=point;
+                block=blocked;
             }
         }
 
@@ -205,7 +225,7 @@ namespace Fief
         {
             var goal=Tech.At(studyGoal);
             Label(R(144,209,550,51),"研究路线  ·  "+goal.Name,28,ivory,Left,true);
-            if(StudyLink(R(780,208,190,53),"返回科技树")) { studyPlan=false; return; }
+            if(StudyLink(R(780,208,190,53),"返回科技树")) { studyPlan=false; RevealStudy(studyId); return; }
             var steps=M.ResearchRoute(studyGoal);
             int stride=Mathf.Min(62,390/steps.Count);
             for(int i=0;i<steps.Count;i++) PlanRow(steps[i],i,stride);
@@ -279,34 +299,35 @@ namespace Fief
             if(child) studyGoal=id;
         }
 
-        void StudyLines(int[] tree, int pos)
+        // 近邻保留细线。跨行、跨分支只在查看相应项目时点亮，避免所有前置叠在一起。
+        void StudyLines(int id,bool focus)
         {
-            Rect end = NodeRect(pos);
-            foreach (int parent in Tech.At(tree[pos]).Needs)
+            if(Event.current.type!=EventType.Repaint) return;
+            Rect end=StudyCard(id);
+            end.position-=studyView.position;
+            if(end.yMax<0) return;
+            foreach(int parent in Tech.At(id).Needs)
             {
-                int from = System.Array.IndexOf(tree,parent);
-                if (from < 0) continue; // 跨树项在右侧前置中点名，可直接查看。
-                Rect start = NodeRect(from);
-                Color color = M.Researched(tree[pos]) ? gold : tree[pos]==studyId ? ivory : M.Researched(parent) ? C(0x648875) : C(0x445751);
-                if (pos/3-from/3==2 && from%3!=pos%3) continue;
-                if (pos-from==6)
-                {
-                    // 同一基础科技的另一条支线，不经过中间的节点。
-                    float x = start.x-20;
-                    Line(start.x,start.center.y,x,start.center.y,color);
-                    Line(x,start.center.y,x,end.center.y,color);
-                    Line(x,end.center.y,end.x,end.center.y,color);
-                    Jewel(end.x-4,end.center.y,7,color);
-                }
+                if((id==studyId || parent==studyId)!=focus) continue;
+                Rect start=StudyCard(parent);
+                start.position-=studyView.position;
+                if(start.y>studyView.height) continue;
+                bool adjacent=end.y-start.y<=RowPitch+1;
+                if(!focus && (!adjacent || Tech.Military(parent)!=Tech.Military(id))) continue;
+                Color line=focus?(M.Researched(parent)?gold:ivory):C(0x4a6259);
+                float a=start.center.x,b=end.center.x;
+                float y=start.yMax+14,z=end.y-14;
+                Fill(R(a-1,start.yMax,2,15),line);
+                Fill(R(b-1,z,2,14),line);
+                if(adjacent) Fill(R(Mathf.Min(a,b)-1,z-1,Mathf.Abs(a-b)+2,2),line);
                 else
                 {
-                    float mid=(start.yMax+end.y)/2;
-                    float dest=end.center.x+(from%3!=pos%3 ? -56 : 0);
-                    Line(start.center.x,start.yMax,start.center.x,mid,color);
-                    if (dest!=start.center.x) Line(start.center.x,mid,dest,mid,color);
-                    Line(dest,mid,dest,end.y,color);
-                    Jewel(dest,end.y-5,7,color);
+                    float lane=b>a?start.xMax+8:start.x-8;
+                    Fill(R(Mathf.Min(a,lane)-1,y-1,Mathf.Abs(a-lane)+2,2),line);
+                    Fill(R(lane-1,y,2,z-y),line);
+                    Fill(R(Mathf.Min(b,lane)-1,z-1,Mathf.Abs(b-lane)+2,2),line);
                 }
+                Fill(R(b-3,end.y-6,6,6),line);
             }
         }
 
@@ -324,11 +345,11 @@ namespace Fief
                 if(ready) Fill(R(r.x,r.y,4,r.height),mint);
                 else if(!open) Stroke(r,C(0x30423e),1);
             }
-            float x=r.x+17,y=r.y;
-            Label(R(x,y+10,135,41),node.Name,node.Name.Length>4?23:26,known?gold:active||open||over?ivory:muted,Left,true);
-            string mark=known?"已掌握":held?LockTag(id):open?(ready?"可学  ":"")+node.Cost+" 点":node.Cost+" 点";
-            Label(R(x+114,y+12,101,37),mark,17,known?gold:ready?mint:muted,Right);
-            Label(R(x,y+53,222,35),node.Summary,18,known||open||active?ivory:muted);
+            float x=r.x+11,y=r.y;
+            Label(R(x,y+5,109,37),node.Name,node.Name.Length>4?20:22,known?gold:active||open||over?ivory:muted);
+            string mark=known?"已掌握":held?LockTag(id):node.Cost+" 点";
+            Label(R(x+110,y+5,60,37),mark,17,known?gold:ready?mint:muted,Right);
+            Label(R(x,y+41,172,33),node.Summary,16,known||open||active?ivory:muted);
             return Hit(r,held?M.ResearchLock(id):"");
         }
 
@@ -368,7 +389,7 @@ namespace Fief
                 case Tech.Scribes: return M.MainWorkers(1)>0?"贵族在岗  ·  +1 点 / 月":"贵族未在岗";
                 case Tech.Lime: return "新建住宅  6 → 5 金";
                 case Tech.WinterSeed:
-                    return chapter.Crisis==2?$"严冬霜损  ·  当前可抵消 {M.Workers(0)} 粮":"仅在严冬封路期间生效";
+                    return chapter.Crisis==2?$"严冬霜损  ·  当前可抵消 {M.Workers(0)*Chapter.FrostPerWorker} 粮":"仅在严冬封路期间生效";
                 case Tech.Audit: return M.Researched(id)?$"本月军费 {M.Upkeep} 金  ·  节省 {M.UpkeepSaved} 金":"超编部分照常计费，军费总额向上取整。";
                 case Tech.Wedge: return "与合击训练叠加，进攻伤害再乘 1.08";
                 case Tech.Recovery: return "伤兵下月归队，仍占编制，照付军费。";
@@ -391,12 +412,11 @@ namespace Fief
             string price=$"升{Manor.Grade(M.Level(site)+1)}需 {M.Cost(site)} 金";
             string link=(rect.width>300?"前往":"")+M.SiteName(site)+(rect.width<180?"\n":" · ")+price;
             if(!Button(rect,link,false,true,"查看建筑，不会自动扣费",rect.width>300?18:16)) return;
-            if(site==0) Show(Page.Ledger);
-            else OpenSite(site);
+            OpenSite(site);
         }
 
-        // 营造科技同时开放三个去处。每类只展示一栋；住宅优先当前选中或可直接升到目标级的那栋。
-        readonly int[] studySites=new int[3];
+        // 营造科技开放天文台和住宅。每类只展示一栋；住宅优先当前选中或可直接升到目标级的那栋。
+        readonly int[] studySites=new int[2];
         int StudySites(int id)
         {
             if(!Tech.UnlocksBuilding(id)) return 0;
@@ -409,7 +429,6 @@ namespace Fief
             }
             int n=0;
             if(M.UpgradeBudget(1,id)>0) studySites[n++]=1;
-            if(M.UpgradeBudget(0,id)>0) studySites[n++]=0;
             int house=-1;
             for(int i=5;i<=District.LastSite;i++)
             {
@@ -428,7 +447,7 @@ namespace Fief
             bool known=M.Researched(id), can=M.CanResearch(id), locked=!known && !M.HasPrerequisites(id);
             string reason=M.ResearchLock(id);
             bool preview=reason.Length!=0;
-            int gift=id==Tech.Fields?1:id==Tech.Irrigation?2:0;
+            int gift=id==Tech.Fields?1:id==Tech.Irrigation?2:id==Tech.Supply?3:0;
             bool free=chapter.CanClaimEventTech(gift);
             int count=StudySites(id);
 
@@ -456,9 +475,9 @@ namespace Fief
                     {
                         StudySurface(button,true,false,ink);
                         Label(button,caption,18,gold,Center);
-                        if(Hit(button)) studyId=p;
+                        if(Hit(button)) { studyId=p; RevealStudy(p); }
                     }
-                    else if(Button(button,caption,false,true,"",18)) studyId=p;
+                    else if(Button(button,caption,false,true,"",18)) { studyId=p; RevealStudy(p); }
                 }
             }
             else if(studyPlan || count==0)
@@ -491,7 +510,10 @@ namespace Fief
             if(studyGoal!=id)
             {
                 if(Button(R(x,514,w,49),"返回目标  ·  "+Tech.At(studyGoal).Name,false,true,"",19))
+                {
                     studyId=studyGoal;
+                    RevealStudy(studyId);
+                }
             }
             else if(preview && !studyPlan)
             {

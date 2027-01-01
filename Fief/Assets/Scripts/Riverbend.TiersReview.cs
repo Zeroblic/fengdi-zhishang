@@ -65,7 +65,7 @@ namespace Fief
             yield return Tap(245,581);
             yield return Tap(630,520);
             yield return Tap(1460,832);
-            yield return Tap(797,616);
+            yield return Tap(1064,616);
             if(cover || page!=Page.None || !InGrove) { Application.Quit(8); yield break; }
 
             bool ok=M.Level(0)==1 && M.Count(2)==1 && !M.CanBuild(0);
@@ -81,7 +81,7 @@ namespace Fief
                 if(grade>1)
                 {
                     int goldBefore=M.Gold,price=M.Cost(0),population=M.Population;
-                    int tech=M.UpgradeTech(0);
+                    int tech=grade==2?Tech.Timber:Tech.Stone;
                     ZoomAt(mapArea.center,6);
                     FocusSite(0);
                     yield return null;
@@ -89,16 +89,14 @@ namespace Fief
                     ok &= page==Page.Ledger;
                     yield return Shot("LedgerLocked"+grade);
                     yield return Tap(1047,641);
-                    ok &= page==Page.Study && studyId==tech;
-                    yield return Shot("Research"+grade);
-                    yield return Tap(1244,602);
-                    ok &= M.Researched(tech) && M.Gold==goldBefore && M.Count(2)==grade-1;
-                    yield return Shot("Routes"+grade);
-                    if(grade==2) yield return Tap(1244,607);
-                    else yield return Tap(1340,730);
-                    ok &= page==Page.Ledger;
+                    ok &= page==Page.Titles && !M.CanBuild(0);
+                    Close();
+                    ok &= chapter.AddExternalLand(grade==2?9:11) && chapter.ClaimReward(1);
+                    ok &= M.Research(tech) && M.Gold==goldBefore && M.Count(2)==grade-1;
+                    Show(Page.Ledger);
                     yield return Shot("LedgerReady"+grade);
                     yield return Tap(1047,641);
+                    yield return DismissTechGifts();
                     yield return Shot("Promoted"+grade);
                     ok &= page==Page.None && M.Level(0)==grade && M.Gold==goldBefore-price &&
                         M.Population==population+1 && M.Count(2)==grade && M.Waiting(2)==(grade==2 ? 1 : 0);

@@ -202,7 +202,7 @@ public static class DomainChecks
         int before = m.Harvest, stock = m.Food;
         Expect(m.Build(Fertile) && m.SiteWorkers(Fertile) == 0 && m.Harvest == before && m.Food == stock,
             "no implicit improvement");
-        Expect(m.Move(Field, 0, Fertile) && m.Harvest == before + 1 && m.Food == stock,
+        Expect(m.Move(Field, 0, Fertile) && m.Harvest == before + 3 && m.Food == stock,
             "change yield only on explicit move");
         for (int i = 0; i < 12; i++) Settle(m);
         Expect(m.SiteWorkers(Fertile) == 1 && m.SiteWorkers(Field) == 0 && m.Population == 4, "stay in chosen field");

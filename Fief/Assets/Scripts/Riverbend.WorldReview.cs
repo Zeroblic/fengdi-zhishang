@@ -56,6 +56,7 @@ namespace Fief
                 var state=new Chapter(seed).Capture();
                 state.Manor.Troops=540;
                 state.BattleGuideSeen=true;
+                state.TechNotices=11; // 此局从首封委托开始，首年通知已读。
                 chapter=Chapter.Restore(state);
                 M.Reward(2000,8000,500);
                 bool ready=M.Move(-1,0,4) && M.Move(-1,1,3);
@@ -63,8 +64,7 @@ namespace Fief
                     Tech.Scouts,Tech.Guides,Tech.Screen,Tech.Survey}) ready &= M.Research(id);
                 ready &= M.Build(2) && M.Build(2);
                 for(int t=0;t<10;t++) Next();
-                Check(ready && page==Page.Report && chapter.WorldOffer && M.Idle==2,"teaching-before-world");
-                Close();
+                Check(ready && page==Page.World && chapter.WorldOffer && M.Idle==2,"teaching-before-world");
                 Check(page==Page.World && chapter.WorldStage==1,"first-offer");
             }
             IEnumerator Reach(K kind,bool disaster=false)
@@ -168,6 +168,7 @@ namespace Fief
                     M.SiteWorkers(-1,0)==2 && M.Capacity(Manor.Ford)==0 && M.Level(Manor.Ford)==0 &&
                     page==Page.World,"practice-return-to-idle");
                 yield return Tap(800,580);
+                yield return DismissTechGifts();
                 Check(M.HasEventTech(6) && chapter.Defending,"practice-S6");
                 yield return Snapshot("FordPracticeStakes");
             }
@@ -273,6 +274,7 @@ namespace Fief
                     plain.AdvanceBattle(8*Skirmish.Step);
                     int points=M.Science;
                     yield return Tap(800,580);
+                    yield return DismissTechGifts();
                     Check(page==Page.World && chapter.Defending && M.HasEventTech(6) &&
                         !chapter.CanClaimEventTech(6) && M.Science==points,"S6-at-the-gate");
                     yield return Snapshot("Stakes");

@@ -43,11 +43,11 @@ namespace Fief
         {
             var pin=FordAnchor();
             if(!mapArea.Contains(pin) || OverMapUI(R(pin.x-7,pin.y-7,14,14))) return;
-            int count=M.FordWorkers;
+            int count=M.FordWorkers, capacity=M.FordLimit;
             bool valid=!dropping || M.MoveReason(origin,heldRank,Manor.Ford)=="";
             bool hot=(dropping || !block) && OverFord(dropping);
             var tint=!valid ? (hot?coral:muted) : hot ? ivory :
-                dropping || count==Manor.FordCapacity ? mint : gold;
+                dropping || count==capacity ? mint : gold;
             var badge=FordBadge(pin);
             if(VisibleLabel(badge))
             {
@@ -57,15 +57,16 @@ namespace Fief
                 Fill(badge,hot && valid?C(0x355646):C(0x0f2420,248));
                 Stroke(badge,tint,hot?2:1);
                 Icon(8,badge.x+23,badge.y+26,.76f,tint);
-                Label(R(badge.x+43,badge.y+1,90,50),"渡口工地",19,tint);
-                Label(R(badge.x+123,badge.y+1,43,50),$"{count}/{Manor.FordCapacity}",19,tint,Right);
-                if(count>0) Fill(R(badge.x+2,badge.yMax-5,(badge.width-4)*count/Manor.FordCapacity,3),mint);
+                Label(R(badge.x+43,badge.y+1,90,50),M.FordName,19,tint);
+                Label(R(badge.x+123,badge.y+1,43,50),$"{count}/{capacity}",19,tint,Right);
+                if(count>0) Fill(R(badge.x+2,badge.yMax-5,(badge.width-4)*count/capacity,3),mint);
             }
             Jewel(pin.x,pin.y,23,deep);
             Jewel(pin.x,pin.y,17,tint);
             Jewel(pin.x,pin.y,9,deep);
             if (!hot || dropping) return;
-            string tip=count==Manor.FordCapacity ? "本月底能封一处浅滩，右键可撤人" : "派两名农奴修拒马，点此调人";
+            string tip=M.LeveeOpen?$"月底可修至 {chapter.Labor+count}/{Chapter.WorkNeeded} 人月，点此派工或卸下":
+                count==capacity ? "本月底能封一处浅滩，右键可卸下" : "派两名农奴修拒马，点此调人";
             if (Hit(badge,tip) || Hit(R(pin.x-21,pin.y-21,42,42),tip)) OpenFord();
         }
 
@@ -77,10 +78,11 @@ namespace Fief
             if (X(box.xMax-62,box.y+22)) { Close(); return; }
             int workers=M.FordWorkers, idle=M.SiteWorkers(-1,0);
             bool ready=workers==Manor.FordCapacity;
-            Label(R(947,214,348,36),"渡口工地    /    临时差事",17,gold);
-            Label(R(945,247,390,55),fordTransfers?"从何处调人？":"修建拒马",34,ivory,Left,true);
+            Label(R(947,214,348,36),M.FordName+"    /    临时差事",17,gold);
+            Label(R(945,247,390,55),fordTransfers?"从何处调人？":M.LeveeOpen?"抢修河堤":"修建拒马",34,ivory,Left,true);
             Divide(946,311,403);
             if (fordTransfers) { FordSources(); return; }
+            if (M.LeveeOpen) { LeveePanel(); return; }
 
             Label(R(947,331,226,44),"修建中的农奴",21,ivory);
             Label(R(1170,331,176,44),$"{workers} / {Manor.FordCapacity} 人",25,ready?mint:gold,Right,true);
@@ -100,12 +102,35 @@ namespace Fief
                 else { fordTransfers=true; fordSourcePage=0; }
                 return;
             }
-            if (Button(R(1154,481,193,55),"撤回一人",false,workers>0))
+            if (Button(R(1154,481,193,55),"卸下一人",false,workers>0))
             {
                 MoveWorker(Manor.Ford,0,-1,false);
                 return;
             }
             if (Button(R(947,577,400,54),"回庄调度")) Close();
+        }
+
+        void LeveePanel()
+        {
+            int missing=M.FordLimit-M.FordWorkers;
+            Label(R(947,323,402,36),$"已修 {chapter.Labor}/{Chapter.WorkNeeded} 人月    ·    在岗 {M.FordWorkers} 人    ·    余 {chapter.Left} 月",19,ivory);
+            string status=missing==0?"本月底修复，工人随后回到闲置。":
+                chapter.Left==1?$"还差 {missing} 人，逾期损失 {Chapter.FloodLoss} 粮。":
+                missing==1?"再派 1 人可提早一个月修复。":"1 人做两个月，或 2 人做一个月。";
+            Label(R(947,357,402,34),status,18,missing==0?mint:chapter.Left==1?coral:gold);
+            for(int rank=0;rank<ranks.Length;rank++)
+            {
+                int idle=M.SiteWorkers(-1,rank), working=M.SiteWorkers(Manor.Ford,rank);
+                int y=403+54*rank;
+                Label(R(947,y,184,46),$"{ranks[rank]}   闲 {idle}  工 {working}",18,ivory);
+                if(Button(R(1135,y,99,46),"派入",false,idle>0 && missing>0,"派入一名闲置"+ranks[rank],18))
+                { MoveWorker(-1,rank,Manor.Ford,false); return; }
+                if(Button(R(1247,y,99,46),"卸下",false,working>0,"卸下一名"+ranks[rank],18))
+                { MoveWorker(Manor.Ford,rank,-1,false); return; }
+            }
+            if(Button(R(947,577,190,54),"从别处调人",M.Idle==0 && missing>0,missing>0 && M.Housed>M.Idle+M.FordWorkers))
+            { fordTransfers=true; fordSourcePage=0; return; }
+            if(Button(R(1155,577,191,54),"回庄园",missing==0)) Close();
         }
 
         // Choose an actual source job. Do not silently take a worker from the
@@ -115,21 +140,23 @@ namespace Fief
             const int pageSize=4;
             int sources=0;
             for (int id=1;id<=District.LastSite;id++)
+            for (int rank=0;rank<(M.LeveeOpen?ranks.Length:1);rank++)
             {
-                int n=M.SiteWorkers(id,0);
+                int n=M.SiteWorkers(id,rank);
                 if (n==0) continue;
                 int row=sources++ - pageSize*fordSourcePage;
                 if (row<0 || row>=pageSize) continue;
-                bool aide=Manor.HasAideWing(id);
-                int loss=aide?SiteIncome(id)-SiteIncome(id,0,-1):M.Yield(id)-FieldPenalty;
-                string name=M.SiteName(id)+(aide?"助手":"");
+                bool aide=Manor.IsAide(id,rank);
+                int loss=Manor.HasAideWing(id)?SiteIncome(id)-SiteIncome(id,aide?0:-1,aide?-1:0):M.Yield(id)-FieldPenalty;
+                string name=M.SiteName(id)+(aide?"助手":"")+(M.LeveeOpen?" · "+ranks[rank]:"");
+                string amount=$"−{loss} {OutputUnit(id)}"+(M.IsCashCrop(id)?$" −{TrialBalance.CropGold} 金":"");
                 Rect item=R(946,327+59*row,404,52);
                 Fill(item,Over(item)?C(0x365649):C(0x203832));
                 Label(R(959,item.y,211,52),name,19,ivory);
-                Label(R(1165,item.y,169,52),$"−{loss} {OutputUnit(id)}   ›",18,loss>0?gold:muted,Right);
-                if (Hit(item,$"调走 1 名农奴  ·  这里有 {n} 人，右侧为月产损失"))
+                Label(R(1165,item.y,169,52),amount+"   ›",18,loss>0?gold:muted,Right);
+                if (Hit(item,$"调走 1 名{ranks[rank]}  ·  这里有 {n} 人，右侧为月产损失"))
                 {
-                    MoveWorker(id,0,Manor.Ford,false);
+                    MoveWorker(id,rank,Manor.Ford,false);
                     fordTransfers=false;
                     return;
                 }

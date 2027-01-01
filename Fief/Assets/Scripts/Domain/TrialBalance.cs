@@ -12,7 +12,8 @@ namespace Fief
         internal const int GrainPerResident = 3;
 
         internal const int House = 7, LargeHouse = 13, FieldJobs = 1;
-        internal const int Field = 10, ImprovedField = 11, Fertility = 1;
+        internal const int Field = 10, ImprovedField = 11, Fertility = 3;
+        internal const int CropGrainCost = 3, CropGold = 2;
         internal const int MarketJobs = 1, Market = 5, Study = 3;
         internal const int NewSiteCost = 6, HouseUpgrade = 6, FieldUpgrade = 8;
         internal const int FieldThird = 12, HouseThird = 10, ManorHouse = 22;

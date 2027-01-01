@@ -2,6 +2,10 @@ using System;
 
 namespace Fief
 {
+    // Only outer garrisons carry these modifiers. World battles can borrow
+    // a field plan (including its terrain) without inheriting the garrison.
+    public enum GuardTrait { None, Ambusher, Resolute, Loose, Entrenched, Encircler, Cautious, Rash, Marksman, Versatile }
+
     // Combat ground is visible before deployment, unlike farmland fertility.
     // Timings are shared by all districts; only the tactics at each beat differ.
     public sealed class FieldPlan
@@ -33,6 +37,20 @@ namespace Fief
         internal readonly int Defenders;
         public readonly string Name, Holder, Battlefield, Cover, ShortName;
         public readonly FieldPlan Plan;
+        public readonly GuardTrait Trait;
+        public string Briefing => Trait switch
+        {
+            GuardTrait.Ambusher => "随时可能偷袭，林中异动就防守。",
+            GuardTrait.Resolute => "正面反击重，听见战吼就防守反击。",
+            GuardTrait.Loose => "箭前队形散，刚露缺口就奇袭。",
+            GuardTrait.Entrenched => "正面盾厚，侧翼露出时用奇袭。",
+            GuardTrait.Encircler => "两翼包抄，趁中路空虚强攻。",
+            GuardTrait.Cautious => "箭前换盾，趁新盾未立强攻。",
+            GuardTrait.Rash => "先锋冒进，及时防守可重创对手。",
+            GuardTrait.Marksman => "重箭齐射，放箭前务必防守。",
+            GuardTrait.Versatile => "猛冲就守，中路空就攻，露侧翼就袭。",
+            _ => Plan.Tactic
+        };
         public int Plots => Extra < 0 ? 1 : 2;
         public int Bit => Id == 0 ? 0 : 1 << (Id-1);
         public bool Lord => Id > 3;
@@ -43,12 +61,12 @@ namespace Fief
         public string Terrain => Fertility == 0 ? "普通地" : $"沃土  ·  每岗 +{Fertility} 粮";
 
         District(int id, string name, string shortName, string holder, string battlefield, string cover,
-            int troops, int site, int extra, int fertility, int grain, int gold, int renown, FieldPlan plan, int freemen=0, bool defense=false)
+            int troops, int site, int extra, int fertility, int grain, int gold, int renown, FieldPlan plan, GuardTrait trait=GuardTrait.None, int freemen=0, bool defense=false)
         {
-            Plan=plan;
+            Plan=plan; Trait=trait;
             Defense=defense;
             Id=id; Name=name; ShortName=shortName; Holder=holder; Battlefield=battlefield; Cover=cover;
-            Defenders=troops; Site=site; Extra=extra; Fertility=fertility;
+            Defenders=troops; Site=site; Extra=extra; Fertility=fertility>0 ? fertility+TrialBalance.Fertility-1 : 0;
             Grain=grain; Gold=gold; Renown=renown; Freemen=freemen;
             int error=Math.Max(1,troops/8);
             Estimate=$"约 {troops-error}～{troops+error} 人";
@@ -63,24 +81,24 @@ namespace Fief
         static readonly District[] list = {
             null,
             new(1,"西部林地","西林","灰狼盗匪","西林栈道","树干",8,11,-1,0,0,5,1,
-                new("善于偷袭","喜欢埋伏，专等对手冲上来。","林木掩护，奇袭更易得手",approach:BattleEvent.Ambush,trickBonus:10)),
+                new("善于偷袭","借林木掩护，择机发动偷袭。","林木掩护，奇袭更易得手",trickBonus:10),GuardTrait.Ambusher),
             new(2,"南部荒地","南原","荒原叛军","南原岗哨","土垒",10,12,-1,1,10,0,1,
-                new("士气高涨","一开战就猛冲，攻势很强。","荒地少遮蔽，箭雨更凶",first:BattleEvent.Rush,volleyHit:7)),
+                new("士气高涨","一开战就猛冲，攻势很强。","荒地少遮蔽，箭雨更凶",first:BattleEvent.Rush,volleyHit:7),GuardTrait.Resolute),
             new(3,"东部丘陵","东岸","东岸贼寇","东岸石桥","桥栏",6,10,-1,0,6,0,1,
-                new("部队松散","打上一阵，攻势就会慢下来。","借桥栏防守，可减轻箭雨伤害")),
+                new("部队松散","打上一阵，攻势就会慢下来。","借桥栏防守，可减轻箭雨伤害"),GuardTrait.Loose),
             new(4,"西北领地","松岭","罗兰·白松","松岭山口","石墙",24,13,19,2,0,14,3,
-                new("严阵以待","开战就举起重盾，正面很难攻破。","山口狭窄，近战防守更稳",first:BattleEvent.Bulwark,guardRate:.4)),
+                new("严阵以待","开战就举起重盾，正面很难攻破。","山口狭窄，近战防守更稳",first:BattleEvent.Bulwark,guardRate:.4),GuardTrait.Entrenched),
             new(5,"西部平原","赤原","伊莎·赤鹿","赤原狭道","木栅",13,14,-1,1,0,8,2,
-                new("擅长包抄","常从两侧进攻，光守正面挡不住。","平原开阔，我军冲锋更强",approach:BattleEvent.Encircle,chargeHit:4)),
+                new("擅长包抄","常从两侧进攻，光守正面挡不住。","平原开阔，我军冲锋更强",approach:BattleEvent.Encircle,chargeHit:4),GuardTrait.Encircler),
             new(6,"西南领地","麦湾","奥托·金穗","麦湾浅滩","堤岸",18,15,20,1,8,0,2,
-                new("行事谨慎","每次放箭前，都会先举盾护住正面。","涉水缓行，我军冲锋减弱",approach:BattleEvent.Bulwark,chargeHit:3.25),freemen:1),
+                new("行事谨慎","每次放箭前，都会先举盾护住正面。","涉水缓行，我军冲锋减弱",approach:BattleEvent.Bulwark,chargeHit:3.25),GuardTrait.Cautious,freemen:1),
             new(7,"东南领地","蓝谷","艾琳·蓝隼","蓝谷山隘","岩壁",21,16,21,2,0,12,3,
-                new("容易冒进","放箭前喜欢冲上来，容易被反击。","岩壁遮蔽，挡箭更有效",approach:BattleEvent.Breakthrough,coveredHit:1.5)),
+                new("容易冒进","放箭前喜欢冲上来，容易被反击。","岩壁遮蔽，挡箭更有效",approach:BattleEvent.Breakthrough,coveredHit:1.5),GuardTrait.Rash),
             new(8,"东部河岸","白渡","雨果·银桨","白渡河口","河堤",15,17,-1,1,7,0,2,
-                new("箭术精湛","齐射时威力更强，不挡箭会损失惨重。","借河堤防守，可挡下额外箭雨",volley:BattleEvent.Barrage,volleyHit:8,coveredHit:2),freemen:1),
+                new("箭术精湛","齐射时威力更强，不挡箭会损失惨重。","借河堤防守，可挡下额外箭雨",volley:BattleEvent.Barrage,volleyHit:8,coveredHit:2),GuardTrait.Marksman,freemen:1),
             new(9,"东北领地","暮湖","薇拉·紫冠","暮湖要塞","城垛",28,18,22,3,0,18,4,
                 new("战术多变","时而包抄，时而埋伏。","城垛坚固，敌军重整后更难奇袭",
-                    approach:BattleEvent.Encircle,alternate:BattleEvent.Ambush,braceChance:25))
+                    approach:BattleEvent.Encircle,alternate:BattleEvent.Ambush,braceChance:25),GuardTrait.Versatile)
         };
         public static District At(int id) => id >= 1 && id <= Count ? list[id] : null;
         public static District OfSite(int site)

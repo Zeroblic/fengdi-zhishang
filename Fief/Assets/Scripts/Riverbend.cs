@@ -6,7 +6,7 @@ namespace Fief
     // One controller, three partials for drawing. Only Chapter owns the calendar.
     public sealed partial class Riverbend : MonoBehaviour
     {
-        enum Page { None, Site, People, Ledger, Prelude, Study, Army, Camp, Frontier, Battle, Guide, Decision, Danger, Confirm, Report, Help, Pause, Reset, Files, QuitCheck, Prologue, Atlas, Titles, World, WorldMenu, Ford }
+        enum Page { None, Site, People, Ledger, Prelude, Study, Army, Camp, Frontier, Battle, Guide, Decision, Danger, Confirm, TechGift, Help, Pause, Reset, Files, QuitCheck, Prologue, Atlas, Titles, World, WorldMenu, Ford }
         Chapter chapter;
         Manor M => chapter.M;
         Page page, returnPage;
@@ -61,7 +61,7 @@ namespace Fief
             Debug.Log($"[Fief] Riverbend ready {Screen.width}x{Screen.height} / {body.name}, {display.name}");
             StartReview();
             // Never write the player's saves from a review run.
-            saves = new SaveStore(System.IO.Path.Combine(evidence ?? Application.persistentDataPath, evidence == null ? "SavesFord" : "Saves"));
+            saves = new SaveStore(System.IO.Path.Combine(evidence ?? Application.persistentDataPath, evidence == null ? "SavesSignals" : "Saves"));
         }
         void StartGame(bool withStory = false)
         {
@@ -205,6 +205,7 @@ namespace Fief
         }
         void Close()
         {
+            if (page == Page.TechGift) { CloseTechGift(); return; }
             if (page == Page.Ford && fordTransfers) { fordTransfers=false; return; }
             if (page == Page.Study && studyConfirm) { studyConfirm=false; return; }
             if (page == Page.Titles)
@@ -235,8 +236,6 @@ namespace Fief
             if (page == Page.QuitCheck) { Show(Page.Pause); return; }
             if (page == Page.Battle) { BattleBack(); return; }
             if (page == Page.World && WorldMustStay) return;
-            if (page == Page.Report && WorldPending) { Show(Page.World); return; }
-            if (page == Page.Report) { Show(Page.None); Note(M.Unified?"全境已统一，可以继续经营。":"新的一年开始了，仍可继续收复外围领土。"); return; }
             if (page == Page.Reset || page == Page.Help) { Show(returnPage); return; }
             if (page == Page.None && !cover) { Show(Page.Pause); return; }
             Show(Page.None);
@@ -264,11 +263,10 @@ namespace Fief
             Note(chapter.EndMonth());
             Checkpoint();
             if (Season != old) seasonTime = Now;
-            AfterPromotion(() => Show(chapter.IsReport ? Page.Report :
-                chapter.WorldAlarm || chapter.WorldDisaster ? Page.World :
+            AfterPromotion(() => Show(chapter.WorldAlarm || chapter.WorldDisaster ? Page.World :
                 chapter.Turn == 1 ? Page.Camp : chapter.EventId > 0 ? Page.Decision :
                 chapter.Crisis > 0 && chapter.Left == 2 ? Page.Danger : Page.None));
-            pending = chapter.IsReport ? Cue.Year :
+            pending = chapter.FirstNewYear ? Cue.Year :
                 chapter.Turn == 1 && chapter.Threat ? Cue.Raid :
                 page == Page.Danger || page == Page.World ? Cue.Urgent : Cue.Settle;
         }
@@ -345,6 +343,7 @@ namespace Fief
                 GUI.matrix = before;
                 return;
             }
+            PromptTechGift();
             StaffInput();
             Keys();
             block = Holding || (Modal && page != Page.Battle);
@@ -394,7 +393,7 @@ namespace Fief
                     case Page.Decision: Decision(); break;
                     case Page.Danger: Danger(); break;
                     case Page.Confirm: Confirm(); break;
-                    case Page.Report: Report(); break;
+                    case Page.TechGift: TechGift(); break;
                     case Page.Help: Help(); break;
                     case Page.Pause: Pause(); break;
                     case Page.Files: Files(); break;

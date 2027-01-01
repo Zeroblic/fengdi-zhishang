@@ -346,7 +346,7 @@ namespace Fief
                 return;
             }
             if (learned) Label(WorldButton(1),"渡口拒马  ·  已掌握",20,mint,Center);
-            else if (canLearn && Button(WorldButton(1),"学习渡口拒马") && chapter.ClaimEventTech(stakes))
+            else if (canLearn && Button(WorldButton(1),"学习渡口拒马") && AcceptTechGift(stakes))
             {
                 pending=Cue.Research;
                 Checkpoint();

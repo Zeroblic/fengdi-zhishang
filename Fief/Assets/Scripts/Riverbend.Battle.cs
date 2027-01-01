@@ -24,6 +24,8 @@ namespace Fief
             BattleEvent.EnemyLeaderLost => ("敌军指挥官阵亡",C(0x77eb96),"敌军反击减弱，正面进攻更有力"),
             BattleEvent.OurLeaderLost => ("我军指挥官阵亡",C(0xff7373),"我军攻势减弱，先防守稳住阵脚"),
             BattleEvent.Reserves => ("我军援兵赶到",C(0x77eb96),"后队压上，正面进攻更有力"),
+            BattleEvent.ShieldGap => ("敌军盾阵脱节",C(0x77eb96),"正面进攻，重创中军"),
+            BattleEvent.SpearLine => ("我军枪阵齐进",C(0x77eb96),"进攻可压制反击，减少伤亡"),
             BattleEvent.EnemyReserves => ("敌军援兵赶到",C(0xff7373),"来势凶猛，可防守反击"),
             BattleEvent.Feint => ("敌军佯退",C(0xff7373),"两翼藏有伏兵，奇袭容易中计"),
             BattleEvent.Fog => ("浓雾骤起",gold,"双方正面攻势放缓，奇袭更易得手"),
@@ -36,8 +38,39 @@ namespace Fief
             BattleEvent.Encircle => ("敌军包抄",C(0xff7373),"侧翼受压，防守减弱，奇袭难以重创敌军"),
             BattleEvent.Breakthrough => ("敌军突袭",C(0xff7373),"来势凶猛，防守反击更强"),
             BattleEvent.Barrage => ("密集齐射",C(0xff7373),$"借{chapter.Target.Cover}挡箭"),
+            BattleEvent.LooseRanks => ("敌阵散开",C(0x77eb96),"奇袭得手可重创敌军，箭落前记得回防"),
             BattleEvent.Standoff => ("两军对峙",gold,"双方攻势放缓，奇袭难以重创敌军"),
             _ => ("怒吼对砍",gold,"双方攻势加剧")
+        };
+
+        // The field, cards and report use one vocabulary. The order and outcome
+        // come from the model: taking a chance is not the same as winning it.
+        static (string name, string effect, string hit, string missed) AlertInfo(TraitAlert alert) => alert switch
+        {
+            TraitAlert.ForestRaid => ("林中异动！","挡住侧翼偷袭","挡住偷袭","侧翼遇袭"),
+            TraitAlert.WarCry => ("敌军战吼！","迎击猛冲，借势反击","反击猛冲","猛冲命中"),
+            TraitAlert.Gap => ("敌阵露缺口","得手可重创散兵","击穿散阵","错过缺口"),
+            TraitAlert.ShieldFlank => ("盾墙露侧翼","绕过重盾，重创侧翼","绕过重盾","错过侧翼"),
+            TraitAlert.Split => ("两翼包抄！","攻其中路，防守难护两翼","击穿中路","未破包抄"),
+            TraitAlert.Rotation => ("敌军换盾","新盾未立，正面突破","抢攻破盾","错过换盾"),
+            TraitAlert.Overreach => ("先锋冒进！","挡住冲势，重创先锋","重创先锋","先锋突入"),
+            TraitAlert.HeavyVolley => ("重箭齐射！","借掩体挡下重箭","挡住重箭","重箭命中"),
+            TraitAlert.LakeRush => ("湖军猛冲！","迎击猛冲，借势反击","反击猛冲","猛冲命中"),
+            TraitAlert.LakeCenter => ("湖军中路空虚","正面直取中军","击穿中路","错过中路"),
+            TraitAlert.LakeFlank => ("湖军侧翼暴露","绕后重创侧翼","重创侧翼","错过侧翼"),
+            _ => ("","","","")
+        };
+
+        static (string text, Color color) AlertResult(Skirmish.Sample beat)
+        {
+            var info=AlertInfo(beat.Alert);
+            if (beat.Used!=beat.AlertOrder) return (info.missed,coral);
+            return beat.Used==Order.Trick && !beat.TrickWorked ? ("奇袭失手",coral) : (info.hit,mint);
+        }
+
+        static Color AlertTint(Order order) => order switch
+        {
+            Order.Guard => C(0xff8980), Order.Attack => C(0xffd077), _ => C(0x92f1be)
         };
 
         static string CauseName(BattleCause cause) => cause switch
@@ -173,7 +206,7 @@ namespace Fief
                     Signal(last.Used == Order.Guard ? Cue.Block : Cue.Arrows);
                     openingSoundAt = f.Opening ? BattleTime + .24 : double.PositiveInfinity;
                 }
-                else if (f.VolleyIn == f.WarningTicks) Signal(Cue.WarDrum);
+                else if (f.Alert == TraitAlert.None && f.VolleyIn == f.WarningTicks) Signal(Cue.WarDrum);
                 else if (f.VolleyIn == 3) Signal(Cue.Bow);
             }
             if (BattleTime >= openingSoundAt)
@@ -205,13 +238,20 @@ namespace Fief
                 return;
             }
 
-            float next = Mathf.Clamp((float)(f.NextTime-BattleTime),0,.5f);
+            if (Event.current.type==EventType.Repaint && f.ShowAlert(BattleTime))
+            {
+                Signal(f.AlertOrder==Order.Guard ? Cue.Urgent : Cue.Opening);
+                if(evidence!=null)
+                    Debug.Log($"[Fief:alert] area={chapter.Target.Id} tick={f.Tick} alert={f.Alert} selected={f.Selected} remaining={f.NextTime-BattleTime:F4}");
+            }
+            float next = Mathf.Clamp((float)(f.NextTime-BattleTime),0,(float)Skirmish.Step);
             Fill(R(0,0,W,165),C(0x081c1c,245));
             Fill(R(0,162,W,2),brass);
             StrengthBar(64,manorName,f.Power,f.StartPower,mint,false);
             StrengthBar(944,chapter.Target.Holder,f.EnemyPower,f.EnemyStartPower,coral,true);
             Label(R(662,28,276,50),chapter.Target.Battlefield,32,gold,Center,true);
             Label(R(662,80,276,38),$"交锋   {f.Tick*.5:0.0} 秒",20,ivory,Center);
+            if (f.Trait != GuardTrait.None) TraitBanner(f);
             DrawEngagement(f,next);
 
             Fill(R(0,580,W,320),C(0x071917,247));
@@ -223,7 +263,8 @@ namespace Fief
                 var v=h[f.Tick-1];
                 previous=$"上次：{OrderResult(v)}";
                 var lastEvent=EventInfo(v.Event);
-                Label(R(335,596,405,47),lastEvent.name,21,lastEvent.color);
+                var (summary,tint)=v.Alert==TraitAlert.None ? (lastEvent.name,lastEvent.color) : AlertResult(v);
+                Label(R(335,596,405,47),summary,21,tint);
             }
             Label(R(65,596,265,47),previous,21,ivory);
             Label(R(765,596,408,47),$"当前：{OrderName(f.Selected)}    下次 {next:0.0} 秒",21,gold,Right);
@@ -236,6 +277,30 @@ namespace Fief
                 Label(R(1220,739,313,41),f.RotationTriggered?"城门轮防已生效":"守庄不可撤退",18,ivory,Center);
             }
             else HoldButton(f);
+        }
+
+        // Keep the scouting badge beside the enemy, separate from the volley timer.
+        void TraitBanner(Skirmish f)
+        {
+            bool active=f.Alert!=TraitAlert.None || f.TraitWindow(f.Situation);
+            var badge=R(944,115,102,34);
+            Fill(badge,active?gold:C(0x233c34));
+            Label(badge,chapter.Target.Plan.Style,19,active?deep:gold,Center);
+            if (!active) return;
+            string effect=f.Alert!=TraitAlert.None ? AlertInfo(f.Alert).effect : f.Trait switch
+            {
+                GuardTrait.Loose => "奇袭得手伤害提高",
+                GuardTrait.Resolute => "正面强攻会遭猛烈反击",
+                GuardTrait.Entrenched => "正面减伤，侧翼易受重创",
+                GuardTrait.Encircler => "防守难护两翼",
+                GuardTrait.Cautious => "正面有盾，侧翼可袭",
+                GuardTrait.Rash => "防守反击更强",
+                GuardTrait.Marksman => "重箭齐射",
+                GuardTrait.Versatile when f.Situation==BattleEvent.Ambush => "设伏，避开正面",
+                GuardTrait.Versatile => "包抄，防守减弱",
+                _ => ""
+            };
+            Label(R(1061,114,356,36),effect,18,ivory);
         }
 
         void StrengthBar(float x,string title,double value,double max,Color color,bool enemy)
@@ -257,50 +322,49 @@ namespace Fief
 
         void BattleDrill(Skirmish f)
         {
-            Head(R(176,105,1248,690),"战前演练",$"{chapter.Target.Battlefield}    /    第 {drillStep+1} 步，共 3 步    ·    不计时，无战损");
+            Panel(R(176,155,1248,636));
+            Label(R(235,176,1100,62),"战前演练",34,ivory);
+            if(X(1363,188)) { Close(); return; }
+            Divide(235,254,1128);
             string title = drillStep switch
             {
-                0 => $"{EventInfo(f.Situation).name}，练习正面进攻",
-                1 => "齐射即将落下，切换防守",
-                _ => "示例：敌方阵脚不稳，趁机奇袭"
+                0 => "正面进攻",
+                1 => "防守挡箭",
+                _ => "奇袭侧翼"
             };
-            string tip = drillStep switch
-            {
-                0 => "先压低敌军军力，就能削弱他们接下来的反击。你方受损也会减弱攻势。",
-                1 => $"等「箭雨将至」再借{chapter.Target.Cover}防守。挡箭能减少损失，箭落后先看战况。",
-                _ => "挡箭后战况随机。这次敌军露出了破绽，适合奇袭。若是敌军佯退，当心中伏。"
-            };
-            Label(R(235,230,1128,54),title,28,EventInfo(drillStep switch { 0=>f.Situation, 1=>BattleEvent.Volley, _=>BattleEvent.Opening }).color,Left,true);
-            Label(R(235,286,1128,52),tip,21,ivory);
-            Divide(235,348,1128);
+            Label(R(235,280,1128,60),title,26,gold,Center);
             OrderCards(f,235,432,360);
-            Label(R(235,612,1128,66),"实战每 0.5 秒结算一次，指令持续生效，不用连点。演练结束后可自由选择开场战术。",20,muted);
+            Label(R(235,607,1128,52),"实战每半秒交锋一次，指令持续生效，不用连点。",19,muted);
             if(!chapter.DefenseFight && Button(R(235,699,258,56),chapter.InterceptFight?"返回局势":"返回敌情")) { BattleBack(); return; }
             if(Button(R(1000,699,363,56),"跳过演练")) FinishDrill();
         }
 
         void PrepareField(Skirmish f)
         {
-            Head(R(176,105,1248,690),chapter.Target.Battlefield,chapter.DefenseFight?"战前布阵    /    主庄园防御":chapter.InterceptFight?"战前布阵    /    截击前锋":"战前布阵    /    外围战斗");
+            Head(R(176,105,1248,690),chapter.Target.Battlefield,chapter.DefenseFight?"战前布阵    /    主庄园防御":chapter.InterceptFight?"战前布阵    /    截击前锋":"战前布阵");
             var plan=chapter.Target.Plan;
-            Label(R(235,218,725,44),$"出战 {f.Army} 人    /    军力 {f.StartPower:0.##}        {chapter.Target.Holder} {(WorldBattle?f.Enemy+" 人":chapter.Target.Estimate)}",23,ivory);
+            Label(R(235,218,600,44),$"我军 {f.Army} 人    /    敌军{(WorldBattle?" "+f.Enemy+" 人":chapter.Target.Estimate)}",23,ivory);
             string penalty=f.Penalty==0?"补给正常":(M.FoodShort?"缺粮 ":"")+(M.GoldShort?"缺金 ":"")+$"军力 −{f.Penalty}%";
             if (f.TerrainBonus > 0) penalty += $"    /    {(chapter.DefenseFight?"本土设防":chapter.Target.Lord?"领界测绘":"山地向导")} +{f.TerrainBonus}%";
-            Label(R(960,218,403,44),penalty,18,f.Penalty>0?coral:mint,Right);
+            Label(R(835,218,528,44),penalty,19,f.Penalty>0?coral:mint,Right);
             Fill(R(235,268,1128,66),C(0x213832));
             Fill(R(235,268,4,66),gold);
-            TraitLine(R(255,268,530,66),plan);
-            Fill(R(793,282,1,38),brass);
-            Label(R(821,268,530,66),chapter.DefenseFight?$"掩体    {chapter.Target.Cover}    /    {(f.Stakes?"首轮箭伤 −30%":"防守可挡箭")}":$"地形    {plan.Ground}",20,ivory);
+            Label(R(255,268,133,66),chapter.Target.Holder,19,gold);
+            var badge=R(392,284,102,34);
+            Fill(badge,gold);
+            Label(badge,plan.Style,19,deep,Center);
+            Label(R(511,268,370,66),chapter.Target.Briefing,19,ivory);
+            Fill(R(892,282,1,38),brass);
+            Label(R(916,268,430,66),chapter.DefenseFight?$"掩体    {chapter.Target.Cover}    /    {(f.Stakes?"首轮箭伤 −30%":"防守可挡箭")}":$"地形    {plan.Ground}",19,ivory);
             Divide(235,348,1128);
-            Label(R(235,362,1128,62),"选择开场战术",26,ivory,Left,true);
+            Label(R(235,362,1128,62),"选择开场战术",24,ivory);
             if (chapter.Target.Freemen>0) ArrivalPreview(R(466,362,531,62),chapter.Target);
             if (M.Wounded>0) Label(R(1060,362,303,62),$"另有 {M.Wounded} 名伤兵下月归队",19,gold,Right);
             OrderCards(f,235,432,360);
-            Label(R(235,606,1128,38),"敌军会针对你常用的战术变招，留意预告。兵力悬殊时，弱方可能暂时溃败，无法还击。",20,ivory);
-            Label(R(235,645,1128,38),chapter.DefenseFight?
-                "每半秒交锋，点击或按 1 / 2 / 3 换招。守庄不能暂停或撤退。"+(M.Researched(Tech.Rotation)?"首次跌破半数未溃退，轮防回复 8% 军力。":""):
-                "军力受损会削弱攻势。每半秒交锋，点击或按 1 / 2 / 3 换招。不可暂停，长按 1 秒撤退。",18,muted);
+            Label(R(235,604,1128,42),"敌军会针对你常用的战术变招。兵力悬殊时，弱方可能短暂溃败，无法还击。",19,muted);
+            Label(R(235,646,1128,42),chapter.DefenseFight?
+                "按 1 / 2 / 3 换招。守庄不能暂停或撤退。"+(M.Researched(Tech.Rotation)?"首次跌破半数未溃退，轮防回复 8% 军力。":""):
+                "每半秒交锋，点击或按 1 / 2 / 3 换招。"+(WorldBattle?"":"特质提示只亮半秒，已选对就保持。")+"不可暂停，长按 1 秒撤退。",19,muted);
             if(!chapter.DefenseFight && Button(R(235,699,258,56),chapter.InterceptFight?"返回局势":"返回敌情")) { BattleBack(); return; }
             if(Button(R(520,699,258,56),"重温演练"))
             {
@@ -311,6 +375,9 @@ namespace Fief
             if(Button(R(1000,699,363,56),"开始交锋",true,openingOrder.HasValue) &&
                 chapter.StartBattle(openingOrder.Value,BattleTime))
             {
+                // Scripted campaign checks fast-forward the clock without rendering.
+                if (!WorldBattle && (evidence==null || Array.IndexOf(Environment.GetCommandLineArgs(),"-fief-signal-review")>=0))
+                    f.RequireAlertDisplay();
                 formationAt=Now;
                 // With scouts the first warning coincides with the opening horn.
                 soundedTick = 0;
@@ -326,7 +393,7 @@ namespace Fief
             Stroke(frame,bright,5);
             Rect tab=R(r.center.x-145,frame.y-48,290,49);
             Fill(tab,bright);
-            Label(tab,$"{(drillRetry?"再试一次":"点击这里")}  /  按 {step+1}",22,deep,Center,true);
+            Label(tab,$"{(drillRetry?"再试一次":"点击这里")}  /  按 {step+1}",22,deep,Center);
         }
 
         void OrderCards(Skirmish f,float x,float y,float width)
@@ -342,10 +409,24 @@ namespace Fief
                 Fill(r,i==step?C(0x366354):chosen?C(0xe0bd7e):Over(r)?C(0x39584d):C(0x203a34));
                 Stroke(r,chosen?ivory:Over(r)?gold:brass,chosen?2:1);
                 if(i==step) DrillFocus(r,step);
-                Label(R(r.x+20,y+9,width-38,48),$"{i+1}    {OrderName(o)}",28,chosen?deep:ivory,Left,true);
+                Label(R(r.x+20,y+9,width-38,48),$"{i+1}    {OrderName(o)}",26,chosen?deep:ivory);
                 if(chosen) Jewel(r.xMax-31,y+33,10,deep);
                 string summary=i==0?"正面施压，稳步削弱敌军":i==1?"稳住阵形，减轻伤亡":"冒险突袭，抓住敌军破绽";
-                Label(R(r.x+20,y+60,width-35,41),summary,19,chosen?ink:muted);
+                bool advised=f.Alert!=TraitAlert.None && o==f.AlertOrder;
+                bool gap=!preparing && i==2 && f.Situation==BattleEvent.LooseRanks;
+                if(advised)
+                {
+                    var tint=AlertTint(o);
+                    Stroke(In(r,-5),tint,4);
+                    summary=AlertInfo(f.Alert).effect;
+                    Label(R(r.x+168,y+10,width-220,44),chosen?"保持":"换招",20,chosen?deep:tint,Right);
+                }
+                else if(gap)
+                {
+                    summary="敌阵散开，得手可重创";
+                    if(!chosen) Stroke(r,mint,2);
+                }
+                Label(R(r.x+20,y+60,width-35,41),summary,19,chosen?ink:advised?AlertTint(o):gap?mint:muted);
                 if(step>=0 && i!=step) Fill(r,C(0x020d0c,135));
                 if(Hit(i==step?R(r.x-8,y-56,width+16,r.height+64):r)) PickOrder(o);
             }
@@ -353,21 +434,28 @@ namespace Fief
             for(int i=0;i<3;i++) if(Over(R(x+i*(width+22),y,width,115))) hover=i;
             string help=hover switch
             {
+                _ when f.Alert==TraitAlert.Gap => "这次奇袭得手伤害更高，但并不更容易成功。箭落前记得回防。",
+                _ when f.Alert is TraitAlert.ShieldFlank or TraitAlert.LakeFlank => "侧翼暂时失守，奇袭更易得手，失手仍会多受伤害。",
+                _ when f.Alert!=TraitAlert.None => $"这一拍建议{OrderName(f.AlertOrder)}。已选对就保持，结算后按战况换招。",
                 _ when f.Situation==BattleEvent.OurCollapse => chapter.DefenseFight?"我军溃败，切换防守减少损失，稳住阵脚后再反击。":"我军溃败时只能防守减伤或长按撤退。稳住阵脚后，当前战术会继续生效。",
                 _ when f.Situation==BattleEvent.EnemyCollapse => "敌军正在溃败，追击更有力。趁敌人无法还击，进攻压低敌军军力。",
+                0 when f.Situation==BattleEvent.Ambush => "进攻  /  伏兵正在等你强攻。可先稳守，或从侧翼奇袭。",
                 0 when f.Situation==BattleEvent.Divide => "进攻  /  敌军分往两翼，正面进攻能重创中军。",
+                0 when f.Situation==BattleEvent.ShieldGap => "进攻  /  盾阵裂开，趁机直击中军。",
+                0 when f.Situation==BattleEvent.SpearLine => "进攻  /  随枪阵压上，既能重创敌人，又能压制反击。",
                 0 when f.Situation==BattleEvent.Bulwark => "进攻  /  敌方盾阵挡住正面攻势，可尝试奇袭侧翼。",
                 0 => "进攻  /  正面施压。齐射后持续进攻可带动冲锋，但挡不住反击。",
                 1 when f.Situation is BattleEvent.EnemyCharge or BattleEvent.Breakthrough or BattleEvent.EnemyReserves => "防守  /  迎击来敌，既能减少损失，又能加强反击。",
                 1 when f.Situation is BattleEvent.Encircle or BattleEvent.Divide => "防守  /  盾阵难护两翼。留意接下来的齐射。",
                 1 => $"防守  /  借{chapter.Target.Cover}挡箭可减少损失。箭落后留意战况，敌军不一定露出破绽。",
+                2 when f.Situation==BattleEvent.LooseRanks => "奇袭  /  敌军队形松散，得手伤害更高，但并不更容易成功。别错过挡箭。",
                 2 when f.Situation==BattleEvent.Feint => "奇袭  /  敌军正在引你入伏。稳步进攻，不要贸然绕后。",
                 2 when f.Situation is BattleEvent.Bulwark or BattleEvent.Flank => "奇袭  /  绕过正面，得手可重创侧翼，失手仍会遭到反击。",
                 2 when f.Situation is BattleEvent.Standoff or BattleEvent.Encircle or BattleEvent.Divide => "奇袭  /  此时得手也只能小胜。可等敌军露出破绽再出手。",
                 2 => "奇袭  /  齐射后得手多于失手，可打散敌军。失手更多则我军阵脚不稳。",
                 _ => step>=0?"按金框提示练习换招。悬停可查看战术详情。":preparing?"悬停查看详情。开战后沿用当前指令，连点不会增加攻击次数。":"点击或按 1 / 2 / 3 换招，指令持续生效。悬停查看详情。"
             };
-            Label(R(x,y+125,3*width+44,46),help,18,hover<0?muted:gold);
+            Label(R(x,y+125,3*width+44,46),help,preparing?19:18,preparing||hover<0?muted:gold);
         }
 
         void HoldButton(Skirmish f)

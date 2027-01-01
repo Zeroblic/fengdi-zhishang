@@ -56,7 +56,8 @@ namespace Fief
                 int idle=M.SiteWorkers(-1,c), waiting=M.Waiting(c);
                 string status=idle>0?$"待派 {idle} 人":"";
                 if(waiting>0) status+=(idle>0?"     ·     ":"")+$"等房 {waiting} 人";
-                string where=c==0 && M.FordWorkers>0 ? $"渡口工地 {M.FordWorkers}" : "";
+                int temporary=M.SiteWorkers(Manor.Ford,c);
+                string where=temporary>0 ? $"{M.FordName} {temporary}" : "";
                 for(int i=1;i<=District.LastSite;i++)
                 {
                     int n=M.SiteWorkers(i,c);
@@ -106,19 +107,25 @@ namespace Fief
             }
             if(lv==0)
             {
-                if(Button(R(x,y+126,188,51),"住宅",choice==0))choice=0;
-                if(Button(R(x+202,y+126,188,51),"农田",choice==1))choice=1;
-                bool farm=choice==1;
+                bool frontier=id>=Manor.EastBank;
+                float step=frontier?134:202;
+                if(Button(R(x,y+126,step-12,51),"住宅",choice==0)) choice=0;
+                if(Button(R(x+step,y+126,step-12,51),"农田",choice==1)) choice=1;
+                if(frontier && Button(R(x+2*step,y+126,step-12,51),"商田",choice==3)) choice=3;
+                bool cash=choice==3, farm=choice==1 || cash;
                 string reason=M.BuildReason(id,farm);
                 int price=M.Cost(id,farm);
-                string effect=!farm?$"新增 {TrialBalance.House} 空间，全庄共用。"+(M.Tents>0?$"\n目前等房 {M.Tents} 人，建成即安排入住。":""):
-                    $"新增 1 岗，本月每岗产 {TrialBalance.Field+M.FarmBonus(id)-chapter.WinterLossPerWorker} 粮。\n可派农奴或自由民。";
+                int food=TrialBalance.Field+M.FarmBonus(id)-FieldPenalty;
+                string effect=cash ? $"每岗每月 {food-TrialBalance.CropGrainCost} 粮、{TrialBalance.CropGold} 金。\n比农田少 {TrialBalance.CropGrainCost} 粮，换取稳定金收入。" :
+                    farm ? $"新增 1 岗，本月每岗产 {food} 粮。\n可派农奴或自由民。" :
+                    $"新增 {TrialBalance.House} 空间，全庄共用。"+(M.Tents>0?$"\n目前等房 {M.Tents} 人，建成即安排入住。":"");
                 Label(R(x,y+184,391,92),effect,19,ivory);
                 string terrain=M.FarmBonus(id)>0?$"土地肥沃：每岗多产 {M.FarmBonus(id)} 粮。住宅无加成。":"该地块无额外加成。建成后可拆，不退金币。";
+                if(cash) terrain="仅限收复地块 · 可派农奴或自由民。";
                 if(price<TrialBalance.NewSiteCost) terrain+=$"\n石灰烧制：新建住宅省 {TrialBalance.NewSiteCost-price} 金。";
                 Label(R(x,y+270,391,68),terrain,17,gold);
-                if(Button(R(x,y+350,391,61),reason==""?$"建造{(farm?"农田":"住宅")}   ·   {price} 金":reason,true,reason==""))
-                { if(M.Build(id,farm)){pending=Cue.Build; changedSite=id; changedAt=Now;} Feedback(); Show(Page.None); }
+                if(Button(R(x,y+350,391,61),reason==""?$"建造{(cash?"商田":farm?"农田":"住宅")}   ·   {price} 金":reason,true,reason==""))
+                { if(M.Build(id,farm,cash)){pending=Cue.Build; changedSite=id; changedAt=Now;} Feedback(); Show(Page.None); }
                 return;
             }
             if(choice==2)
@@ -157,6 +164,7 @@ namespace Fief
                 if(id==3 && M.TradeBonus>0) tooltip+="，市集衡准另加 1 金";
                 if(id==3 && chapter.WorldDisaster && chapter.World==WorldKind.Trade)
                     tooltip=$"每主岗基础 {perPost} 金，塌方后整栋实收三分之一，向下取整。";
+                if(M.IsCashCrop(id)) tooltip+=$"、{TrialBalance.CropGold} 金";
                 if(job==0 && FieldPenalty>0) tooltip+=$"（已扣减 {FieldPenalty} 粮）";
             }
             ProductionBadge(id,R(x+211,y+105,180,44));
@@ -174,8 +182,8 @@ namespace Fief
                 int n=M.SiteWorkers(id,c);
                 if(n==0 || Manor.IsAide(id,c)) continue;
                 Rect move=R(x+202*slot++,y+162,n==count?391:189,58);
-                if(Button(move,ranks[c]+" "+n+"  ·  调动",false,true,"选择一人，再点建筑或底部卡片",18))
-                    Pick(id,c,Event.current.shift,true);
+                if(Button(move,ranks[c]+" "+n+"  ·  卸下",false,true,"卸下 1 人，Shift 卸下本栋同阶主岗",18))
+                    MoveWorker(id,c,-1,Event.current.shift);
             }
         }
 
@@ -244,8 +252,8 @@ namespace Fief
             string blocked=M.MoveReason(-1,0,id);
             if(Button(R(x+179,y+53,92,47),"派入",false,blocked=="",blocked==""?"派入闲置农奴，Shift 补满":blocked,17))
                 MoveWorker(-1,0,id,Event.current.shift);
-            if(Button(R(x+281,y+53,96,47),"调动",false,staff>0,"再点另一栋换岗，点下方卡片撤回",17))
-                Pick(id,0,Event.current.shift,true);
+            if(Button(R(x+281,y+53,96,47),"卸下",false,staff>0,"卸下 1 人，Shift 卸下本栋所有助手",17))
+                MoveWorker(id,0,-1,Event.current.shift);
         }
 
         void Army()

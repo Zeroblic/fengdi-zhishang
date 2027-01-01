@@ -102,7 +102,7 @@ namespace Fief
         public int WorldFoodLoss => !WorldDisaster ? 0 : World switch
         {
             WorldKind.Flood when M.Idle < 4 && WorldSaveGold => 18,
-            WorldKind.Famine => 2 * M.Workers(0), // minimum yield in this build is 10 per occupied field job
+            WorldKind.Famine => 2 * M.Workers(0), // 粮田和兼产田都只按在岗农夫计一次
             _ => 0
         };
         public int WorldGoldLoss => !WorldDisaster ? 0 : World switch
@@ -392,7 +392,7 @@ namespace Fief
                 throw new InvalidDataException("世界局势记录不完整");
             world = state.Copy();
             if (!ValidWorld()) throw new InvalidDataException("局势进度与月份不符");
-            if (M.FordWorkers > 0 && !M.FordOpen) throw new InvalidDataException("渡口工地已关闭，不能留人");
+            if (M.FordWorkers > 0 && !M.FordOpen) throw new InvalidDataException("临时工地已关闭，不能留人");
             if (version == 9)
             {
                 // Old captures also store the steward's last line independently of the letter.

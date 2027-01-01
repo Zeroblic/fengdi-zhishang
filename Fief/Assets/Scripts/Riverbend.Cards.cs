@@ -161,7 +161,7 @@ namespace Fief
                 {
                     if (Manor.HasAideWing(id)) OpenSite(id);
                     else InspectFromMap(id);
-                    Note("本栋有不同阶层，请选择要调动的领民");
+                    Note("本栋有不同阶层，请选择要卸下的领民");
                 }
                 else if (button==1) MoveWorker(id,c,-1,shift);
                 else Pick(id,c,shift);
@@ -207,7 +207,8 @@ namespace Fief
                 Icon(c==0?0:c==1?4:6,a.x+27,a.y+31,.83f,accent);
                 Label(R(a.x+47,a.y+9,79,42),ranks[c],23,accent,Left,true);
                 Label(R(a.x+127,a.y+10,a.width-144,41),$"闲 {n}/{total}",19,n>0?ivory:muted,Right);
-                Label(R(a.x+17,a.y+54,a.width-34,33),c==0 && M.FordOpen ? "耕种 · 助手 · 修拒马" : skills[c],17,muted);
+                Label(R(a.x+17,a.y+54,a.width-34,33),M.LeveeOpen?skills[c]+" · 修堤":
+                    c==0 && M.FordOpen ? "耕种 · 助手 · 修拒马" : skills[c],17,muted);
                 if (Over(a) && !Holding)
                     tooltip=$"{ranks[c]}共 {M.Count(c)} 人 · 在岗 {total-n} · 拖 1 人，Shift 填满本栋";
             }
@@ -230,10 +231,11 @@ namespace Fief
         // 只预览本次换岗直接影响的产出，不挪人、不预支月结。
         string OutputPreview(int id,int change)
         {
-            if (id==Manor.Ford) return $"渡口工地  {M.FordWorkers} → {M.FordWorkers+change} 人";
+            if (id==Manor.Ford) return $"{M.FordName}  {M.FordWorkers} → {M.FordWorkers+change} 人";
             if (id<0) return $"闲人自给 {Signed(change*TrialBalance.IdleFood)} 粮";
             if (!Manor.HasAideWing(id))
-                return $"{M.SiteName(id)} {Signed(change*(M.Yield(id)-FieldPenalty))} 粮";
+                return $"{M.SiteName(id)} {Signed(change*(M.Yield(id)-FieldPenalty))} 粮"+
+                    (M.IsCashCrop(id)?$" {Signed(change*TrialBalance.CropGold)} 金":"");
             bool aide=Manor.IsAide(id,heldRank);
             if (aide && M.MainWorkers(id)==0) return $"{M.SiteName(id)}主岗空缺，暂无加成";
             int after=SiteIncome(id,aide?0:change,aide?change:0);
@@ -283,7 +285,7 @@ namespace Fief
             Fill(prompt,C(0x0b1d1c,246)); Stroke(prompt,brass);
             if (preview)
             {
-                string role=hover==Manor.Ford?"修建拒马":Manor.IsAide(hover,heldRank)?"助手":M.JobOf(hover)==0?"耕种":"主岗";
+                string role=hover==Manor.Ford?(M.LeveeOpen?"抢修河堤":"修建拒马"):Manor.IsAide(hover,heldRank)?"助手":M.JobOf(hover)==0?"耕种":"主岗";
                 Label(R(prompt.x,prompt.y+5,724,32),$"{ranks[heldRank]} × {amount}   /   {role}     ·     派工预览     ·     Esc 取消",18,gold,Center);
                 Label(R(prompt.x,prompt.y+36,724,38),OutputPreview(origin,-amount)+"     /     "+OutputPreview(hover,amount),21,ivory,Center);
             }

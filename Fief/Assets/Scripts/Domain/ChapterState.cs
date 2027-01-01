@@ -7,7 +7,7 @@ namespace Fief
     [Serializable]
     public sealed class ChapterState
     {
-        public int Seed, DecisionDraws, CombatDraws;
+        public int Seed, DecisionDraws, CombatDraws, TechNotices;
         public bool BattleGuideSeen;
         public bool SpringHarvested, LeveeRepaired;
         public int Turn, EventId, Crisis, Left, Labor, ShortMonths;
@@ -27,7 +27,7 @@ namespace Fief
         public bool Reclaimed; // 旧档只有东岸字段
         public int Holdings;
         public int BuildCount;
-        public int EventTechMask;
+        public int EventTechMask, CropMask, LegacyKeep;
         public int[] Levels, AideLevels;
         public bool[] Farms, Technologies;
         public ResidentState[] People;
@@ -72,7 +72,7 @@ namespace Fief
             if (Fight != null && !Fight.Finished) throw new InvalidOperationException("布阵及交锋期间不能存档");
             return new ChapterState
             {
-                Seed = seed, DecisionDraws = decisions.Draws, CombatDraws = combat.Draws,
+                Seed = seed, TechNotices = TechNotices, DecisionDraws = decisions.Draws, CombatDraws = combat.Draws,
                 BattleGuideSeen = BattleGuideSeen,
                 SpringHarvested = SpringHarvested, LeveeRepaired = LeveeRepaired,
                 Turn = Turn, EventId = EventId, Crisis = Crisis, Left = Left, Labor = Labor,
@@ -81,7 +81,7 @@ namespace Fief
             };
         }
 
-        public const int SaveVersion = 10;
+        public const int SaveVersion = 11;
         public static Chapter Restore(ChapterState data) => Restore(data, SaveVersion);
 
         internal static Chapter Restore(ChapterState data, int version)
@@ -96,15 +96,18 @@ namespace Fief
                 // 只在未处理的八月结算时抽一次；额外保留 v1 三月流民的随机序列位置。
                 data.DecisionDraws > (version < 8 ? 2 : 1 + (turn+6)/12))
                 throw new InvalidDataException("存档月份与章节进度不符");
+            int workLimit = version < 11 ? 4 : WorkNeeded;
+            if (version >= 11 && (data.TechNotices < 0 || data.TechNotices >= (1 << EventTech.Count)))
+                throw new InvalidDataException("存档科技通知无效");
             bool validCrisis = data.Crisis switch
             {
                 0 => data.Left == 0,
-                1 => (turn == 2 || turn == 3) && data.Left == 4-turn && data.Labor < WorkNeeded,
+                1 => (turn == 2 || turn == 3) && data.Left == 4-turn && data.Labor < workLimit,
                 2 => (turn == 8 || turn == 9) && data.Left == 10-turn,
                 _ => false
             };
             bool august = version < 8 ? turn == 5 : turn % 12 == 5;
-            if (!validCrisis || data.Labor < 0 || data.Labor > WorkNeeded ||
+            if (!validCrisis || data.Labor < 0 || data.Labor > workLimit ||
                 (data.EventId != 0 && data.EventId != (legacy && turn == 0 ? 1 : august ? 2 : 0)))
                 throw new InvalidDataException("存档事件或危机进度无效");
 
@@ -123,7 +126,11 @@ namespace Fief
                 Turn = turn, EventId = data.EventId == 1 ? 0 : data.EventId, Crisis = data.Crisis, Left = data.Left,
                 BattleGuideSeen = data.BattleGuideSeen,
                 SpringHarvested = harvested, LeveeRepaired = repaired,
-                Labor = data.Labor, ShortMonths = data.ShortMonths, News = data.EventId == 1 ? "三月已改为在地图购买农奴。" : data.News,
+                TechNotices = version >= 11 ? data.TechNotices : 0,
+                // 旧档施工中保留部分进度，不因换算凭空完工；已付费或失守沿用原结果。
+                Labor = version >= 11 ? data.Labor :
+                    Math.Min((data.Labor + 1) / 2, data.Crisis == 1 ? WorkNeeded - 1 : WorkNeeded),
+                ShortMonths = data.ShortMonths, News = data.EventId == 1 ? "三月已改为在地图购买农奴。" : data.News,
                 RiverResult = data.RiverResult, WinterResult = data.WinterResult
             };
             chapter.M.LoadState(data.Manor, version);
@@ -135,6 +142,8 @@ namespace Fief
                 (m.HasEventTech(5) && m.Level(0) < 2))
                 throw new InvalidDataException("存档事件科技缺少条件或授予目标");
             chapter.LoadTitles(data.Titles, version);
+            if (m.Level(0) > Math.Max(chapter.Rank + 1, m.LegacyKeep))
+                throw new InvalidDataException("主堡等级超过爵位许可");
             chapter.LoadWorld(data.World, version);
             chapter.decisions.Restore(data.DecisionDraws);
             chapter.combat.Restore(data.CombatDraws);
@@ -150,6 +159,7 @@ namespace Fief
             RecruitRemainderBits = BitConverter.DoubleToInt64Bits(recruitRemainder),
             FoodShort = FoodShort, GoldShort = GoldShort, FoodRecovery = FoodRecovery, GoldRecovery = GoldRecovery,
             Reclaimed = Reclaimed, Holdings = holdings, BuildCount = BuildCount, Message = Message,
+            CropMask = cropMask, LegacyKeep = LegacyKeep,
             Levels = (int[])levels.Clone(), AideLevels = (int[])aideLevels.Clone(), Farms = (bool[])farms.Clone(),
             Technologies = (bool[])technologies.Clone(), EventTechMask = EventTechMask,
             People = people.ConvertAll(p => new ResidentState
@@ -199,6 +209,14 @@ namespace Fief
                     throw new InvalidDataException("存档科技缺少前置");
             }
 
+            // v6～10 的主堡由木构、石砌解锁。保留既有等级而不开放下一档。
+            LegacyKeep = version < 11 ? (data.Levels[0] > 1 ? data.Levels[0] : 0) : data.LegacyKeep;
+            if (LegacyKeep < 0 || LegacyKeep == 1 || LegacyKeep > data.Levels[0] ||
+                (LegacyKeep >= 2 && !Researched(Tech.Timber)) || (LegacyKeep >= 3 && !Researched(Tech.Stone)))
+                throw new InvalidDataException("存档旧堡记录无效");
+            cropMask = version < 11 ? 0 : data.CropMask;
+            if ((cropMask & ~((1 << (District.LastSite + 1)) - (1 << EastBank))) != 0)
+                throw new InvalidDataException("商田不在外围领地");
             int built = 0;
             for (int id = 0; id < size; id++)
             {
@@ -209,7 +227,9 @@ namespace Fief
                     ((id < 7 || level == 0) && data.Farms[id] != farms[id]) ||
                     (!OpenLand(id) && level != 0))
                     throw new InvalidDataException("存档地块状态或建筑等级无效");
-                for (int grade = 2; grade <= level; grade++)
+                if (IsCashCrop(id) && (level == 0 || !data.Farms[id]))
+                    throw new InvalidDataException("商田必须建在已收复的农田上");
+                for (int grade = 2; id != 0 && grade <= level; grade++)
                     if (!Researched(RequiredTech(id, data.Farms[id], grade)))
                         throw new InvalidDataException("存档建筑缺少逐级研究");
                 built += level - levels[id];
@@ -242,9 +262,11 @@ namespace Fief
                 // matching letter and time window once the world state is loaded.
                 if (p.Site == Ford)
                 {
-                    if (version < 10 || p.Class != 0 || !p.Housed || ++fordWorkers > FordCapacity)
-                        throw new InvalidDataException("存档渡口工地派工无效");
-                    people.Add(new Person { Class = 0, Site = Ford, Housed = true });
+                    if (version < 10 || !p.Housed || p.Class < 0 || p.Class > 2 ||
+                        (LeveeOpen ? version < 11 : p.Class != 0) ||
+                        ++fordWorkers > (LeveeOpen ? FordLimit : FordCapacity))
+                        throw new InvalidDataException("存档临时工地派工无效");
+                    people.Add(new Person { Class = p.Class, Site = Ford, Housed = true });
                     continue;
                 }
                 if (p.Class < 0 || p.Class > 2 || p.Site < -1 || p.Site >= size ||

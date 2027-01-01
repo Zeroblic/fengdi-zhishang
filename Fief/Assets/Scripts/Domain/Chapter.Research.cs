@@ -3,23 +3,26 @@ namespace Fief
     // 图鉴编号与付点科技的存档索引分开；没有第三套研究点。
     public sealed class EventTech
     {
-        public readonly string Name, Source, Action, Summary, Detail;
+        public readonly string Name, Source, Action, Summary;
+        readonly string effect;
+        public string Technology => Target>=0 ? Tech.At(Target).Name : Name;
+        public string Detail => Target>=0 ? Tech.At(Target).Detail : effect;
         public readonly int Target;
         public bool Preview => Action.Length==0;
         EventTech(string name,string source,string action,string summary,string detail,int target=-1)
         {
-            Name=name; Source=source; Action=action; Summary=summary; Detail=detail; Target=target;
+            Name=name; Source=source; Action=action; Summary=summary; effect=detail; Target=target;
         }
 
         static readonly EventTech[] catalog =
         {
             null,
-            new("巡回农学士","农田首次收获","接待农学士","田垄改良","掌握田垄改良，解锁农田Ⅱ\n主岗数 +1，每岗基础粮食产量 +1",Tech.Fields),
-            new("遗失的水道图","修复河堤","收取水道图","越级掌握灌溉渠","掌握灌溉渠，解锁农田Ⅲ\n主岗数 +1，每岗基础粮食产量 +1\n不补授田垄改良，农田仍须先升至Ⅱ。",Tech.Irrigation),
-            new("烽火驿传","守住河湾驿站","接收军需书","越级掌握军需转运","掌握军需转运，解锁兵营Ⅲ\n不补授营地规划或田垄改良。",Tech.Supply),
-            new("雪窖储粮","北路初雪","学习储粮","冬季口粮 −10%","每年 12、1、2 月，总口粮 −10%\n先扣公仓减免，节省量向下取整。"),
-            new("河谷工尺","主堡升至Ⅱ","请石匠授课","住宅升级 −15%","住宅升级费 −15%，至少省 1 金\n升至Ⅱ需 5 金，升至Ⅲ需 9 金。"),
-            new("渡口拒马","完成两处渡口工事","学习布设拒马","首轮齐射承伤 −30%","守庄时，敌军首次齐射伤害 −30%")
+            new("巡回农学士","农田首次收获","接待农学士","田垄改良","",Tech.Fields),
+            new("遗失的水道图","修复河堤","收取水道图","灌溉渠","",Tech.Irrigation),
+            new("烽火驿传","守住河湾驿站","接收军需书","军需转运","",Tech.Supply),
+            new("雪窖储粮","北路初雪","学习储粮","冬季口粮 −10%","冬季总口粮 −10%"),
+            new("河谷工尺","主堡升至Ⅱ","请石匠授课","住宅升级 −15%","住宅升级费 −15%，至少省 1 金"),
+            new("渡口拒马","完成两处渡口工事","学习布设拒马","首轮齐射承伤 −30%","守庄时首次齐射承伤 −30%")
         };
         public static int Count => catalog.Length-1;
         public static EventTech At(int id) => catalog[id];
@@ -27,6 +30,17 @@ namespace Fief
 
     public sealed partial class Chapter
     {
+        // 仅记已提示过哪些见闻；延后不改变领取资格，实际效果仍认 EventTechMask。
+        public int TechNotices { get; internal set; }
+        public int NextTechGift
+        {
+            get
+            {
+                for(int id=1;id<=EventTech.Count;id++)
+                    if((TechNotices & (1<<(id-1)))==0 && CanClaimEventTech(id)) return id;
+                return 0;
+            }
+        }
         public bool SpringHarvested { get; private set; }
         public bool CanClaimEventTech(int id)
         {
@@ -56,6 +70,7 @@ namespace Fief
         {
             if (!CanClaimEventTech(id)) return false;
             M.ReceiveEventTech(id);
+            TechNotices |= 1<<(id-1);
             return true;
         }
     }
@@ -70,7 +85,7 @@ namespace Fief
             if(entry.Preview || HasEventTech(id)) return;
             EventTechMask |= 1<<(id-1);
             if(entry.Target>=0) technologies[entry.Target]=true;
-            Message="掌握「"+(entry.Target>=0?Tech.At(entry.Target).Name:entry.Name)+"」  ·  未花费科技点";
+            Message="掌握「"+entry.Technology+"」  ·  未花费科技点";
         }
     }
 }
