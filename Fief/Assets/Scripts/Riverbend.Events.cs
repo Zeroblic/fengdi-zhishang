@@ -113,8 +113,8 @@ namespace Fief
             if(chapter.IsJam)
             {
                 Label(R(498,606,429,36),$"{title}   ·   已收复 {M.LandCount}/9",21,gold);
-                Label(R(498,641,429,34),chapter.JamLocked?
-                    $"外围禁攻，已击退 {chapter.JamWavesWon}/5 波联军。":"收复六地后，余下三地将与外军联合来袭。",17,muted);
+                Label(R(498,641,429,34),JamAwaitingReports?JamAfterWaves:chapter.JamLocked?
+                    $"外围禁攻，已击退 {chapter.JamWavesWon}/5 波联军。":"在行军图查看相邻领地和出征路线。",17,muted);
                 if(Button(action,chapter.JamLocked?"查看来报  G":"查看行军图  Q")) Show(chapter.JamLocked?Page.World:Page.Frontier);
                 return;
             }
@@ -149,7 +149,7 @@ namespace Fief
             }
         }
         // 一次开局的操作提示，不写进存档，也不代替玩家派工。
-        enum SpringStep { Off, Zoom, Pan, Assign }
+        enum SpringStep { Off, Zoom, Pan, Assign, Study, Aides }
         SpringStep lesson;
         int FarmRank => M.SiteWorkers(-1,0)>0 ? 0 : 1;
         bool CanTeachFarm => chapter.Turn==0 && M.SiteWorkers(4)==0 && M.Available(0)>0;
@@ -163,7 +163,8 @@ namespace Fief
             Label(R(446,449,135,43),"派人上岗",21,gold);
             Label(R(583,449,565,43),$"把底部的{ranks[FarmRank]}卡拖到普通田，松开左键。",20,ivory);
             Divide(447,514,703);
-            Label(R(447,525,703,44),"按 Home 回到全景。右上角的「？」可以随时查阅庄园手册。",18,muted,Center);
+            Label(R(447,525,703,44),chapter.IsJam?"天文台、兵营和交易所可建助手所。主岗有人时，派农奴帮工就能增产。":
+                "按 Home 回到全景。右上角的「？」可以随时查阅庄园手册。",18,muted,Center);
             if(Button(R(639,594,322,56),"跟着做",true))
             {
                 Close();
@@ -213,6 +214,37 @@ namespace Fief
             }
         }
 
+        // 春耕后只借用首月的事务卡，不自动打开窗口，不代派人或消费。
+        bool TeachNoble => lesson==SpringStep.Study && M.MainWorkers(1)==0 && M.SiteWorkers(-1,2)>0;
+        void StudyTask()
+        {
+            Rect r=R(28,112,303,91);
+            bool compare=lesson==SpringStep.Aides;
+            bool locate=TeachNoble;
+            string title=compare?"助手所能增产":locate?"选学 · 天文台":"选学 · 科技树";
+            string action=compare?"主岗有人，再派农奴帮工  ›":
+                locate?"拖贵族到天文台 · 点此定位  ›":
+                M.ScienceDelta==0?"贵族不在岗 · 查看调配方法  ›":$"月底 +{M.ScienceDelta} 点 · 查看科技树  ›";
+            Fill(r,C(0x0e211f,Over(r)?255:243)); Stroke(r,brass);
+            Fill(R(r.x,r.y,4,r.height),gold);
+            Label(R(46,120,194,37),title,22,gold);
+            Label(R(46,157,275,34),action,18,Over(r)?gold:ivory);
+            if(Button(R(251,123,66,32),"跳过",false,true,"结束教学，仍可在「？」重看",16))
+                lesson=SpringStep.Off;
+            else if(Hit(r))
+            {
+                if(compare) Show(Page.Help,(int)HelpTopic.Aides);
+                else if(locate) { zoom=LabelZoom; FocusSite(1); }
+                else if(M.ScienceDelta==0) Show(Page.Help,(int)HelpTopic.Study);
+                else Show(Page.Study);
+            }
+            if(locate && NamesVisible && !Placing)
+            {
+                Rect target=MarkerRect(1,SiteTitle(1));
+                if(VisibleLabel(target)) Stroke(In(target,-4),gold,2);
+            }
+        }
+
         void Decision()
         {
             Rect r=R(168,147,613,610);
@@ -249,7 +281,7 @@ namespace Fief
             if(chapter.IsJam)
             {
                 ArrivalPreview(R(470,501,658,63),east);
-                if(LastExpedition) Label(R(470,531,658,33),SixthLandWarning(east),18,gold);
+                if(LastExpedition) Label(R(470,531,658,33),SixthLandWarning,18,gold);
             }
             Divide(470,570,658);
             if(Button(R(470,599,318,57),"稍后处理")) Close();
@@ -320,25 +352,162 @@ namespace Fief
             if(Button(R(798,516,259,55),"重新开始",true))StartGame();
         }
         void MenuPrompt() { Head(R(505,277,588,334),"返回主菜单？",""+manorName+" / 返回主菜单"); Label(R(547,401,518,85),"未保存的操作将丢失，已有存档会保留。",20,ivory); if(Button(R(546,516,237,55),"返回游戏")) { returningToMenu = false; Show(Page.None); } if(Button(R(798,516,250,55),"返回主菜单",true)) { returningToMenu = false; naming = false; cover = true; Show(Page.None); } }
-        void Help()
-        {
-            Head(R(403,116,794,668),"庄园手册","河湾庄园    /    管家札记");
-            string[] titles={"先安家，再生产","调配人手","积累科技","东岸贼寇","操作","三场局势"};
-            string[] tips={
+        enum HelpTopic { Basics, Study, Aides }
+        HelpTopic helpTopic;
+        static readonly string[] helpTabs={"庄园入门","科技树","助手所"};
+        static readonly string[] helpTitles={"先安家，再生产","调配人手","研究与助手","东岸贼寇","操作","驿站来报"};
+        static readonly string[] helpTips={
                 "花粮购买农奴，人口越多粮价越高。人口不随月份增加。\n等房的人也要吃粮，入住后才能派工。",
                 "按住底部领民卡，拖到亮起的建筑松开。Shift 填满本栋。\n点建筑里的「卸下」退回闲人，Shift 卸下同岗同阶。",
-                "天文台派贵族，按 T 看科技。按 B 核对每月收支。\n伤兵下月归队，征兵和养兵都要留足军费。",
-                "开局无兵，拖自由民或贵族到兵营。四月起贼寇劫粮。\n按 Q 查主线，点相邻据点出征。1 / 2 / 3 换招，长按撤退。",
+                "按 T 看经济和军事科技，派贵族到天文台积攒点数。\n天文台、兵营和交易所能建助手所，派农奴帮工可增产。",
+                "开局无兵，拖自由民或贵族到兵营。四月起贼寇劫粮。\n按 Q 查路线，点相邻据点出征。1 / 2 / 3 换招，长按撤退。",
                 "滚轮拉近，左键拖动空白处。Home 复位，P 名册，B 账本。\n绿数是当前产量，灰数是空岗增量，锤子表示可建造。",
-                "收复第 1、4 地各来一封信。按 G 查看，两场可同时发生。\n第 6 地后禁攻，备战四个月，连胜五波并解决全部来报。"};
-            for(int i=0;i<titles.Length;i++)
+                "按 G 翻阅已收到的来信。留意信中的线索，等候确报。\n来信多时，点上方信签切换，悬停已结信签可看回报。"};
+
+        void SelectHelp(HelpTopic topic)
+        {
+            helpTopic=topic;
+            if(topic==HelpTopic.Aides && lesson==SpringStep.Aides) lesson=SpringStep.Off;
+        }
+
+        void Help()
+        {
+            Panel(R(300,90,1000,710));
+            Label(R(344,109,300,62),"庄园手册",36,ivory,Left,true);
+            Label(R(690,117,501,48),cover?"河湾庄园    /    管家札记":Date,18,muted,Right);
+            if(X(1228,118)) { Close(); return; }
+            for(int i=0;i<helpTabs.Length;i++)
             {
-                float y=224+76*i;
-                Label(R(441,y,187,72),titles[i],20,gold);
-                Label(R(617,y,546,72),tips[i],18,ivory);
-                if(i+1<titles.Length) Fill(R(440,y+74,719,1),rule);
+                var topic=(HelpTopic)i;
+                var tab=R(344+308*i,185,296,55);
+                if(Hit(tab)) SelectHelp(topic);
+                bool active=topic==helpTopic;
+                Fill(tab,Over(tab)?C(0x385348):active?C(0x293e35):deep);
+                if(active) Fill(R(tab.x,tab.yMax-3,tab.width,3),gold);
+                Label(tab,helpTabs[i],23,active?gold:ivory,Center);
             }
-            if(Button(R(619,693,362,54),cover?"返回标题":"知道了",true))Close();
+            if(helpTopic==HelpTopic.Study) StudyHelp();
+            else if(helpTopic==HelpTopic.Aides) AideHelp();
+            else for(int i=0;i<helpTitles.Length;i++)
+            {
+                float y=250+71*i;
+                Label(R(359,y,210,70),helpTitles[i],21,gold);
+                Label(R(577,y,675,70),helpTips[i],20,ivory);
+                if(i+1<helpTitles.Length) Fill(R(344,y+70,912,1),rule);
+            }
+            string back=cover?"返回标题":returnPage==Page.Study?"返回科技树":
+                returnPage==Page.Site?"返回"+M.SiteName(selected):returnPage==Page.Pause?"返回菜单":"返回庄园";
+            // 入门页沿用原来的中央返回位置；专题页下方为操作链接留位。
+            Rect backRect=helpTopic==HelpTopic.Basics ? R(619,697,362,58) : R(344,697,268,58);
+            if(Button(backRect,back)) Close();
+        }
+
+        // 名册只找人，不替玩家撤岗。工地也可能占用贵族或农奴。
+        int AssignedSite(int rank)
+        {
+            for(int id=1;id<=Manor.Ford;id++) if(M.SiteWorkers(id,rank)>0) return id;
+            return -1;
+        }
+
+        void HelpSiteLink(Rect r,int id,string caption)
+        {
+            if(!Button(r,caption+"  ›",false,true,"只查看岗位，不调人或花费金币",19)) return;
+            if(id==Manor.Ford) OpenFord();
+            else OpenSite(id);
+        }
+
+        void StudyHelp()
+        {
+            int source=cover || M.ScienceDelta>0 || M.SiteWorkers(-1,2)>0 ? -1 : AssignedSite(2);
+            string staff=cover?"把底部的贵族卡拖到天文台，月底才会得到科技点。":
+                M.ScienceDelta>0?$"现有 {M.Science} 点，天文台每月产 {M.ScienceDelta} 点。不花点数，月底将有 {M.Science+M.ScienceDelta} 点。":
+                source>=0?$"天文台缺贵族。可从{M.SiteName(source)}卸下贵族，再拖到天文台。":
+                M.SiteWorkers(-1,2)>0?"把底部的贵族卡拖到天文台，月底才会得到科技点。":"贵族要先入住，再到天文台工作。按 P 查看住房。";
+            void Step(int i,string title,string tip)
+            {
+                int y=252+i*97;
+                Label(R(358,y,195,95),title,22,gold);
+                Label(R(552,y,694,95),tip,20,ivory);
+                if(i<2) Fill(R(344,y+96,912,1),rule);
+            }
+            Step(0,"一   积攒点数",staff+"\n在地图按 T 打开科技树。经济和军事共用同一笔点数。");
+            Step(1,"二   规划路线","滚轮向下看更多科技。选卡只看效果，点「查看研究路线」查前置。\n白框是正在查看的科技，金底是已掌握的科技。");
+            Step(2,"三   决定投入","先看「事件图鉴」能否免费领取。点「研究」才会花点数。\n解锁建筑后，还要去该建筑花金币升级。互斥路线确认后不能反悔。");
+
+            Fill(R(344,555,912,114),C(0x203630));
+            Label(R(364,565,870,42),"路线示例   /   商路护卫需要「集市特许」（经济）和「斥候训练」（军事）",21,gold);
+            int? months=M.ResearchMonths(Tech.Escort,M.ScienceDelta);
+            string estimate=cover?"前置和目标分开研究。查看路线不会自动研究或扣点。":
+                M.Researched(Tech.Escort)?"本局已掌握商路护卫。可回看前置，或换一个研究目标。":
+                $"本局未学合计 {M.PathCost(Tech.Escort)} 点   ·   "+(months==null?"派贵族上岗后可估算月数。":
+                    months==0?"点数已足够，按顺序研究即可。":$"按当前月产，还需 {months} 次月结。");
+            Label(R(364,609,870,43),estimate,20,ivory);
+            if(cover) return;
+            HelpSiteLink(R(635,697,270,58),source>=0?source:1,source>=0?"查看"+M.SiteName(source):"查看天文台");
+            if(Button(R(928,697,328,58),"查看示例路线",true,true,"查看商路护卫，不花科技点"))
+            {
+                Close();
+                if(page!=Page.Study) Show(Page.Study);
+                studyEvents=false;
+                studyPlan=true;
+                studyGoal=studyId=Tech.Escort;
+                RevealStudy(studyId);
+            }
+        }
+
+        void AideHelp()
+        {
+            Label(R(353,251,900,48),"助手所能提高产量。主岗有人后，点「派入」或拖农奴来帮工。",23,ivory);
+            Label(R(353,303,900,42),$"每人加主岗基础产出的 {TrialBalance.AidePercent}%，整栋四舍五入，不放大固定奖励。主岗空了，助手留岗。",19,muted);
+            Label(R(353,345,900,38),cover?
+                $"每级开一个助手岗，依次花 {string.Join(" / ",TrialBalance.AideCosts)} 金，不能超过主体等级。":
+                $"现有 {M.Gold} 金    /    闲置农奴 {M.SiteWorkers(-1,0)} 人    /    每级开一岗，不高于主体等级。",19,gold);
+            for(int id=1;id<=3;id++)
+            {
+                int y=390+(id-1)*96;
+                Fill(R(344,y,912,86),C(0x203630));
+                Icon(id==1?2:id==2?3:1,378,y+42,.88f,gold);
+                Label(R(408,y,114,86),M.SiteName(id),23,ivory,Left,true);
+                string worker=id==1?"贵族":"自由民或贵族";
+                if(cover)
+                {
+                    Label(R(540,y,672,86),"主岗派"+worker+"    /    助手提高"+(id==1?"科技点月产":id==2?"兵营训练量":"经商收入"),21,ivory);
+                    continue;
+                }
+                int grade=M.AideLevel(id), staff=M.Aides(id);
+                bool main=M.MainWorkers(id)>0, full=staff==Manor.MaxLevel;
+                string cost=staff<grade?"已有空岗":full?"助手已满":grade==M.Level(id)?"先升级主体":
+                    (grade==0?"建所":"扩建")+$" {M.AideCost(id)} 金";
+                // 空楼按补齐一个主岗试算；已有留岗助手时不把它算作新派的人。
+                string unit=id==2?"人":OutputUnit(id);
+                string output=id==2?"训练 ":"";
+                string change;
+                if(!main && staff>0)
+                    change=$"助手留岗，补 1 个主岗：{output}0 → {SiteIncome(id,1)} {unit} / 月";
+                else
+                {
+                    int extraMain=main?0:1;
+                    change=full?$"已满岗 · {output}{SiteIncome(id)} {unit} / 月":
+                        (main?"加 1 名助手":$"先派{worker}，再加助手")+
+                        $"：{output}{SiteIncome(id,extraMain)} → {SiteIncome(id,extraMain,1)} {unit} / 月";
+                }
+                Label(R(540,y+5,492,38),change,20,main?mint:ivory);
+                Label(R(540,y+43,492,36),$"主岗 {M.MainWorkers(id)} 人    助手 {staff}/{grade}    ·    {cost}",18,muted);
+                HelpSiteLink(R(1040,y+18,194,50),id,"查看"+M.SiteName(id));
+            }
+            if(cover) return;
+            int source=M.SiteWorkers(-1,0)>0?-1:AssignedSite(0);
+            string hint;
+            if(source>=0 && M.JobOf(source)==0)
+            {
+                int food=M.Yield(source)-FieldPenalty;
+                string loss=$"调走 1 人，田里少收 {food} 粮"+(M.IsCashCrop(source)?$"、{TrialBalance.CropGold} 金":"")+"。";
+                hint=loss+"\n"+(M.SiteWorkers(-1,1)>0?"可派闲置自由民接手。":"暂无闲置自由民接手。");
+            }
+            else if(source>=0) hint="可先卸下在岗农奴，原岗会少一人。";
+            else hint=M.SiteWorkers(-1,0)>0?"选一栋查看岗位，也可让农奴种田。":"暂无闲置农奴。可按 P 查住房，买人会消耗粮食。";
+            Label(R(638,685,source>=0?330:610,80),hint,18,ivory);
+            if(source>=0) HelpSiteLink(R(980,697,276,58),source,"找人 · "+M.SiteName(source));
         }
     }
 }

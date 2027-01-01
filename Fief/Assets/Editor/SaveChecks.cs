@@ -254,7 +254,7 @@ public static class SaveChecks
 
     static void Wounds(SaveStore store)
     {
-        var data = new Chapter().Capture();
+        var data = new Chapter(7).Capture(); // 五人强攻东岸落败，留下 1 伤、4 亡。
         data.Manor.Troops = 5;
         var ch = Chapter.Restore(data);
         Check(ch.Attack() && ch.StartBattle(Order.Attack,0), "wound fixture");

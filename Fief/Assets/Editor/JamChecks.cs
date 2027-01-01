@@ -6,6 +6,7 @@ using K = Fief.WorldKind;
 
 // Fund only the initial stock and roster. Captures, crisis draws, orders,
 // casualties, deadlines, surrenders and promotion go through the player API.
+// Legacy and malformed-save fixtures edit only the dates or fields under test.
 [Unity.Scripting.LifecycleManagement.NoAutoStaticsCleanup]
 public static class JamChecks
 {
@@ -27,6 +28,10 @@ public static class JamChecks
         {
             Check(!new Chapter().IsJam,"original campaign still available");
             var empty=Reload(Chapter.NewJam(1),store);
+            for(int i=1;i<=3;i++)
+                Check(!empty.JamReceived(i) && empty.JamPublicLabel(i)=="" && !empty.SelectJamStage(i),
+                    "no undispatched letter "+i);
+            Check(!empty.JamInterceptWindow,"no interception before dispatch");
             empty.Attack(3);
             Check(empty.M.LandCount==0 && empty.M.Population==4 && !empty.JamStageOpen(1),"no free first prize");
             int wars=0, disasters=0;
@@ -41,10 +46,14 @@ public static class JamChecks
             }
             Check(wars>0 && disasters>0,"draws reach paired wars and paired disasters");
             MixedRoad(store);
-            DoubleDefense(wars,store);
-            DisasterOverlap(disasters,store);
+            ClockCompatibility(wars,disasters,store);
+            DoubleDefense(wars,store,false);
+            DoubleDefense(wars,store,true);
+            EarlyCoalition(wars,store);
+            DisasterOverlap(disasters,store,false);
+            DisasterOverlap(disasters,store,true);
             Debug.Log($"[Fief] PASS: {count} Game Jam checks (war seed {wars}, disaster seed {disasters}; " +
-                $"same-month defense, five waves, defeat, 9/9, v{Chapter.SaveVersion} saves).");
+                $"dispatch clocks, same-month defense, five waves, defeat, 9/9, v{Chapter.SaveVersion} saves).");
         }
         finally
         {
@@ -106,16 +115,25 @@ public static class JamChecks
         return c;
     }
 
-    static Chapter Four(int seed)
+    static Chapter Three(int seed)
     {
         var c=Funded(seed);
         Take(c,1,10,0,6,1,1);
         Check(c.M.HousingUsed==13 && c.JamStageOpen(1),"Xilin double award");
         Take(c,3,6,10,0,0,0);
         Take(c,2,16,15,0,0,0);
-        Check(!c.JamStageOpen(2),"no early second stage");
+        Check(!c.JamStageOpen(2) && !c.JamReceived(2) && c.JamPublicLabel(2)=="","no early second stage");
+        return c;
+    }
+
+    static Chapter Four(int seed,bool delayed=false)
+    {
+        var c=Three(seed);
+        if (delayed) Next(c);
         Take(c,5,25,0,10,0,0);
         Check(c.JamStageOpen(1) && c.JamStageOpen(2) && !c.JamStageOpen(3),"simultaneous stage start");
+        Check(c.JamReceived(1) && c.JamPublicLabel(1)=="河湾来报" && c.JamReceived(2) &&
+            c.JamPublicLabel(2)=="山道来报" && !c.JamInterceptWindow,"only clues before confirmation");
         return c;
     }
 
@@ -150,10 +168,16 @@ public static class JamChecks
     static void Lock(Chapter c)
     {
         Take(c,8,40,14,0,1,0);
-        Check(!c.JamStageOpen(3),"no coalition at 5/9");
+        Check(!c.JamStageOpen(3) && !c.JamReceived(3) && c.JamPublicLabel(3)=="","no coalition at 5/9");
+        for(int wave=1;wave<=5;wave++)
+            Check(c.JamWaveName(wave)=="" && c.JamWaveSize(wave)==0,"hidden wave "+wave);
         Take(c,6,60,10,0,0,1);
         Check(c.JamStageOpen(3) && c.JamMonthsLeft(3)==4 && c.JamLaw && !c.Attack(7) && !c.Attack(9),
             "four-month lock, no seventh siege, automatic law");
+        Check(c.JamReceived(3) && c.JamPublicLabel(3)=="联军轮攻" &&
+            c.JamWaveName(1)=="先锋" && c.JamWaveSize(1)==40 && c.JamWaveName(5)=="中军" && c.JamWaveSize(5)==70,
+            "known coalition after sixth capture");
+        RejectClock(c,3,3,5,6);
         var invalid=c.Capture();
         invalid.Jam.WavesWon=1;
         bool rejected=false;
@@ -168,6 +192,8 @@ public static class JamChecks
         c.EndMonth();
         Check(c.Turn==turn && c.Defending && c.World==kind && c.WorldEnemy==enemy && c.BeginDefense(),
             "forced defense "+kind+" vs "+enemy);
+        var expected=wave==5 ? GuardTrait.Resilient : GuardTrait.None;
+        Check(c.Target.Trait==expected && c.Fight.Trait==expected,"only the final army is resilient: "+kind+" "+wave);
         var f=Fight(c,enemy);
         int returned=wave>0?(f.Wounded*70+50)/100:0;
         c.AdvanceBattle(10001);
@@ -175,6 +201,23 @@ public static class JamChecks
         Check(c.M.Troops==before-f.Losses+returned && c.M.Wounded==old+f.Wounded-returned,
             "only new coalition wounds receive immediate relief");
         if (wave>0) Check(c.JamWavesWon==wave && c.JamLastReturned==returned,"wave settled once "+wave);
+    }
+
+    static void FinalArmy(Chapter c)
+    {
+        // 从相同波次存档各打一拍，双方 70 人，不触发溃败；不动原档的兵力或抽签。
+        foreach(var order in new[]{Order.Attack,Order.Guard,Order.Trick})
+        {
+            var copy=Chapter.Restore(c.Capture());
+            Check(copy.M.Dismiss(copy.M.Roster-70) && copy.M.Troops==70 && copy.BeginDefense()
+                && copy.Target.TraitName=="坚韧" && copy.StartBattle(order,0),"deploy against resilient final army");
+            var f=copy.Fight;
+            double scale=f.ArmyFactor;
+            copy.AdvanceBattle(.5);
+            int hit=order==Order.Attack ? 4 : order==Order.Guard ? 1 : f.History[0].TrickWorked ? 5 : 1;
+            Check(f.History[0].Event==BattleEvent.Rush && Math.Abs(1050-f.EnemyPower-hit*.95*scale)<1e-7,
+                "final army damage reduction on "+order);
+        }
     }
 
     static Chapter Waves(Chapter c,SaveStore store)
@@ -193,6 +236,7 @@ public static class JamChecks
                 Check(lost.WorldLost && !lost.BeginDefense() && !lost.Attack(7),"lost save cannot retry wave");
             }
             int population=c.M.Population, food=c.M.Food, gold=c.M.Gold;
+            if (i==4) FinalArmy(c);
             Defend(c,K.Siege,enemies[i],i+1);
             Check(c.M.Population==population && c.M.Food==food && c.M.Gold==gold,
                 "neither defense nor surrender grants capture prizes");
@@ -210,20 +254,100 @@ public static class JamChecks
         Check(c.Turn==t && c.M.Population==people && !c.BeginDefense(),"terminal, no duplicate settlement");
     }
 
-    static void DoubleDefense(int seed, SaveStore store)
+    static void RejectClock(Chapter c,int stage,params int[] offsets)
     {
-        var c=Reload(Four(seed),store);
-        Lock(c);
+        foreach(int offset in offsets)
+        {
+            var save=c.Capture();
+            var s=stage==1 ? save.Jam.First : stage==2 ? save.Jam.Second : save.Jam.Third;
+            s.Outbreak=s.Sign+offset;
+            bool rejected=false;
+            try { Chapter.Restore(save); }
+            catch (InvalidDataException) { rejected=true; }
+            Check(rejected,$"reject {s.Kind} at sign + {offset}");
+        }
+    }
+
+    static Chapter OldDates(Chapter c,SaveStore store)
+    {
+        var save=c.Capture();
+        var a=save.Jam.First;
+        var b=save.Jam.Second;
+        a.Outbreak=a.Sign+3;
+        if(b.Stage==2) b.Outbreak=b.Sign+(b.Kind==K.Pass ? 4 : 3);
+        var copy=Reload(Chapter.Restore(save),store);
+        var after=copy.Capture().Jam;
+        Check(after.First.Outbreak==a.Outbreak && after.Second.Outbreak==b.Outbreak,"keep already drawn old dates");
+        return copy;
+    }
+
+    static void ClockCompatibility(int wars,int disasters,SaveStore store)
+    {
+        foreach(int seed in new[]{wars,disasters})
+        {
+            var c=Four(seed);
+            var j=c.Capture().Jam;
+            int second=seed==wars ? 6 : 5;
+            Check(j.First.Sign==(seed==wars ? 3 : 2) && j.First.Outbreak==j.First.Sign+6 &&
+                j.Second.Sign==2 && j.Second.Outbreak==2+second,"new clocks and July ford floor");
+            Check(c.SelectJamStage(1) && c.WorldSign && c.WorldName=="河湾来报" &&
+                c.SelectJamStage(2) && c.WorldSign && c.WorldName=="山道来报","journal titles do not reveal the draw");
+            RejectClock(c,1,2,4,5,7);
+            if(seed==wars) RejectClock(c,2,3,5,7);
+            else RejectClock(c,2,2,4,6);
+
+            Next(c);
+            c=Reload(c,store);
+            Check(c.SelectJamStage(2) && c.WorldFirstIntel && c.WorldName==(seed==wars ? "山道会师" : "驿路塌方") &&
+                c.JamPublicLabel(2)==c.WorldName && c.JamInterceptWindow==(seed==wars),"second dispatch confirmed on its own clock");
+            if(seed==wars)
+            {
+                Check(c.SelectJamStage(1) && c.WorldSign && c.WorldName=="河湾来报" && !c.M.FordOpen,
+                    "early riders report remains a clue until July");
+                Next(c);
+            }
+            Check(c.SelectJamStage(1) && c.WorldFirstIntel && c.WorldName==(seed==wars ? "渡口夜骑" : "洪峰分流") &&
+                c.JamPublicLabel(1)==c.WorldName && !c.WorldUrgent,"first dispatch confirmed on its own clock");
+
+            var mixed=OldDates(Three(seed),store);
+            Take(mixed,5,25,0,10,0,0);
+            var clocks=Reload(mixed,store).Capture().Jam;
+            Check(clocks.First.Outbreak==clocks.First.Sign+3 && clocks.Second.Outbreak==clocks.Second.Sign+second,
+                "an old first dispatch does not shorten the newly generated second one");
+        }
+
+        // 收第四地次月恰逢夜骑守庄，击退后仍可在同月截击山道前锋。
+        var late=Three(wars);
+        while(late.Turn<8) Next(late);
+        Take(late,5,25,0,10,0,0);
+        Next(late);
+        Check(late.Defending && !late.JamInterceptWindow,"mandatory defense before interception");
+        Defend(late,K.Riders,38);
+        Check(late.JamInterceptWindow && late.SelectJamStage(2) && late.CanWorldAct(2),"same-month interception restored");
+    }
+
+    static void DoubleDefense(int seed, SaveStore store,bool legacy)
+    {
+        // 新局第 3 回合拿第四地，第 5 回合拿第六地；旧局三封信都在第 2 回合发出。
+        var c=Reload(Four(seed,!legacy),store);
+        if (legacy) { c=OldDates(c,store); Lock(c); }
         Next(c);
-        c.SelectJamStage(2);
-        Check(c.WorldFirstIntel && c.WorldEnemy==100,"pass opens despite riders");
+        Check(c.SelectJamStage(1) && c.JamInterceptWindow,"unselected pass still shows its one-month opportunity");
+        Check(c.SelectJamStage(2) && c.WorldFirstIntel && c.WorldEnemy==100 && !c.WorldUrgent &&
+            c.JamPublicLabel(2)=="山道会师" && !c.WorldAct(0),"pass opens despite riders");
         var branch=Chapter.Restore(c.Capture());
-        Check(branch.WorldAct(2) && branch.InterceptFight && Fight(branch,36).Won,"intercept");
+        Check(branch.WorldAct(2) && branch.InterceptFight,"intercept deployment");
+        branch.CancelDeployment();
+        Check(branch.JamInterceptWindow && branch.WorldAct(2) && Fight(branch,36).Won && !branch.JamInterceptWindow,
+            "intercept consumes the opportunity");
         Next(branch);
         branch.SelectJamStage(2);
         Check(branch.WorldIntercepted && branch.WorldEnemy==64 && !branch.WorldAct(0),"intercept excludes payments");
         Next(c);
+        Check(!c.JamInterceptWindow && c.SelectJamStage(2) && !c.WorldAct(2),"missed interception does not reopen");
+        if (!legacy) Lock(c);
         Check(c.M.Move(-1,0,Manor.Ford,true) && c.M.FordWorkers==2,"staff two stakes workers");
+        Check(!c.FordFortified,"a full crew is not a completed barricade");
         for (int i=1; i<=2; i++)
         {
             c.SelectJamStage(2);
@@ -233,24 +357,91 @@ public static class JamChecks
             c=Reload(c,store);
             Next(c);
             Check(c.Capture().Jam.First.Progress==i,"unselected ford advances alongside roadblocks");
+            Check(c.FordFortified==(i==2),"only the second shoal completes the ford");
         }
-        Check(c.Turn==6 && c.M.FordWorkers==0,"defense and coalition due together");
+        if(!legacy)
+        {
+            Check(c.M.FordWorkers==0 && c.SelectJamStage(2) && !c.WorldAct(0) && !c.WorldUrgent,
+                "longer deadline gives no extra roadblocks");
+            Next(c);
+            Check(c.SelectJamStage(1) && c.WorldUrgent && c.SelectJamStage(2) && c.WorldUrgent,
+                "both letters urgent in final preparation month");
+            Next(c);
+        }
+        Check(c.Turn==(legacy ? 6 : 9) && c.M.FordWorkers==0 && c.Defending,"defense and coalition due together");
         Defend(c,K.Riders,26);
         c=Reload(c,store);
+        Check(c.FordFortified && !c.M.FordOpen && !c.M.Move(-1,0,Manor.Ford),
+            "finished ford stays closed on the next letter after reload");
         Defend(c,K.Pass,68);
         Check(c.M.Wounded>0 && c.Defending && c.JamWavesWon==0,"no reset before first coalition wave");
         Victory(Waves(c,store));
     }
 
-    static void DisasterOverlap(int seed, SaveStore store)
+    static void EarlyCoalition(int seed,SaveStore store)
+    {
+        // 同月连收六地时，五波第 6 回合先到，会师第 8 回合、夜骑第 9 回合。
+        var c=Four(seed);
+        Lock(c);
+        for(int turn=3;turn<=5;turn++)
+        {
+            Next(c);
+            Check(!c.Defending && c.SelectJamStage(1) && !c.WorldUrgent && c.SelectJamStage(2) && !c.WorldUrgent,
+                "no premature warning");
+        }
+        Next(c);
+        Check(c.Turn==6 && c.World==K.Siege && c.Defending,"coalition arrives first");
+        c=Waves(c,store);
+        Check(c.JamWavesWon==5 && !c.WorldWon && c.M.LandCount==6 && c.Rank==0 &&
+            c.JamStageOpen(1) && c.JamStageOpen(2) && !c.JamStageOpen(3) && !c.Attack(7),
+            "five waves do not replace either unresolved defense");
+        Next(c);
+        Check(c.SelectJamStage(1) && !c.WorldUrgent && c.SelectJamStage(2) && c.WorldUrgent,
+            "only pass urgent");
+        Next(c);
+        var lost=Reload(c,store);
+        Check(lost.M.Dismiss(lost.M.Roster-1) && lost.BeginDefense() && !Fight(lost,100).Won,
+            "lose to the pass after winning all five waves");
+        lost=Reload(lost,store);
+        Check(lost.WorldLost && !lost.WorldWon && lost.M.LandCount==6 && lost.Rank==0,"no posthumous promotion");
+        Defend(c,K.Pass,100);
+        Check(!c.WorldWon && c.SelectJamStage(1) && c.WorldUrgent && !c.JamStageOpen(2) &&
+            c.JamReceived(2) && c.JamPublicLabel(2)=="山道会师","past letter kept, riders still pending");
+        Next(c);
+        Defend(c,K.Riders,38);
+        Victory(Reload(c,store));
+    }
+
+    static void DisasterOverlap(int seed, SaveStore store,bool legacy)
     {
         var c=Four(seed);
+        if (legacy) c=OldDates(c,store);
         Lock(c);
         var m=c.M;
         Check(m.Move(-1,1,3) && m.Move(-1,1,2) && m.Move(-1,0,4) && m.Move(-1,2,1) &&
             m.Idle<4 && m.TradeIncome>0,"trade and flood exposed");
-        Next(c); Next(c); Next(c);
-        c.SelectJamStage(1);
+        for(int t=3;t<=5;t++)
+        {
+            Next(c);
+            if (legacy && t==5) break;
+            Check(c.SelectJamStage(1) && c.WorldIntel && c.WorldUrgent==(legacy && t==4) &&
+                c.SelectJamStage(2) && c.WorldIntel && c.WorldUrgent==(legacy && t==4) &&
+                c.WorldGoldLoss==0 && c.WorldFoodLoss==0,"no extra disaster costs during preparation");
+        }
+        if(!legacy)
+        {
+            Next(c);
+            Check(c.Turn==6 && c.Defending && c.World==K.Siege,"coalition deadline unchanged before disasters");
+            c=Waves(c,store);
+            m=c.M;
+            Check(!c.WorldWon && c.SelectJamStage(2) && c.WorldUrgent && c.SelectJamStage(1) && !c.WorldUrgent,
+                "last month for trade, no early flood alarm");
+            Next(c);
+            Check(c.SelectJamStage(2) && c.WorldLeft==3 && !c.WorldUrgent && c.SelectJamStage(1) &&
+                c.WorldUrgent && c.WorldGoldLoss==c.TradeDamage && c.TradeDamage>0,"trade starts alone");
+            Next(c);
+        }
+        Check(c.SelectJamStage(1) && c.WorldLeft==2 && !c.WorldUrgent,"two flood months only");
         int tradeLoss=m.TradeIncome-m.TradeIncome/3;
         Check(c.WorldDisaster && c.WorldGoldLoss==8+tradeLoss && c.WorldAct(1) &&
             c.WorldGoldLoss==tradeLoss && c.WorldFoodLoss==15,"both losses apply to same treasury");
@@ -262,11 +453,17 @@ public static class JamChecks
             branch.WorldFoodLoss==15 && branch.JamStageOpen(1) && !branch.JamStageOpen(2),
             "trade recovers without closing flood");
         Next(c);
-        Check(c.Turn==6 && c.Defending && c.JamStageOpen(1) && c.JamStageOpen(2),
-            "unresolved disasters cannot postpone coalition");
-        c=Waves(c,store);
-        Check(!c.WorldWon && !c.M.Unified && !c.Defending,"unresolved crises still required");
-        Next(c); Next(c);
+        if (legacy)
+        {
+            Check(c.Turn==6 && c.Defending && c.JamStageOpen(1) && c.JamStageOpen(2),
+                "unresolved disasters cannot postpone coalition");
+            c=Waves(c,store);
+        }
+        Check(!c.WorldWon && !c.M.Unified && !c.Defending && c.SelectJamStage(1) && c.WorldLeft==1 &&
+            c.SelectJamStage(2) && c.WorldLeft==(legacy ? 2 : 1),"unresolved crises still required");
+        Next(c);
+        if (legacy) Next(c);
+        Check(c.Turn==(legacy ? 8 : 10) && !c.TradeInterrupted && c.WorldFoodLoss==0,"no extended disaster penalties");
         Victory(Reload(c,store));
     }
 }

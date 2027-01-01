@@ -116,7 +116,9 @@ namespace Fief
             Label(R(874,212,198,36),"我军  ·  实线",17,mint,Right);
             Label(R(1072,212,216,36),"敌军  ·  虚线",17,coral,Right);
             PowerPlot(f);
-            Label(R(310,471,210,40),"战术记录",20,gold);
+            Label(R(310,471,110,40),"战术记录",20,gold);
+            if (f.Trait!=GuardTrait.None)
+                Label(R(422,471,500,40),$"{chapter.Target.TraitName}  /  {chapter.Target.Briefing}",17,muted);
             if (Button(R(935,471,102,39),"上一页",false,detailPage>0,"",17)) detailPage--;
             Label(R(1041,471,114,39),$"{detailPage+1} / {pages}",17,ivory,Center);
             if (Button(R(1159,471,126,39),"下一页",false,detailPage+1<pages,"",17)) detailPage++;
@@ -129,15 +131,13 @@ namespace Fief
                 if (j%2==0) Fill(R(304,y,992,33),C(0x213832));
                 Label(R(324,y,130,33),$"{(i+1)*Skirmish.Step:0.0} 秒",17,muted);
                 Label(R(476,y,170,33),OrderResult(sample),18,ivory);
-                if(sample.Alert!=TraitAlert.None)
-                {
-                    var result=AlertResult(sample);
-                    Label(R(649,y,360,33),$"{chapter.Target.Plan.Style}  /  {AlertInfo(sample.Alert).name}",17,AlertTint(sample.AlertOrder));
-                    Label(R(1015,y,245,33),result.text,17,result.color,Right);
-                    continue;
-                }
                 var info=EventInfo(sample.Event);
-                string eventName=f.TraitWindow(sample.Event) ? $"{chapter.Target.Plan.Style}  /  {info.name}" : info.name;
+                string eventName=info.name;
+                if (sample.AdaptedOrder==sample.Used && !sample.Suppressed)
+                {
+                    string resisted=sample.Used==Order.Guard?"反击":OrderName(sample.Used);
+                    eventName+=$"  /  {resisted}伤害降低";
+                }
                 Label(R(649,y,360,33),eventName,17,info.color);
                 if(sample.Volley)
                     Label(R(1015,y,245,33),sample.Used==Order.Guard?"借掩体挡箭":"箭雨命中",17,ivory,Right);

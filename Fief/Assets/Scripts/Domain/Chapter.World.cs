@@ -38,7 +38,7 @@ namespace Fief
 
         public int WorldStage => world.Stage;
         public WorldKind World => world.Kind;
-        public string WorldName => IsJam && WorldStage > 0 ? JamLabel(WorldStage) : World switch
+        public string WorldName => IsJam && WorldStage > 0 ? JamPublicLabel(WorldStage) : World switch
         {
             WorldKind.Riders => "渡口夜骑",
             WorldKind.Flood => "洪峰分流",
@@ -68,8 +68,10 @@ namespace Fief
         public bool WorldIntel => Announced && Turn > world.Sign && Turn < world.Outbreak;
         public bool WorldFirstIntel => WorldIntel && Turn == world.Sign+1;
         // Last guaranteed month of preparation and any extra time. Never reveal which window was drawn.
-        public bool WorldUrgent => WorldIntel && Turn >= world.Sign + WorldStage + 1;
+        public bool WorldUrgent => WorldIntel && (IsJam ? Turn == world.Outbreak - 1 : Turn >= world.Sign + WorldStage + 1);
         public int WorldProgress => world.Progress;
+        // 两处浅滩都封住才算完工。切换来信、领取科技或守庄结束都不改变工事。
+        public bool FordFortified => IsJam ? jam.First.RiverGuard : world.RiverGuard;
         public bool WorldUsed => world.Used;
         public bool WorldBought => world.Bought;
         public bool WorldPaidFood => world.PaidFood;

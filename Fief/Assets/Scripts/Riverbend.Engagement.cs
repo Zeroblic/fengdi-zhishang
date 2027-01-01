@@ -25,14 +25,8 @@ namespace Fief
             Line(seam,337,seam,561,C(0xffdda4,118),2);
             Jewel(seam,FrontY,11 + 12*impact,gold,true);
             Formation(seam,1,oursBroken?Order.Attack:f.Selected,ours,mint,push,impact,change,oursBroken);
-            var enemyShape=f.Alert switch
-            {
-                TraitAlert.ForestRaid or TraitAlert.Split or TraitAlert.LakeCenter => Order.Trick,
-                TraitAlert.WarCry or TraitAlert.LakeRush or TraitAlert.Overreach => Order.Attack,
-                _ => f.Formation
-            };
-            Formation(seam,-1,enemyShape,theirs,coral,push,impact,1,theirsBroken,
-                f.Situation==BattleEvent.LooseRanks || f.Alert==TraitAlert.Rotation);
+            Formation(seam,-1,f.Formation,theirs,coral,push,impact,1,theirsBroken,
+                f.Situation==BattleEvent.LooseRanks);
             if (f.Situation is BattleEvent.EnemyLeaderLost or BattleEvent.OurLeaderLost)
             {
                 // The standard falls behind the disrupted line, away from the arrow callout.
@@ -58,23 +52,7 @@ namespace Fief
         void BattleSignals(Skirmish f, float next)
         {
             var box = R(405,180,790,90);
-            if (f.Alert!=TraitAlert.None)
-            {
-                var order=f.AlertOrder;
-                var tint=AlertTint(order);
-                var cue=AlertInfo(f.Alert);
-                Fill(box,order==Order.Guard?C(0x431a1a,251):C(0x0b2420,251));
-                Stroke(box,tint,2);
-                Label(R(420,185,296,73),cue.name,34,tint,Center,true);
-                var key=R(730,197,54,51);
-                Fill(key,tint);
-                Label(key,$"{(int)order+1}",30,deep,Center);
-                Label(R(804,185,213,73),(f.Selected==order?"保持":"立即")+OrderName(order),30,ivory);
-                Fill(R(1016,201,1,42),tint);
-                Label(R(1022,185,161,73),$"{next:0.00} 秒",23,tint,Center);
-                Bar(box.x+1,box.yMax-6,box.width-2,next/(float)Skirmish.Step,tint);
-            }
-            else SituationPanel(f,box,next);
+            SituationPanel(f,box,next);
             VolleyOrIntent(f,box,next);
         }
 
@@ -103,6 +81,7 @@ namespace Fief
                 string advice = intent switch
                 {
                     BattleEvent.EnemyCharge => "冲锋    防守迎击",
+                    BattleEvent.Breakthrough => "突袭    防守反击",
                     BattleEvent.Divide => "分兵    正面进攻",
                     _ => "列盾    奇袭侧翼"
                 };
@@ -225,18 +204,12 @@ namespace Fief
             {
                 var shot = hit.Volley?hit:f.History[f.Tick-2];
                 bool held = shot.Used==Order.Guard;
-                string message=shot.Alert!=TraitAlert.None ? AlertResult(shot).text : held?"格挡成功":"箭雨命中";
+                string message=held?"格挡成功":"箭雨命中";
                 BattleCallout(174,message,held?mint:coral,(hit.Volley?beat:1+beat)*.5f);
             }
-            if (hit.Alert!=TraitAlert.None && !hit.Volley)
+            if (hit.Used==Order.Trick && !hit.Suppressed)
             {
-                var result=AlertResult(hit);
-                BattleCallout(hit.AlertOrder==Order.Guard?174:1426,result.text,result.color,beat);
-            }
-            else if (hit.Used==Order.Trick && !hit.Suppressed)
-            {
-                bool heavy=hit.Event==BattleEvent.LooseRanks ||
-                    (f.Trait==GuardTrait.Entrenched && f.TraitWindow(hit.Event));
+                bool heavy=hit.Event is BattleEvent.LooseRanks or BattleEvent.Bulwark or BattleEvent.Flank;
                 BattleCallout(1426,!hit.TrickWorked?"奇袭失手":heavy?"奇袭重创":"奇袭得手",hit.TrickWorked?mint:coral,beat);
             }
         }

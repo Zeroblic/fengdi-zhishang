@@ -18,10 +18,10 @@ namespace Fief
             return null;
         }
 
-        // 波次从 1 开始。收复第六地之前，两支外军已知，本地参战名单尚未锁定。
+        // 波次从 1 开始。集结前，外军和地方军的编制均不向界面公开。
         public int JamWaveSize(int wave)
         {
-            if (jam == null) return 0;
+            if (!JamLocked) return 0;
             if (wave == 1) return 40;
             if (wave == 5) return 70;
             var area = CoalitionDistrict(wave);
@@ -30,7 +30,7 @@ namespace Fief
 
         public string JamWaveName(int wave)
         {
-            if (jam == null) return "";
+            if (!JamLocked) return "";
             if (wave == 1) return "先锋";
             if (wave == 5) return "中军";
             return CoalitionDistrict(wave)?.ShortName ?? "";
@@ -48,7 +48,7 @@ namespace Fief
                 return District.WorldBattle(name,"外军中军","河湾城门","城垛",size,
                     new FieldPlan("骑射合围","重箭齐射前，包抄和冒进交替出现。","城门下侧面受压，注意防住重箭",
                         first:BattleEvent.Rush,approach:BattleEvent.Encircle,alternate:BattleEvent.Breakthrough,
-                        volley:BattleEvent.Barrage,volleyHit:10,coveredHit:3,guardRate:.55),true);
+                        volley:BattleEvent.Barrage,volleyHit:10,coveredHit:3,guardRate:.55),true,GuardTrait.Resilient);
             var area = CoalitionDistrict(wave);
             return District.WorldBattle(name,area.ShortName + "守军","河湾城门","城垛",size,area.Plan,true);
         }

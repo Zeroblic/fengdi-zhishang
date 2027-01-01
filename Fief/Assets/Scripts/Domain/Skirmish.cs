@@ -12,11 +12,6 @@ namespace Fief
         EnemyLeaderLost, OurLeaderLost, Reserves, EnemyReserves, Feint, Fog, Flank,
         ShieldGap, SpearLine, LooseRanks
     }
-    public enum TraitAlert
-    {
-        None, ForestRaid, WarCry, Gap, ShieldFlank, Split, Rotation, Overreach, HeavyVolley,
-        LakeRush, LakeCenter, LakeFlank
-    }
     public enum BattleCause { None, Blocked, Hit, RaidWon, RaidLost, Weakened, Pressed, Regroup, Adapted, Outnumbered }
     public enum Outcome { Preparing, Active, Empty, Victory, Defeat, Withdrawn }
 
@@ -32,18 +27,10 @@ namespace Fief
         static bool InMelee(BattleEvent e) => e is not (BattleEvent.Volley or BattleEvent.Barrage
             or BattleEvent.EnemyCollapse or BattleEvent.OurCollapse);
 
-        // Preview and history use the same phase gates as damage resolution.
-        public bool TraitWindow(BattleEvent e) => Trait switch
-        {
-            GuardTrait.Loose => e == BattleEvent.LooseRanks,
-            GuardTrait.Resolute or GuardTrait.Entrenched => InMelee(e),
-            GuardTrait.Encircler => e == BattleEvent.Encircle,
-            GuardTrait.Cautious => e == BattleEvent.Bulwark,
-            GuardTrait.Rash => e == BattleEvent.Breakthrough,
-            GuardTrait.Marksman => e == BattleEvent.Barrage,
-            GuardTrait.Versatile => e is BattleEvent.Encircle or BattleEvent.Ambush,
-            _ => false
-        };
+        // West's choice is independent of ordinary battle rolls. Lake reads a
+        // completed round, not the earlier 12-beat intent preview.
+        readonly Random westTactics;
+        public Order? AdaptedOrder { get; private set; }
         readonly bool shields, assault, screen, wedge, medicine, recovery;
         public int WarningTicks { get; }
         public int TerrainBonus { get; }
@@ -99,8 +86,7 @@ namespace Fief
             public readonly double Ours, Theirs;
             public readonly Order Used;
             public readonly BattleEvent Event;
-            public readonly TraitAlert Alert;
-            public Order AlertOrder => ResponseTo(Alert);
+            public readonly Order? AdaptedOrder;
             public readonly BattleCause Cause;
             public bool Volley => Event is BattleEvent.Volley or BattleEvent.Barrage;
             public bool Suppressed => Event == BattleEvent.OurCollapse && Used != Order.Guard;
@@ -111,7 +97,7 @@ namespace Fief
                 Theirs = f.EnemyPower;
                 Used = f.Selected;
                 Event = situation;
-                Alert = f.Alert;
+                AdaptedOrder = f.AdaptedOrder;
                 Cause = f.Cause;
                 TrickWorked = worked;
             }
@@ -126,8 +112,8 @@ namespace Fief
             plan = target.Plan;
             Trait = target.Trait;
             // Keep the plan reproducible across a reload without consuming a combat roll.
-            if (Trait is GuardTrait.Ambusher or GuardTrait.Versatile)
-                signals = new Random(unchecked(signalSeed ^ (random.Draws * 7919) ^ (target.Id * 104729)));
+            if (Trait == GuardTrait.Ambusher)
+                westTactics = new Random(unchecked(signalSeed ^ (random.Draws * 7919) ^ (target.Id * 104729)));
             shields = m.Researched(Tech.Shields);
             assault = m.Researched(Tech.Assault);
             screen = m.Researched(Tech.Screen);
@@ -184,59 +170,31 @@ namespace Fief
             _ => response.situation
         };
 
-        // An alert modifies a single existing beat, never adds a hit or replaces the
-        // volley / pursuit / next intent. Choose once; reading the UI has no RNG side effects.
-        readonly Random signals;
-        static readonly int[] raidBeats = { 2, 4, 5, 14, 15, 0 };
-        int alertBeat;
-        TraitAlert planned;
-        public TraitAlert Alert => Result == Outcome.Active && Phase+1 == alertBeat &&
-            Situation is not (BattleEvent.EnemyCollapse or BattleEvent.OurCollapse)
-            ? planned : TraitAlert.None;
-        public Order AlertOrder => ResponseTo(Alert);
-        public static Order ResponseTo(TraitAlert alert) => alert switch
+        // Count executed orders, not clicks. No resistance on the first round,
+        // ties, or a suppressed attack during a rout. Reset rather than stack.
+        Order? MostUsedOrder()
         {
-            TraitAlert.Gap or TraitAlert.ShieldFlank or TraitAlert.LakeFlank => Order.Trick,
-            TraitAlert.Split or TraitAlert.Rotation or TraitAlert.LakeCenter => Order.Attack,
-            _ => Order.Guard
-        };
-
-        void PlanAlert()
-        {
-            (alertBeat, planned) = Trait switch
+            int attack = 0, guard = 0, trick = 0;
+            for (int i = Tick - Cycle; i < Tick; i++)
             {
-                GuardTrait.Ambusher => (raidBeats[signals.Next(Tick == 0 ? 5 : 6)], TraitAlert.ForestRaid),
-                GuardTrait.Resolute => (Tick == 0 ? 3 : 5, TraitAlert.WarCry),
-                GuardTrait.Loose => (5, TraitAlert.Gap),
-                GuardTrait.Entrenched => (Tick == 0 ? 3 : 5, TraitAlert.ShieldFlank),
-                GuardTrait.Encircler => (5, TraitAlert.Split),
-                GuardTrait.Cautious => (5, TraitAlert.Rotation),
-                GuardTrait.Rash => (5, TraitAlert.Overreach),
-                GuardTrait.Marksman => (Volley, TraitAlert.HeavyVolley),
-                GuardTrait.Versatile => (5, signals.Next(3) switch
+                var beat = history[i];
+                if (beat.Suppressed) continue;
+                switch (beat.Used)
                 {
-                    0 => TraitAlert.LakeRush, 1 => TraitAlert.LakeCenter, _ => TraitAlert.LakeFlank
-                }),
-                _ => (0, TraitAlert.None)
-            };
-        }
-
-        // A slow frame must not resolve an unseen signal. Start its one beat on
-        // first paint only; re-paints and changing orders cannot extend that beat.
-        int displayed = -1;
-        bool requireDisplay;
-        public void RequireAlertDisplay() => requireDisplay = true;
-        public bool ShowAlert(double now)
-        {
-            if (Alert == TraitAlert.None || displayed == Tick) return false;
-            displayed = Tick;
-            if (requireDisplay) start = Math.Max(start, now-Step*Tick);
-            return true;
+                    case Order.Attack: attack++; break;
+                    case Order.Guard: guard++; break;
+                    case Order.Trick: trick++; break;
+                }
+            }
+            if (attack > guard && attack > trick) return Order.Attack;
+            if (guard > attack && guard > trick) return Order.Guard;
+            if (trick > attack && trick > guard) return Order.Trick;
+            return null;
         }
 
         void BeginRound()
         {
-            PlanAlert();
+            AdaptedOrder = Trait == GuardTrait.Versatile && Tick >= Cycle ? MostUsedOrder() : null;
             roundStart = Intent ?? plan.First;
             Intent = null;
             // Use unrounded, live troop equivalents, not raw power or the attack multiplier.
@@ -245,12 +203,9 @@ namespace Fief
             if (strong-weak < 3 || strong < 2*weak) return;
             bool overwhelming = strong >= 3*weak;
             // Only a weaker garrison checks its trait. Never add a second draw.
-            int chance = (theirs < ours ? Trait : GuardTrait.None) switch
-            {
-                GuardTrait.Loose => overwhelming ? 95 : 85,
-                GuardTrait.Resolute => overwhelming ? 70 : 50,
-                _ => overwhelming ? 90 : 75
-            };
+            int chance = theirs < ours && Trait == GuardTrait.Resolute
+                ? (overwhelming ? TrialBalance.ResoluteOverwhelmedChance : TrialBalance.ResoluteCollapseChance)
+                : (overwhelming ? 90 : 75);
             if (rolls.Next(100) < chance)
                 roundStart = ours < theirs ? BattleEvent.OurCollapse : BattleEvent.EnemyCollapse;
         }
@@ -258,6 +213,10 @@ namespace Fief
         // The defender sees committed orders through beat 12, not the player's next click.
         BattleEvent CounterOrder()
         {
+            // A raid replaces the normal intent. It is announced and can be
+            // interrupted by collapse just like any other opening.
+            if (Trait == GuardTrait.Ambusher && westTactics.Next(100) < TrialBalance.WestRaidChance)
+                return BattleEvent.Breakthrough;
             int charge = Defending > Ready ? 2 : 0;
             int wall = Defending < Ready ? 2 : 0;
             int divide = 0;
@@ -337,12 +296,8 @@ namespace Fief
         }
 
         public bool Opening => Situation == BattleEvent.Opening;
-        public int TrickChance => Alert switch
-        {
-            TraitAlert.ShieldFlank or TraitAlert.LakeFlank => 85,
-            TraitAlert.Rotation => 35,
-            _ => Situation == BattleEvent.OurCollapse ? 0 : plan.TrickBonus + BaseChance
-        };
+        public int TrickChance => Situation == BattleEvent.OurCollapse ? 0 :
+            Math.Max(0, plan.TrickBonus + BaseChance - (Trait == GuardTrait.Cautious ? TrialBalance.CautiousTrickPenalty : 0));
         int BaseChance => Situation switch
         {
             BattleEvent.Opening => 75,
@@ -363,17 +318,9 @@ namespace Fief
                 or BattleEvent.Bulwark or BattleEvent.Barrage or BattleEvent.Flank => Order.Guard,
             _ => Order.Attack
         };
-        double VolleyFactor => Stakes && Tick == Volley - 1 ? .7 : 1;
-        double FrontalCounter => Trait == GuardTrait.Resolute && InMelee(Situation) && Selected == Order.Attack ? .5 : 0;
-        bool Fortified => Trait == GuardTrait.Entrenched && InMelee(Situation);
-        public double Incoming => EnemyFactor * (Alert switch
-        {
-            TraitAlert.ForestRaid => 7,
-            TraitAlert.WarCry or TraitAlert.LakeRush => 6,
-            TraitAlert.Overreach => 5,
-            TraitAlert.HeavyVolley => 10,
-            _ => FrontalCounter + BaseIncoming
-        });
+        double VolleyFactor => (Stakes && Tick == Volley - 1 ? .7 : 1)
+            * (Trait == GuardTrait.Marksman ? TrialBalance.MarksmanDamage : 1);
+        public double Incoming => EnemyFactor * BaseIncoming;
         double BaseIncoming => Situation switch
         {
             BattleEvent.Volley or BattleEvent.Barrage => plan.VolleyHit * VolleyFactor,
@@ -393,12 +340,19 @@ namespace Fief
             BattleEvent.Rout => 1.5,
             _ => 2
         };
-        double AttackDamage => (Alert switch
+        double AttackDamage => BaseAttack * (assault ? 1.1 : 1)
+            * (wedge && EnemyPower * 2 < EnemyStartPower ? 1.08 : 1);
+
+        // Apply one defending-army multiplier to the actual strike (including
+        // a counter or missed raid). Never change the garrison's head count.
+        double EnemyTaken => Trait switch
         {
-            TraitAlert.Split => 5,
-            TraitAlert.Rotation or TraitAlert.LakeCenter => 6,
-            _ => BaseAttack
-        }) * (Fortified ? .9 : 1) * (assault ? 1.1 : 1) * (wedge && EnemyPower * 2 < EnemyStartPower ? 1.08 : 1);
+            GuardTrait.Loose => TrialBalance.LooseTaken,
+            GuardTrait.Entrenched when Selected == Order.Attack && InMelee(Situation) => TrialBalance.EntrenchedFrontalTaken,
+            GuardTrait.Versatile when Selected == AdaptedOrder => TrialBalance.AdaptedTaken,
+            GuardTrait.Resilient => TrialBalance.ResilientTaken,
+            _ => 1
+        };
         double BaseAttack => Situation switch
         {
             BattleEvent.Clash => 3.5,
@@ -415,13 +369,25 @@ namespace Fief
             BattleEvent.Standoff or BattleEvent.LooseRanks or BattleEvent.Ambush or BattleEvent.Encircle or BattleEvent.Breakthrough => 2,
             _ => 3
         };
-        public double GuardDamage => (Alert switch
+        public double GuardDamage
         {
-            TraitAlert.ForestRaid or TraitAlert.WarCry or TraitAlert.LakeRush
-                or TraitAlert.Overreach or TraitAlert.HeavyVolley => EnemyFactor,
-            TraitAlert.Split => 2 * EnemyFactor,
-            _ => BaseGuard
-        }) * (shields ? .9 : 1);
+            get
+            {
+                double hit = BaseGuard;
+                // Bypass a share of what this formation actually blocked,
+                // not a second flat penalty on top of the encirclement.
+                if (Trait == GuardTrait.Encircler && InMelee(Situation))
+                    hit += (Incoming - hit) * TrialBalance.EncirclerBypass;
+                return hit * (shields ? .9 : 1);
+            }
+        }
+
+        double CounterHit => Situation switch
+        {
+            BattleEvent.Breakthrough or BattleEvent.EnemyCharge => Trait == GuardTrait.Rash ? TrialBalance.RashCounterHit : 2,
+            BattleEvent.EnemyReserves => 2,
+            _ => 1
+        };
         double BaseGuard => Situation switch
         {
             BattleEvent.Volley or BattleEvent.Barrage => plan.CoveredHit * EnemyFactor * VolleyFactor,
@@ -436,11 +402,7 @@ namespace Fief
             // A simultaneous tick beats withdrawal. Catch up only to the hold deadline,
             // not to the end of a delayed frame.
             double until = Math.Min(now, heldSince + HoldSeconds);
-            while (Result == Outcome.Active && NextTime <= until)
-            {
-                if (requireDisplay && Alert != TraitAlert.None && displayed != Tick) break;
-                Resolve();
-            }
+            while (Result == Outcome.Active && NextTime <= until) Resolve();
             if (Result == Outcome.Active && now >= heldSince + HoldSeconds)
                 Finish(Outcome.Withdrawn);
         }
@@ -460,12 +422,7 @@ namespace Fief
             {
                 case Order.Guard:
                     taken = GuardDamage;
-                    dealt = Alert switch
-                    {
-                        TraitAlert.WarCry or TraitAlert.LakeRush => 3,
-                        TraitAlert.Overreach => 4,
-                        _ => situation is BattleEvent.Breakthrough or BattleEvent.EnemyCharge or BattleEvent.EnemyReserves ? 2 : 1
-                    };
+                    dealt = CounterHit;
                     break;
                 case Order.Trick:
                     TrickRolls++;
@@ -476,13 +433,6 @@ namespace Fief
                         BattleEvent.Standoff or BattleEvent.Encircle or BattleEvent.Divide => 3,
                         _ => 5
                     };
-                    if (success) dealt = Alert switch
-                    {
-                        TraitAlert.Gap => 8,
-                        TraitAlert.ShieldFlank or TraitAlert.LakeFlank => 7,
-                        TraitAlert.Rotation => 3,
-                        _ => Fortified ? dealt+1 : dealt
-                    };
                     if (!success) taken *= 1.5;
                     if (screen) taken *= .92;
                     break;
@@ -491,7 +441,7 @@ namespace Fief
             if (situation == BattleEvent.OurLeaderLost) dealt *= .5;
             // Price both hits from the same pre-beat state, never after the
             // opponent's hit. Advance() repeats this for each overdue beat.
-            dealt *= ArmyFactor;
+            dealt *= ArmyFactor * EnemyTaken;
             Power = Remaining(Power, taken);
             EnemyPower = Remaining(EnemyPower, dealt);
             if (rotation && !RotationTriggered && Power > 0 && Power * 2 < StartPower)

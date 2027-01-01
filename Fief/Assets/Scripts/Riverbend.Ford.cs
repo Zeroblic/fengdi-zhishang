@@ -40,6 +40,29 @@ namespace Fief
                 (Vector2.Distance(p,mouse)<(dropping?34:20) && !OverMapUI(R(p.x-7,p.y-7,14,14)));
         }
 
+        // 同一栈桥先修堤、后设拒马。只显示最近完工的一项，不注册点击或拖放。
+        void DrawFinishedFord()
+        {
+            if (Event.current.type!=EventType.Repaint) return;
+            var pin=FordAnchor();
+            if (!mapArea.Contains(pin) || OverMapUI(R(pin.x-5,pin.y-5,10,10))) return;
+            var r=FordBadge(pin);
+            r.xMin+=16;
+            r.xMax-=16;
+            if (!VisibleLabel(r)) return;
+
+            float y=r.center.y<pin.y ? r.yMax : r.y;
+            Line(r.center.x,y,pin.x,pin.y,deep,3);
+            Line(r.center.x,y,pin.x,pin.y,mint,1);
+            Jewel(pin.x,pin.y,6,mint);
+            Fill(r,C(0x102420,234));
+            Fill(R(r.x,r.y,3,r.height),mint);
+            Line(r.x+13,r.y+25,r.x+20,r.y+32,mint,3);
+            Line(r.x+19,r.y+32,r.x+32,r.y+17,mint,3);
+            Label(R(r.x+40,r.y+1,104,28),chapter.FordFortified?"拒马已建成":"河堤已修复",19,ivory);
+            Label(R(r.x+40,r.y+27,104,24),"无需派工",16,mint);
+        }
+
         void DrawFord(bool dropping)
         {
             var pin=FordAnchor();

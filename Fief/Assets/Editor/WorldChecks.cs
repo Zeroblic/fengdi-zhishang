@@ -205,6 +205,7 @@ public static class WorldChecks
         Next(partial);
         Check(partial.WorldProgress==1 && partial.Defending && partial.M.FordWorkers==0 &&
             partial.M.SiteWorkers(-1,0)==2,"arrival releases an incomplete crew");
+        Check(!partial.FordFortified,"an expired job with one barrier is not complete");
     }
 
     static void Timing(SaveStore save)
@@ -219,13 +220,17 @@ public static class WorldChecks
         Next(slow);
         int first=slow.Turn;
         Check(slow.M.BuySerf() && slow.M.BuySerf() && slow.M.Move(-1,0,Manor.Ford,true),"long-window crew");
-        Next(slow); Next(slow);
-        Check(slow.WorldIntel && slow.WorldProgress==2 && !slow.M.FordOpen && slow.M.FordWorkers==0 &&
+        Check(!slow.WorldUrgent,"classic first intel is not urgent");
+        Next(slow);
+        Check(slow.WorldUrgent,"classic alarm does not reveal a bonus month");
+        Next(slow);
+        Check(slow.WorldUrgent && slow.WorldIntel && slow.WorldProgress==2 && !slow.M.FordOpen && slow.M.FordWorkers==0 &&
             slow.M.SiteWorkers(-1,0)==2 && !slow.M.Move(-1,0,Manor.Ford),"early completion releases workers");
         var invalid=slow.Capture();
         invalid.Manor.People[^1].Site=Manor.Ford;
         InvalidFord(invalid,save,"already finished both barriers");
         slow=Reload(slow,save);
+        Check(slow.FordFortified,"completed barriers are visible before claiming their technology");
         Next(slow);
         Check(slow.Turn-first==3 && slow.Defending,"long window");
         Check(!slow.CanClaimEventTech(3),"no premature S3 award");

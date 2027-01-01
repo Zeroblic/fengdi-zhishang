@@ -26,6 +26,7 @@ namespace Fief
         // 从建筑进入时定位所需节点；新局和读档不继承上局的浏览位置。
         void BeginStudy(int target)
         {
+            if(lesson==SpringStep.Study) lesson=SpringStep.Aides;
             noteTime=-10;
             studyPlan=studyEvents=studyConfirm=studyDragging=false;
             studySite=page==Page.Site ? selected : -1;
@@ -94,10 +95,29 @@ namespace Fief
                 Show(Page.None);
                 FocusSite(1);
             }
+            if(Button(R(1004,710,181,47),"科技树入门  ›",false,true,"用一条跨树路线练习，不花点数",19))
+                Show(Page.Help,(int)HelpTopic.Study);
+            Label(R(536,763,694,40),StudyHint(),18,ivory,Center);
             string back=studySite>=0?"返回"+M.SiteName(studySite):"返回庄园";
             if(Button(R(1230,708,231,52),back)) Close();
             block=false;
             if(studyConfirm) ConfirmMilitaryBranch();
+        }
+
+        string StudyHint()
+        {
+            if(studyEvents) return "图鉴领取不花科技点，已掌握的科技不可重复领取。";
+            if(studyId==Tech.Fields && chapter.CanClaimEventTech(1))
+                return "田垄改良已可免费领取。点上方「事件图鉴」查看。";
+            if(M.ScienceDelta==0 && !M.Researched(studyId) && !M.CanResearch(studyId))
+                return "回地图把贵族拖到天文台，月底才得点数。助手不能代替贵族。";
+            if(studyId==Tech.Fields && !M.Researched(studyId) && !chapter.SpringHarvested)
+                return "首次收粮后，去「事件图鉴」免费领田垄改良，省下科技点。";
+            if(studyPlan && !M.HasPrerequisites(studyGoal) && M.ResearchLock(studyGoal)=="")
+                return "点左侧前置看效果。点数足够后，再到右侧逐项研究。";
+            if(M.Researched(studyId) && Tech.UnlocksBuilding(studyId))
+                return "科技已掌握。还要去对应建筑花金币升级，不会自动施工。";
+            return "经济、军事共用点数。选卡不扣点，点「研究」才花点。";
         }
 
         void ConfirmMilitaryBranch()
@@ -402,7 +422,7 @@ namespace Fief
                         left++;
                         if(chapter.CanAttack(region)) accessible++;
                     }
-                    return left==0?"适用的领土均已收复":chapter.JamLocked?$"适用地区尚余 {left} 处  ·  联军集结，停止出征":
+                    return left==0?"适用的领土均已收复":chapter.JamLocked?$"适用地区尚余 {left} 处  ·  已停止主动出征":
                         $"适用地区尚余 {left} 处  ·  已接壤 {accessible} 处";
                 default: return "";
             }
@@ -508,7 +528,15 @@ namespace Fief
                 Label(R(x,443,w,49),known?$"现有 {M.Gold} 金":next,22,ivory);
             }
 
-            if(studyGoal!=id)
+            bool offerGift=free && !studyPlan && studyGoal==id;
+            if(offerGift)
+            {
+                if(Button(R(x,514,can?w-139:w,49),"去事件图鉴免费领取  ›",true,true,"查看领取条件，不消耗科技点",19))
+                    OpenEvents(gift);
+                if(can && Button(R(x+w-129,514,129,49),"查看路线",false,true,"查看研究路线与预算",18))
+                    studyPlan=true;
+            }
+            else if(studyGoal!=id)
             {
                 if(Button(R(x,514,w,49),"返回目标  ·  "+Tech.At(studyGoal).Name,false,true,"",19))
                 {
@@ -537,10 +565,10 @@ namespace Fief
             }
 
             var action=R(x,577,w,60);
-            if(free && StudyLink(R(1020,183,455,42),"事件图鉴可免费获得")) OpenEvents(gift);
+            if(free && !offerGift && StudyLink(R(1020,183,455,42),"事件图鉴可免费获得")) OpenEvents(gift);
             if(can)
             {
-                if(Button(action,$"研究  ·  {node.Cost} 点",true))
+                if(Button(action,free?$"仍花 {node.Cost} 点研究":$"研究  ·  {node.Cost} 点",!free))
                 {
                     if(id is Tech.Medicine or Tech.Fortify) studyConfirm=true;
                     else if(M.Research(id))
@@ -559,7 +587,7 @@ namespace Fief
                 Label(action,M.CanResearch(studyGoal)?"目标已可研究":"前置已掌握",20,M.CanResearch(studyGoal)?mint:gold,Center);
             else if(!known && !studyPlan)
             {
-                if(Button(action,"查看研究路线",true)) studyPlan=true;
+                if(Button(action,"查看研究路线",!offerGift)) studyPlan=true;
             }
             else if(!known)
                 Label(action,preview?"仅供查阅":locked?"在左侧选择前置科技":M.ScienceDelta==0?"先派贵族到天文台":"等待下次月结或调配人手",20,muted,Center);

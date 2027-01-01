@@ -30,7 +30,7 @@ namespace Fief
                 jamReview=true;
                 evidence=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Logs/Review/Jam"));
                 Directory.CreateDirectory(evidence);
-                StartCoroutine(JamReview());
+                StartCoroutine(RunBattleReview(JamCampaign(),"jam"));
                 return;
             }
             if (!Application.isEditor && Array.IndexOf(args,"-world-review")>=0)
@@ -47,11 +47,12 @@ namespace Fief
                 StartCoroutine(TitleReview(Array.IndexOf(args,"-fief-title-readback")>=0));
                 return;
             }
-            if (!Application.isEditor && Array.IndexOf(args,"-fief-signal-review")>=0)
+            if (!Application.isEditor && (Array.IndexOf(args,"-fief-passive-review")>=0 ||
+                Array.IndexOf(args,"-fief-signal-review")>=0))
             {
-                evidence=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Logs/Review/Signals"));
+                evidence=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Logs/Review/Passives"));
                 Directory.CreateDirectory(evidence);
-                StartCoroutine(SignalReview());
+                StartCoroutine(RunBattleReview(PassiveReview(),"passives"));
                 return;
             }
             bool readback=Array.IndexOf(args,"-fief-load-review")>=0;
@@ -95,6 +96,20 @@ namespace Fief
         partial void ReviewInput()
         {
             if (holdPointer) mouse=location;
+            // Before the first dispatch the map has no letter to click. Send G
+            // through the existing key handler and restore the repaint event.
+            if (jamReview && jamReadMail)
+            {
+                jamReadMail=false;
+                var repaint=Event.current;
+                try
+                {
+                    Event.current=new Event { type=EventType.KeyDown, keyCode=KeyCode.G };
+                    Keys();
+                }
+                finally { Event.current=repaint; }
+                return;
+            }
             if (staffEvent.HasValue)
             {
                 mouse=location;
@@ -570,92 +585,95 @@ namespace Fief
             Application.Quit(ok?0:10);
         }
 
-        // One fresh equal-strength garrison per run; use the real clock and order cards.
-        IEnumerator SignalReview()
+        // Independent equal-strength Jam fixtures. Open routes through an actual victory
+        // before restoring equal armies. Only fast-forward after the live UI captures.
+        IEnumerator PassiveReview()
         {
             yield return new WaitForSecondsRealtime(1);
             StartGame();
-            int passed=0;
+            holdPointer=true;
+            string[] names={"","善于偷袭","士气高涨","部队松散","严阵以待","擅长包抄","行事谨慎","容易冒进","箭术精湛","战术多变"};
             for(int id=1;id<=District.Count;id++)
             {
-                var area=District.At(id);
-                // Forest seed 1705 strikes on beat two, well before the old fixed ambush.
-                var state=new Chapter(id==1 ? 1705 : 7).Capture();
-                state.Manor.Troops=area.Defenders;
+                var area=District.JamAt(id);
+                string prefix=$"{id:00}";
+                // Seed 1 exercises the west's normal raid preview on the first turn.
+                var state=Chapter.NewJam(id==1?1:7).Capture();
                 state.BattleGuideSeen=true;
                 if(id>3)
                 {
+                    state.Manor.Troops=320;
+                    var route=Chapter.Restore(state);
                     int via=id<=5?1:id<=7?2:District.East;
-                    state.Manor.Holdings=District.At(via).Bit;
-                    state.Manor.Reclaimed=via==District.East;
+                    if(!route.Attack(via) || !route.StartBattle(Order.Attack,0))
+                        throw new InvalidOperationException("route "+id);
+                    route.AdvanceBattle(10000);
+                    if(!route.Fight.Won) throw new InvalidOperationException("locked "+id);
+                    state=route.Capture();
                 }
+                state.Manor.Troops=area.Defenders;
+                state.Manor.Wounded=0;
                 chapter=Chapter.Restore(state);
                 campId=id;
                 Deploy();
                 var f=chapter.Fight;
-                string tag=$"[Fief:signal] area={id} seed={state.Seed} trait={area.Trait}";
-                if(page!=Page.Battle || f==null || f.Result!=Outcome.Preparing || f.Army!=f.Enemy ||
-                    f.Penalty!=0 || state.Manor.EventTechMask!=0 || Array.Exists(state.Manor.Technologies,t=>t))
+                if(page!=Page.Battle || chapter.Target!=area || f==null || f.Result!=Outcome.Preparing ||
+                    f.Army!=f.Enemy || f.Penalty!=0 || f.Trait!=area.Trait || f.Trait==GuardTrait.None ||
+                    area.TraitName!=names[id] || string.IsNullOrWhiteSpace(area.Briefing))
+                    throw new InvalidOperationException("deployment "+id);
+                IEnumerator Snapshot(string name)
                 {
-                    Debug.LogError($"{tag} deployment failed page={page}");
-                    break;
+                    location=new Vector2(6,92);
+                    savedAt=-10;
+                    yield return Shot(prefix+name);
                 }
-                // No frontal attack is needed to provoke the forest raid.
-                yield return Tap(id==1 ? 1150 : id==5 || id==6 ? 800 : 360,490);
+                IEnumerator WaitForBeat(int tick)
+                {
+                    double limit=BattleTime+12;
+                    while(!f.Finished && f.Tick<tick && BattleTime<limit) yield return null;
+                    if(f.Result!=Outcome.Active || f.Tick<tick)
+                        throw new InvalidOperationException($"area {id} beat {tick}, got {f.Tick} ({f.Result})");
+                }
+                // Exercise the normal persistent cards, never answer a special prompt.
+                Order opening=id==4 || id==6 ? Order.Trick : id==5 || id==7 ? Order.Guard : Order.Attack;
+                yield return Tap(410+382*(int)opening,490);
+                yield return Snapshot("Orders");
                 yield return Tap(1150,720);
-                double timeout=BattleTime+12;
-                while(f.Result==Outcome.Active && f.Tick<16 && f.Alert==TraitAlert.None && BattleTime<timeout)
-                    yield return null;
-                int index=f.Tick;
-                var alert=f.Alert;
-                if(f.Result!=Outcome.Active || index>=16 || alert==TraitAlert.None)
+                yield return WaitForBeat(4);
+                if(f.History[0].Used!=opening || f.AdaptedOrder.HasValue)
+                    throw new InvalidOperationException("opening "+id);
+                if(id==8) yield return Tap(610,740);
+                yield return Snapshot("Combat");
+                if(id==1)
                 {
-                    Debug.LogError($"{tag} no first-round signal tick={index} result={f.Result}");
-                    continue;
+                    yield return WaitForBeat(12);
+                    if(f.Intent!=BattleEvent.Breakthrough) throw new InvalidOperationException("missing west raid intent");
+                    yield return Snapshot("Intent");
                 }
-
-                var order=f.AlertOrder;
-                var previous=f.Selected;
-                double ours=f.Power, theirs=f.EnemyPower, counter=f.EnemyFactor, force=f.ArmyFactor;
-                // Submit the input before encoding a screenshot; the clock keeps running.
-                string prefix=$"{id:00}";
-                yield return Tap(242+376*(int)order,738);
-                yield return Shot(prefix+"Alert");
-                while(f.Result==Outcome.Active && f.Tick==index && BattleTime<timeout) yield return null;
-                if(f.Tick<=index)
+                if(id==9)
                 {
-                    Debug.LogError($"{tag} signal did not resolve beat={index+1} alert={alert}");
-                    continue;
+                    yield return WaitForBeat(17);
+                    if(f.AdaptedOrder!=Order.Attack || f.History[16].AdaptedOrder!=Order.Attack)
+                        throw new InvalidOperationException("lake adaptation");
+                    yield return Snapshot("Adapted");
                 }
-                var hit=f.History[index];
-                bool expected=(id,alert,order) switch
-                {
-                    (1,TraitAlert.ForestRaid,Order.Guard) => index==1 && previous==Order.Trick,
-                    (2,TraitAlert.WarCry,Order.Guard) or (4,TraitAlert.ShieldFlank,Order.Trick) => index==2,
-                    (3,TraitAlert.Gap,Order.Trick) or (5,TraitAlert.Split,Order.Attack)
-                        or (6,TraitAlert.Rotation,Order.Attack) or (7,TraitAlert.Overreach,Order.Guard)
-                        or (9,TraitAlert.LakeRush,Order.Guard) or (9,TraitAlert.LakeCenter,Order.Attack)
-                        or (9,TraitAlert.LakeFlank,Order.Trick) => index==4,
-                    (8,TraitAlert.HeavyVolley,Order.Guard) => index==7 && hit.Event==BattleEvent.Barrage,
-                    _ => false
-                };
-                // Guard alerts cut incoming damage to 1. Flanking is still a roll.
-                double taken=(ours-hit.Ours)/counter, dealt=(theirs-hit.Theirs)/force;
-                bool effect=order switch
-                {
-                    Order.Guard => Math.Abs(taken-1)<1e-7,
-                    Order.Attack => Math.Abs(dealt-(id==5?5:6))<1e-7,
-                    _ => Math.Abs(dealt-(!hit.TrickWorked?1:id==3?8:7))<1e-7
-                };
-                bool match=expected && effect && hit.Volley==(id==8) && hit.Alert==alert &&
-                    hit.AlertOrder==order && hit.Used==order;
-                if(match) passed++;
-                Debug.Log($"{tag} beat={index+1} event={hit.Event} alert={alert} order={order} recorded={hit.Alert}/{hit.AlertOrder} from={previous} used={hit.Used} trick={hit.TrickWorked} baseTaken={taken:F2} baseDealt={dealt:F2} pass={match}");
-                yield return Shot(prefix+"Response");
+                if(id==8) yield return WaitForBeat(8);
+                yield return Tap(242,738);
+                chapter.AdvanceBattle(BattleTime+10000);
+                yield return null;
+                if(!f.Finished || f.Tick<8 || !f.History[7].Volley ||
+                    (id==8 && f.History[7].Used!=Order.Guard) || f.History[f.Tick-1].Used!=Order.Attack ||
+                    M.Troops!=f.Army-f.Losses || M.Wounded!=f.Wounded || M.Owns(id)!=f.Won || saveWarning!="")
+                    throw new InvalidOperationException("result "+id);
+                yield return Snapshot("Report");
+                yield return Tap(500,765);
+                int targetPage=id==9 ? 3 : 1;
+                for(int i=0;i<targetPage;i++) yield return Tap(1210,492);
+                if(!detailOpen || detailPage!=targetPage) throw new InvalidOperationException("history "+id);
+                yield return Snapshot("History");
+                Debug.Log($"[Fief:passive] area={id} trait={f.Trait} army={f.Army} opening={opening} volley={f.History[7].Used} ticks={f.Tick} result={f.Result} loss={f.Losses} pass=True");
             }
-            bool ok=passed==District.Count;
-            Debug.Log($"[Fief:signals] pass={ok} matched={passed}/{District.Count}");
-            Application.Quit(ok?0:5);
+            Debug.Log($"[Fief:passives] pass=True checked={District.Count} seed=7 westSeed=1 equal=true accelerated-finish=true");
         }
 
         IEnumerator FrontierReview()
@@ -732,10 +750,8 @@ namespace Fief
                     while(BattleTime-begin < 4.65) yield return null;
                     yield return Shot("Reserves");
                     while(BattleTime-begin < 12.65) yield return null;
+                    ok &= chapter.Fight.Situation==BattleEvent.EnemyReserves && !chapter.Fight.Finished;
                     yield return Shot("EnemyReserves");
-                    while(BattleTime-begin < 20.15) yield return null;
-                    ok &= chapter.Fight.Situation==BattleEvent.Brace && !chapter.Fight.Finished;
-                    yield return Shot("SouthRegroup");
                 }
                 if(area.Trait==GuardTrait.Entrenched)
                 {
@@ -749,7 +765,7 @@ namespace Fief
                 }
                 string approachShot=id switch
                 {
-                    1=>"WestRaid", 3=>"EastGap", 5=>"PlainEncircle", 6=>"BayShields", 7=>"ValleyCounter",
+                    1=>"WestApproach", 3=>"EastApproach", 5=>"PlainEncircle", 6=>"BayShields", 7=>"ValleyCounter",
                     8=>"RiverBarrage", 9=>"KeepEncircle", _=>null
                 };
                 if(approachShot!=null)
@@ -765,23 +781,21 @@ namespace Fief
                     holdPointer=false;
                     if(id==1)
                     {
-                        while(BattleTime-begin < 4.65) yield return null;
-                        var raid=chapter.Fight.History[4];
-                        ok &= raid.Event==BattleEvent.Standoff && raid.Alert==TraitAlert.ForestRaid &&
-                            chapter.Fight.Situation==BattleEvent.Feint;
-                        yield return Shot("WestFeint");
-                        while(BattleTime-begin < 8.25) yield return null;
-                        ok &= chapter.Fight.Situation==BattleEvent.EnemyCollapse && !chapter.Fight.Finished;
-                        yield return Shot("EnemyCollapse");
+                        while(BattleTime-begin < 6.25 && !chapter.Fight.Finished) yield return null;
+                        ok &= chapter.Fight.History[4].Event==area.Plan.Approach;
+                        if(chapter.Fight.Intent.HasValue) yield return Shot("WestIntent");
                     }
                     if(id==9)
                     {
                         while(BattleTime-begin < 10.28) yield return null;
                         yield return Shot("KeepAmbush");
                         // On the updated detour, the unblocked spear line occurs at the keep.
-                        while(BattleTime-begin < 20.25) yield return null;
+                        while(BattleTime-begin < 12.25) yield return null;
                         ok &= chapter.Fight.Situation==BattleEvent.SpearLine && !chapter.Fight.Finished;
                         yield return Shot("SpearLine");
+                        while(BattleTime-begin < 20.25) yield return null;
+                        ok &= chapter.Fight.Situation==BattleEvent.Brace && !chapter.Fight.Finished;
+                        yield return Shot("KeepRegroup");
                     }
                 }
                 chapter.AdvanceBattle(BattleTime+180);
@@ -1306,7 +1320,7 @@ namespace Fief
             while(BattleTime-started<2.25) yield return null;
             location=new Vector2(970,740);
             holdPointer=true;
-            yield return Shot("LooseRanks");
+            yield return Shot("EastApproach");
             holdPointer=false;
             while(BattleTime-started<3.05) yield return null;
             yield return Tap(610,740);

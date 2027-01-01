@@ -187,8 +187,8 @@ public static class ResearchChecks
         Check(ch.Attack() && ch.Fight.WarningTicks==8 && Near(ch.Fight.StartPower,396) && ch.StartBattle(Order.Attack,0), "内圈加成和预警");
         Check(Near(ch.Fight.ArmyFactor,2.7) && Near(ch.Fight.EnemyFactor,1), "地形不重复放大初始兵力倍率");
         ch.SelectOrder(Order.Guard,.5);
-        Check(Near(ch.Fight.EnemyPower,90-3.85*2.7) && Near(ch.Fight.ArmyFactor,.3+2.4*393/396),
-            "进攻增伤按拍前规模，下一拍按地形修正后初始军力折算");
+        Check(Near(ch.Fight.EnemyPower,90-3.5*1.1*1.1*2.7) && Near(ch.Fight.ArmyFactor,.3+2.4*393/396),
+            "进攻增伤和东岸易伤按拍前规模各乘一次，下一拍按地形修正后初始军力折算");
         ch.AdvanceBattle(4);
         void CheckVolley(double covered)
         {
@@ -203,7 +203,7 @@ public static class ResearchChecks
         Check(ch.Fight.Won && ch.Attack(8) && Near(ch.Fight.StartPower,m.Troops*15*1.12),"外圈加成不叠加");
         Check(ch.StartBattle(Order.Guard,0) && Near(ch.Fight.EnemyFactor,1.8),"白渡守军倍率");
         ch.AdvanceBattle(4);
-        CheckVolley(1); // 白渡重箭挡住后基础承伤 1，仍受盾阵减伤。
+        CheckVolley(2.5); // 白渡掩体基础 2 × 箭术 1.25，仍受盾阵减伤。
         double TrickHit(bool screen)
         {
             var battle=Army(8);

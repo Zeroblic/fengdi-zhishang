@@ -228,29 +228,47 @@ namespace Fief
             string reason=M.AideBuildReason(id);
             Rect box=R(x,y,391,113);
             Fill(box,C(0x213a33)); Stroke(box,rule);
-            Label(R(x+15,y+4,142,43),"助手所  "+Manor.Grade(grade),23,ivory,Left,true);
+            var help=R(x+10,y+4,132,43);
+            Label(help,"助手所 "+Manor.Grade(grade)+"  ›",22,Over(help)?ivory:gold,Center,true);
+            if(Hit(help,"如何派助手？对比天文台、兵营与交易所"))
+            {
+                Show(Page.Help,(int)HelpTopic.Aides);
+                return;
+            }
+            int freeSerfs=M.SiteWorkers(-1,0);
+            bool staffed=M.MainWorkers(id)>0, idle=freeSerfs>0;
+            int gain=SiteIncome(id,0,1)-SiteIncome(id);
             if(grade>0)
                 Label(R(x+253,y+4,123,43),$"农奴  {staff} / {grade}",18,gold,Right);
+            if(grade==0)
+            {
+                string effect=staffed?$"派入 +{gain} {OutputUnit(id)}":"主岗空缺";
+                Label(R(x+137,y+4,240,43),$"农奴闲 {freeSerfs} · "+effect,17,idle&&staffed?mint:ivory,Right);
+            }
+            else if(staff==0)
+                Label(R(x+138,y+4,115,43),!staffed?"主岗空缺":!idle?"无闲农奴":$"派入 +{gain}",17,idle&&staffed?mint:coral,Center);
             if(staff>0)
             {
                 int bonus=SiteIncome(id)-SiteIncome(id,0,-staff);
-                bool staffed=M.MainWorkers(id)>0;
                 Label(R(x+139,y+4,124,43),staffed?$"+{bonus} {OutputUnit(id)}":"主岗空缺",17,staffed?mint:coral,Center);
             }
-            if(Over(R(x,y,391,51)))
+            if(Over(R(x+142,y,249,51)))
                 tooltip=$"每名助手使主岗基础产出提高 {TrialBalance.AidePercent}%，增量四舍五入。固定奖励不加成。";
             string price=grade==Manor.MaxLevel?"已满级":
                 (grade==0?"建造助手所":"升至"+Manor.Grade(grade+1))+$"  ·  {M.AideCost(id)} 金";
-            string hint=reason!=""?reason:M.MainWorkers(id)==0?"新增 1 个农奴岗，需有主岗人员才能增产":
-                $"新增 1 个农奴岗，派人后每月 +{SiteIncome(id,0,1)-SiteIncome(id)} {OutputUnit(id)}";
-            if(Button(R(x+14,y+53,grade==0?363:155,47),price,reason=="",reason=="",hint,17))
+            string hint=reason!=""?reason:!staffed?"只开一个农奴岗，主岗空缺时没有加成。":
+                !idle?"只开一个岗位。暂无闲置农奴，点「助手所」查找人手。":
+                $"只开一个农奴岗，手动派入后每月 +{gain} {OutputUnit(id)}。";
+            if(Button(R(x+14,y+53,grade==0?363:155,47),price,idle&&staffed&&staff==grade,reason=="",hint,17))
             {
                 if(M.BuildAideWing(id)) pending=grade==0?Cue.Build:Cue.Upgrade;
                 Feedback();
             }
             if(grade==0) return;
             string blocked=M.MoveReason(-1,0,id);
-            if(Button(R(x+179,y+53,92,47),"派入",false,blocked=="",blocked==""?"派入闲置农奴，Shift 补满":blocked,17))
+            string addHint=blocked==""?staffed?"派入闲置农奴，Shift 补满":"主岗空缺，派入后暂不增产。":
+                !idle && staff<grade?"暂无闲置农奴，点「助手所」查找人手。":blocked;
+            if(Button(R(x+179,y+53,92,47),"派入",staffed,blocked=="",addHint,17))
                 MoveWorker(-1,0,id,Event.current.shift);
             if(Button(R(x+281,y+53,96,47),"卸下",false,staff>0,"卸下 1 人，Shift 卸下本栋所有助手",17))
                 MoveWorker(id,0,-1,Event.current.shift);

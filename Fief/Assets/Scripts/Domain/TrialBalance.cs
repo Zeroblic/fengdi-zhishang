@@ -28,6 +28,13 @@ namespace Fief
 
         internal const int KeepCapacity = 40, CampCapacity = 20;
         internal const int BaseRecruits = 1, Training = 2;
+        // 守军被动试配。Chance 和 Penalty 用百分点，Taken / Damage 是最终倍率。
+        internal const int WestRaidChance = 40, CautiousTrickPenalty = 10;
+        internal const int ResoluteCollapseChance = 50, ResoluteOverwhelmedChance = 70;
+        internal const double LooseTaken = 1.10, EntrenchedFrontalTaken = .90;
+        internal const double EncirclerBypass = .20, RashCounterHit = 3, MarksmanDamage = 1.25;
+        internal const double AdaptedTaken = .85, ResilientTaken = .95;
+
         internal const int TroopsPerGold = 10, ExtraCostFactor = 2;
     }
 }

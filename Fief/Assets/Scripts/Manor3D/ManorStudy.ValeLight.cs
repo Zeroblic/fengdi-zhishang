@@ -79,7 +79,7 @@ namespace Fief
                     if(id is "Tripo D02" or "Tripo D06" or "Tripo L03" or "Tripo L04" or "Tripo V12" ||
                        id.StartsWith("Tripo Rock")) continue;
                 }
-                else if(mat!=wood && id is not ("Well court • market morning" or
+                else if(mat!=wood && mf.gameObject!=levee && id is not ("Well court • market morning" or
                     "Old boundaries" or "Ferry steps, clinker skiff and fingerpost" or "Leat sides")) continue;
                 Receive(mat,model && mat!=crossing ? 2 : 3);
                 var matrix=tr.localToWorldMatrix;

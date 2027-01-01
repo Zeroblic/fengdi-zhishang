@@ -51,7 +51,7 @@ namespace Fief
             Fill(R(r.x,r.y,4,r.height),tint);
             Label(R(48,218,198,26),M.Unified?"主线已完成":"主线任务",16,tint);
             Label(R(185,218,125,26),"行军图   Q  ›",16,muted,Right);
-            Label(R(48,242,192,39),chapter.JamLocked && !M.Unified?"抵御联军":LastExpedition?"第六地胜后禁攻":"统一完整领土",24,ivory,Left,true);
+            Label(R(48,242,192,39),JamAwaitingReports?"处理来报":chapter.JamLocked && !M.Unified?"抵御联军":"统一完整领土",24,ivory,Left,true);
             Label(R(227,242,81,39),$"{count} / 9",23,tint,Right);
             for(int i=0;i<District.Count;i++) Fill(R(48+29*i,288,25,6),i<count?mint:C(0x526153));
             if (Hit(r,"查看九片领土、进军方向和收复进度")) Show(Page.Frontier);
@@ -184,19 +184,13 @@ namespace Fief
 
         bool LastExpedition => chapter.IsJam && M.LandCount==5;
 
-        string SixthLandWarning(District target)
-        {
-            string others="";
-            for(int i=1;i<=District.Count;i++)
-                if(i!=target.Id && !M.Owns(i))
-                    others+=(others==""?"":"、")+chapter.Region(i).ShortName;
-            return $"胜后停止出征，{others}将联合外军攻庄。";
-        }
+        const string SixthLandWarning="此战若胜，将停止主动出征。";
+        string JamCampaignGoal => JamAwaitingReports?JamAfterWaves:"连胜五波并解决全部来报，余下三地归降。";
 
         string RegionTip(District a) => M.Owns(a.Id) ? a.Name+"  ·  已归属庄园" :
             chapter.JamLocked ? a.ShortName+"  ·  已加入联军，无法出征" :
             chapter.CanAttack(a.Id) ? a.ShortName+"  ·  "+a.Holder+"\n可攻 "+a.Estimate+"  ·  建造点 "+a.Plots+" 处"+
-                (LastExpedition?"\n"+SixthLandWarning(a):"") :
+                (LastExpedition?"\n"+SixthLandWarning:"") :
                 a.ShortName+" · "+a.Holder+" · 未接壤";
 
         void Border(District a)
@@ -293,7 +287,7 @@ namespace Fief
         void Campaign()
         {
             Head(R(169,98,1262,714),"统一完整领土",M.Unified?"主线完成   /   河湾重归一统":
-                chapter.JamLocked?"联军集结   /   停止出征":LastExpedition?"第六地   /   胜后停止出征":"主线任务   /   收复庄园外围的九片领土");
+                chapter.JamLocked?"主线任务   /   已停止主动出征":"主线任务   /   收复庄园外围的九片领土");
             Label(R(761,134,581,49),$"{NobleTitle.Name(chapter.Rank)}    已收复 {chapter.TerritoryGain} / 9    威望 {chapter.Prestige}    可战 {M.Troops} 人",22,gold,Right);
             for(int i=1;i<=District.Count;i++)
             {
@@ -321,15 +315,14 @@ namespace Fief
                 Label(R(r.x+53,r.y+8,119,35),a.Name,20,ivory,Left,true);
                 Label(R(r.x+5,r.y+43,164,30),own?$"建造点 {a.Plots} 处":a.Holder,17,muted,Center);
                 Label(R(r.x+2,r.y+72,170,34),own?"已收复":open?"可攻  "+a.Estimate:chapter.JamLocked?"已加入联军":"未接壤",17,accent,Center);
-                if(Hit(r,own?"查看已收复土地":chapter.JamLocked?"联军集结，无法出征":
-                    open && LastExpedition?SixthLandWarning(a):open?$"查看敌情  ·  建造点 {a.Plots} 处":"查看占领者及相邻路线"))
+                if(Hit(r,own?"查看已收复土地":chapter.JamLocked?"已停止主动出征":
+                    open && LastExpedition?SixthLandWarning:open?$"查看敌情  ·  建造点 {a.Plots} 处":"查看占领者及相邻路线"))
                 { Show(Page.Camp,i); return; }
             }
             Divide(213,690,1174);
             if(chapter.IsJam)
-                Label(R(214,704,924,77),M.Unified?"九区统一，晋升子爵。":chapter.JamLocked?
-                    "联军集结，不能主动出征。连胜五波并解决全部来报，余下三地归降。":
-                    "收复第一地、第四地时分别开启一场局势。\n收复第六地后立即停止出征，余下三地将联合外军攻庄。",19,LastExpedition?gold:ivory);
+                Label(R(214,704,924,77),M.Unified?"九区统一，晋升子爵。":chapter.JamLocked?JamCampaignGoal:
+                    LastExpedition?SixthLandWarning:"沿线接壤即可出征。点击据点查看军情，收复后可在当地建设。",19,LastExpedition?gold:ivory);
             else if(M.Unified)
             {
                 Label(R(214,704,672,77),"主线一已完成，解锁大地图。也可从庄园左侧的路牌进入。",20,mint);
@@ -349,7 +342,7 @@ namespace Fief
             bool arrivals=ready && (chapter.RewardFreemen(area)>0 || chapter.RewardSerfs(area.Id)>0);
             Label(R(568,arrivals?284:296,555,48),own?manorName:area.Holder,29,ivory,Left,true);
             string claim=own?$"建造点 {area.Plots} 处   ·   {area.Terrain}":ready?
-                $"敌军{area.Estimate}    /    我军 {M.Troops} 人":locked?"联军集结，无法主动出征。":"与已控制的土地接壤后，才能探明守军。";
+                $"敌军{area.Estimate}    /    我军 {M.Troops} 人":locked?"已停止主动出征。":"与已控制的土地接壤后，才能探明守军。";
             Label(R(568,arrivals?323:344,558,46),claim,20,own?mint:ready?coral:muted);
             if(arrivals) ArrivalPreview(R(568,365,558,34),area,false);
             Divide(470,405,658);
@@ -360,11 +353,11 @@ namespace Fief
             if(ready)
             {
                 Label(R(470,478,658,44),chapter.Spoils(area),chapter.IsJam?18:20,ivory);
-                Label(R(470,524,658,40),$"建造点 {area.Plots} 处"+(LastExpedition?"   ·   "+SixthLandWarning(area):""),
+                Label(R(470,524,658,40),$"建造点 {area.Plots} 处"+(LastExpedition?"   ·   "+SixthLandWarning:""),
                     LastExpedition?18:19,LastExpedition?gold:muted);
             }
             else Label(R(470,490,658,70),own?"选择地块查看建设情况，建造费用以金币支付。":
-                locked?"连胜五波并解决全部来报，余下三地归降。":"可在行军图中查看其他路线。",21,ivory);
+                locked?JamCampaignGoal:"可在行军图中查看其他路线。",21,ivory);
             Divide(470,582,658);
             if (Button(R(470,612,190,57),"行军图")) Show(Page.Frontier);
             if (own && area.Extra>=0)

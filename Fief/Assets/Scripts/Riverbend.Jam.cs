@@ -7,21 +7,30 @@ namespace Fief
         // 显示的是选中信件，守庄、失守和通关则始终看全局。切换信件不能推进月份。
         bool JamAlliance => chapter.IsJam && chapter.WorldStage==3 && chapter.JamStageOpen(3);
         int JamActiveCount => (chapter.JamStageOpen(1)?1:0) + (chapter.JamStageOpen(2)?1:0) + (chapter.JamStageOpen(3)?1:0);
+        bool JamAwaitingReports => chapter.JamWavesWon==5 && !chapter.WorldWon && !chapter.WorldLost;
+        const string JamAfterWaves = "五波已胜，仍有来报待处理。";
+
+        // 只为送达的信留位置。已结来报保留原位，悬停回看，不切换正在处理的信。
+        int JamLetterCount => chapter.JamReceived(3)?3:chapter.JamReceived(2)?2:chapter.JamReceived(1)?1:0;
+        Rect JamDispatchRect(int stage)
+        {
+            int count=JamLetterCount;
+            if(stage<1 || stage>count) return default;
+            return R(684+(2*stage-count-1)*123,201,232,52);
+        }
 
         void JamDispatches()
         {
             Panel(R(400,179,800,463));
-            for (int stage=1;stage<=3;stage++)
+            for (int stage=1;stage<=JamLetterCount;stage++)
             {
-                string name=stage switch { 1=>"河湾门户", 2=>"商道争夺", _=>"联军轮攻" };
-                int land=stage switch { 1=>1, 2=>4, _=>6 };
                 bool active=chapter.JamStageOpen(stage);
                 bool selected=chapter.WorldStage==stage;
-                string state=active ? (selected && chapter.Defending?"迎战":selected?"查看中":"来报") :
-                    M.LandCount>=land?"已解":$"{land}/9 开启";
-                string hint=active ? (chapter.Defending?"先打完当前守庄战":"翻阅来信，不影响其他局势") :
-                    M.LandCount>=land?chapter.WorldHistory(stage):$"收复第 {land} 片领地后开启";
-                if (Button(R(438+(stage-1)*246,201,232,52),$"{name}   ·   {state}",selected,
+                bool intercept=stage==2 && chapter.JamInterceptWindow;
+                string state=!active?"已解":intercept?"本月截击":selected && chapter.Defending?"迎战":selected?"查看中":"来报";
+                string hint=!active?chapter.WorldHistory(stage):chapter.Defending?"先打完当前守庄战":
+                    intercept?"仅本月可截击前锋":"翻阅来信";
+                if (Button(JamDispatchRect(stage),$"{chapter.JamPublicLabel(stage)}  ·  {state}",selected,
                     active && (!chapter.Defending || selected),hint,18) && !selected)
                     chapter.SelectJamStage(stage);
             }
@@ -62,8 +71,9 @@ namespace Fief
             Label(R(438,422,724,55),lost?chapter.WorldSummary:
                 $"余下三地归降，你已晋升{NobleTitle.Name(chapter.Rank)}。",22,lost?coral:mint,Center);
             Divide(444,486,712);
+            string defense=chapter.JamLocked?$"    ·    击退联军 {chapter.JamWavesWon}/5 波":"";
             Label(R(438,491,724,50),
-                $"收复 {M.LandCount}/9    ·    击退联军 {chapter.JamWavesWon}/5 波    ·    威望 {chapter.Prestige}",
+                $"收复 {M.LandCount}/9{defense}    ·    威望 {chapter.Prestige}",
                 20,gold,Center);
             if (Button(R(438,553,356,55),"重新开始",lost)) { StartGame(); return; }
             if (Button(R(806,553,356,55),"返回主菜单",!lost))

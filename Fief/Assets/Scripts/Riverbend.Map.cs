@@ -96,7 +96,7 @@ namespace Fief
             Label(R(193,145,530,50),"河  湾  庄  园       /       九 区 合 围",20,gold,Left,false,true);
             Label(R(92,205,645,151),"封地之上",118,ivory,Left,true,true);
             Divide(110,375,415);
-            Label(R(111,402,610,99),"初春，四位领民在等你的安排。\n收复六地，击退联军，让九区重归一统。",25,ivory,Left,false,true);
+            Label(R(111,402,610,99),"初春，四位领民在等你的安排。\n从一季春耕开始，让河湾九区重归一统。",25,ivory,Left,false,true);
             if(Button(R(111,553,297,67),"接 掌 庄 园",true,true,"",25,-2)) naming = true;
             if(Button(R(430,553,208,67),"读取存档",false,true,"查看自动档和手动档",23)) OpenFiles(false);
             if(Button(R(111,638,174,49),"玩法说明")) Show(Page.Help);
@@ -258,6 +258,7 @@ namespace Fief
             if(!Placing)
             {
                 if (M.FordOpen) DrawFord(false);
+                else if (chapter.FordFortified || chapter.LeveeRepaired) DrawFinishedFord();
                 FrontierLayer();
                 bool click=reviewClick || (e.type==EventType.MouseDown && e.button==0);
                 int labelId=usable ? LabelAtPointer() : -1;
@@ -459,16 +460,22 @@ namespace Fief
 
         void Task()
         {
-            if(lesson!=SpringStep.Off)
+            if(lesson is SpringStep.Zoom or SpringStep.Pan or SpringStep.Assign)
             {
                 if(CanTeachFarm) { SpringTask(); return; }
+                lesson=chapter.IsJam && M.SiteWorkers(4)>0 ? SpringStep.Study : SpringStep.Off;
+            }
+            if(lesson is SpringStep.Study or SpringStep.Aides)
+            {
+                if(chapter.WorldStage==0 && chapter.EventId==0 && chapter.Crisis==0)
+                { StudyTask(); return; }
                 lesson=SpringStep.Off;
             }
             string top,sub; Page action;
             if(chapter.WorldStage>0 && (!chapter.FreePlay || chapter.EventId==0))
             {
-                top=WorldHeading;
-                sub=chapter.EventId==2?"商队也已到达  ·  查看来信":WorldSubtitle;
+                top=chapter.JamInterceptWindow?"山口急报":WorldHeading;
+                sub=chapter.JamInterceptWindow?"仅本月可截击前锋  ·  G":chapter.EventId==2?"商队也已到达  ·  查看来信":WorldSubtitle;
                 action=Page.World;
             }
             else if(chapter.EventId>0) { top="商队驻足"; sub="有一封来信待答复"; action=Page.Decision; }
@@ -501,7 +508,11 @@ namespace Fief
             if (Hit(r,action==Page.World?"查看来报   G":action==Page.Prelude?"查看前奏":"查看事务"))
             {
                 if(action==Page.Site) OpenSite(M.Tents>0 && M.Level(7)==0 ? 7:9);
-                else Show(action);
+                else
+                {
+                    if(action==Page.World && chapter.JamInterceptWindow) chapter.SelectJamStage(2);
+                    Show(action);
+                }
             }
         }
         void Header()

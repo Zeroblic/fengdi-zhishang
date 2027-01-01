@@ -6,7 +6,7 @@ namespace Fief
     {
         static readonly Rect deck = new Rect(28,782,1262,99);
         static readonly Rect purchase = new Rect(1058,782,232,99);
-        static readonly string[] skills = { "耕种 · 助手", "耕种 · 经商 · 驻营", "经商 · 驻营 · 研究" };
+        static readonly string[] skills = { "耕种 · 去助手所帮工增产", "耕种 · 经商 · 驻营", "经商 · 驻营 · 研究" };
         static readonly Vector2[] workOffsets = {
             default, new(16,-86), new(136,-58), new(210,9), new(97,90),
             default, default, new(-121,-56), new(0,90), new(-127,35), new(28,-76)
@@ -51,11 +51,22 @@ namespace Fief
             bulk = shift;
         }
 
+        // 借用派工回执介绍增产途径。每栋只举一次例子，不要求先学科技或实际建造。
+        Manor aideHintOwner;
+        int aideHints;
         void MoveWorker(int from, int rank, int to, bool fill)
         {
             bool ok = M.Move(from, rank, to, fill);
             pending = !ok ? Cue.Unavailable : to < 0 ? Cue.Less : Cue.More;
-            Feedback();
+            if(!ok || !chapter.IsJam || rank==0 || !Manor.HasAideWing(to) || M.AideLevel(to)>0)
+            { Feedback(); return; }
+            if(aideHintOwner!=M) { aideHintOwner=M; aideHints=0; }
+            int bit=1<<to;
+            if((aideHints & bit)!=0) { Feedback(); return; }
+            aideHints|=bit;
+            string output=to==1?"科技":to==2?"训练":"收入";
+            string unit=to==1?"点":to==2?"人":"金";
+            Note(M.Message+$"\n点{M.SiteName(to)}建助手所，再派农奴：每月{output} {SiteIncome(to)} → {SiteIncome(to,0,1)} {unit}");
         }
 
         // Labels are also real drop targets. Spread them out when the village is small.
@@ -201,14 +212,16 @@ namespace Fief
                 Color accent=c==0?gold:c==1?mint:C(0xbaccef);
                 Fill(a,active?C(0x325748):C(0x102721,245));
                 Stroke(a,active?ivory:accent,active?2:1);
-                if(page==Page.None && lesson==SpringStep.Assign && !Placing && c==FarmRank)
+                if(page==Page.None && !Placing && ((lesson==SpringStep.Assign && c==FarmRank) || (c==2 && TeachNoble)))
                     Stroke(In(a,-4),gold,2);
                 Fill(R(a.x+1,a.y+1,4,97),accent);
                 Icon(c==0?0:c==1?4:6,a.x+27,a.y+31,.83f,accent);
                 Label(R(a.x+47,a.y+9,79,42),ranks[c],23,accent,Left,true);
                 Label(R(a.x+127,a.y+10,a.width-144,41),$"闲 {n}/{total}",19,n>0?ivory:muted,Right);
-                Label(R(a.x+17,a.y+54,a.width-34,33),M.LeveeOpen?skills[c]+" · 修堤":
-                    c==0 && M.FordOpen ? "耕种 · 助手 · 修拒马" : skills[c],17,muted);
+                string jobs=c==0 && M.LeveeOpen ? "耕种 · 助手增产 · 修堤" :
+                    c==0 && M.FordOpen ? "耕种 · 助手增产 · 修拒马" :
+                    M.LeveeOpen ? skills[c]+" · 修堤" : skills[c];
+                Label(R(a.x+17,a.y+54,a.width-34,33),jobs,17,muted);
                 if (Over(a) && !Holding)
                     tooltip=$"{ranks[c]}共 {M.Count(c)} 人 · 在岗 {total-n} · 拖 1 人，Shift 填满本栋";
             }
@@ -263,7 +276,8 @@ namespace Fief
                     }
                     Fill(a,allowed?(hot?C(0x276046):C(0x15392d)):C(0x1c2625,245));
                     Stroke(a,tint,hot?3:1.4f);
-                    if(lesson==SpringStep.Assign && i==4 && allowed) Stroke(In(a,-4),gold,2);
+                    if(allowed && ((lesson==SpringStep.Assign && i==4) || (i==1 && heldRank==2 && TeachNoble)))
+                        Stroke(In(a,-4),gold,2);
                     bool aide=Manor.IsAide(i,heldRank);
                     string state=allowed?(aide?"助手 ":"空 ")+M.Vacancies(i,heldRank):origin==i?"原岗":
                         aide?(M.AideLevel(i)==0?"无助手所":"助手已满"):M.Vacancies(i,heldRank)==0?"满岗":"不符";

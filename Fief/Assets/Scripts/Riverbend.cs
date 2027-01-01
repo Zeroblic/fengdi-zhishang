@@ -97,7 +97,9 @@ namespace Fief
             new[] { "界碑之外" }
         };
         readonly float[] borderSeconds = { 6, 5, 10, 8, 4, 3.5f };
-        enum StoryExit { Guide, Routes, Plot }
+        enum StoryExit { Guide, Routes, Plot, JamEnding }
+        // Only enter from a live victory, never from the result screen or a restored save.
+        bool JamVictory => chapter.IsJam && chapter.WorldWon;
         StoryExit storyExit;
         void BeginStory(StoryExit destination)
         {
@@ -125,7 +127,8 @@ namespace Fief
             {
                 if (skip || ++storyIndex == pages.Length)
                 {
-                    if (border) AfterPromotion(() => ShowVictoryDestination(storyExit == StoryExit.Plot));
+                    if (storyExit == StoryExit.JamEnding) Show(Page.World);
+                    else if (border) AfterPromotion(() => ShowVictoryDestination(storyExit == StoryExit.Plot));
                     else Show(Page.Guide);
                     return;
                 }
@@ -140,7 +143,12 @@ namespace Fief
             float edge = Mathf.Min(elapsed, durations[storyIndex]-elapsed);
             var white = new Color(1,1,1,Mathf.SmoothStep(0,1,edge/.8f));
             var lines = pages[storyIndex];
-            if (lines.Length == 1) Label(R(0,350,W,200),lines[0],112,white,Center,true);
+            if (lines.Length == 1)
+            {
+                bool ending = storyExit == StoryExit.JamEnding;
+                Label(R(0,ending ? 303 : 350,W,200),lines[0],112,white,Center,true);
+                if (ending) Label(R(0,498,W,76),"待续",40,white,Center,true);
+            }
             else
             {
                 float offsetY = border ? (3-lines.Length)*40 : 0;
@@ -171,6 +179,7 @@ namespace Fief
             }
             dragging = false;
             if (next == Page.Help || next == Page.Reset) returnPage = page;
+            if (next == Page.Help) SelectHelp((HelpTopic)index);
             if (next == Page.Study) BeginStudy(index);
             if (next == Page.Site) { selected = index; choice = index == 7 ? 0 : 1; }
             if (next == Page.Camp)
@@ -238,7 +247,9 @@ namespace Fief
             if (page == Page.QuitCheck) { Show(Page.Pause); return; }
             if (page == Page.Battle) { BattleBack(); return; }
             if (page == Page.World && WorldMustStay) return;
-            if (page == Page.Reset || page == Page.Help) { Show(returnPage); return; }
+            // 手册只盖在原页上。重新 Show 会把建筑切回主堡，或重置研究路线。
+            if (page == Page.Help) { page=returnPage; return; }
+            if (page == Page.Reset) { Show(returnPage); return; }
             if (page == Page.None && !cover) { Show(Page.Pause); return; }
             Show(Page.None);
         }
@@ -265,6 +276,7 @@ namespace Fief
             Note(chapter.EndMonth());
             Checkpoint();
             if (Season != old) seasonTime = Now;
+            if (JamVictory) { BeginStory(StoryExit.JamEnding); return; }
             AfterPromotion(() => Show(chapter.WorldAlarm || chapter.WorldDisaster ? Page.World :
                 chapter.Turn == 1 ? Page.Camp : chapter.EventId > 0 ? Page.Decision :
                 chapter.Crisis > 0 && chapter.Left == 2 ? Page.Danger : Page.None));

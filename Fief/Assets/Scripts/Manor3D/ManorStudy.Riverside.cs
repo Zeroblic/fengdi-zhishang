@@ -20,6 +20,64 @@ namespace Fief
 
         // Project the existing shore end of the pier with the same survey as the lots.
         Vector3 landing;
+        GameObject levee, barricades;
+
+        void SyncRiverWorks(Chapter chapter)
+        {
+            void Show(GameObject works,bool finished)
+            {
+                if (!works || works.activeSelf==finished) return;
+                works.SetActive(finished);
+                lightDirty=true;
+            }
+            Show(levee,chapter.LeveeRepaired);
+            Show(barricades,chapter.FordFortified);
+        }
+
+        // Reuse the local masonry and timbers. Leave the pier and boat clear;
+        // the embankment stays in place when the shoals are later barricaded.
+        void RiverWorks()
+        {
+            var wall=new Batch();
+            var stakes=new Batch();
+            var up=Vector3.up;
+            for (int side=-1;side<=1;side+=2)
+            {
+                Vector3 Bank(float d)
+                {
+                    float z=landing.z+side*d;
+                    return new Vector3(Waterline(z,-1),0,z);
+                }
+                var a=Bank(2);
+                var b=Bank(8);
+                var joint=(b-a).normalized*.035f;
+                for (int i=0;i<5;i++)
+                {
+                    var start=Vector3.Lerp(a,b,i/5f);
+                    var end=Vector3.Lerp(a,b,(i+1)/5f);
+                    wall.Board(start+up*.34f,end+up*.34f,1.08f,1.55f,Type*.68f);
+                    wall.Board(start+joint+up*1.23f,end-joint+up*1.23f,1.24f,.25f,
+                        Type*(i%2==0 ? 1f : .86f));
+                }
+
+                var across=Vector3.Cross(up,(b-a).normalized)*side;
+                a+=across*1.62f;
+                b+=across*1.62f;
+                stakes.Board(a+up*.92f,b+up*.92f,.31f,.31f,Type*.72f);
+                for (int i=0;i<5;i++)
+                {
+                    var foot=Vector3.Lerp(a,b,.08f+i*.21f);
+                    var arm=across*(i%2==0 ? .91f : -.91f);
+                    stakes.Board(foot-arm-up*.24f,foot+arm+up*2.08f,.27f,.27f,Type);
+                    stakes.Board(foot+arm+up*2.08f,foot+arm*1.14f+up*2.25f,.14f,.14f,Dye(0xffdc93));
+                }
+            }
+            levee=ShowMesh(wall.Bake("Repaired riverbank"),stone);
+            barricades=ShowMesh(stakes.Bake("Ford barricades"),wood);
+            levee.SetActive(false);
+            barricades.SetActive(false);
+        }
+
         internal Vector2 LandingOffset(Rect area)
         {
             var d=landing-Datum;
@@ -74,6 +132,7 @@ namespace Fief
             Vector3 Boat(float x,float y,float z)=>Dock(1.72f+x,y,z+.23f);
             skiff=Boat(0,0,0);
             landing=Dock(-4.4f,.57f,0);
+            if (integrated) RiverWorks();
             float Beam(float t)=>.046f+1.04f*(1-t*t)*(1-.13f*t);
             float Sheer(float t)=>.535f+.34f*t*t+.07f*t;
             Vector3 Rail(float t,float side,float level) =>

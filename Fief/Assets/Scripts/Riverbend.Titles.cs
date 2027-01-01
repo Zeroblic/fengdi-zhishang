@@ -142,21 +142,30 @@ namespace Fief
             if (chapter.IsJam)
             {
                 Label(R(785,119,520,73),"下一爵位   ·   子爵",25,gold,Right);
-                DrawTitleMeter(226,"主动收复",M.LandCount,6,"第六地收复后，余下三地联合外军。",false);
-                DrawTitleMeter(824,"守庄连胜",chapter.JamWavesWon,5,"联军集结后有四个月备战。",false);
-                for (int stage=1;stage<=3;stage++)
+                DrawTitleMeter(226,"收复领土",M.LandCount,District.Count,
+                    chapter.JamLocked?"已停止主动出征。":"按 Q 查看行军图与相邻领地。",false);
+                if(chapter.JamLocked)
+                    DrawTitleMeter(824,"击退联军",chapter.JamWavesWon,5,JamAwaitingReports?"已击退外军中军。":
+                        $"备战余 {chapter.JamMonthsLeft(3)} 个月，按 G 查看军情。",false);
+                else
+                    DrawTitleMeter(824,"在册兵力",M.Roster,M.TroopCap,$"可战 {M.Troops} 人    ·    养伤 {M.Wounded} 人",false);
+                int letters=JamLetterCount;
+                if (letters==0)
+                    Label(R(222,438,1156,77),"驿站平安，尚无来报。",22,muted,Center);
+                for (int stage=1;stage<=letters;stage++)
                 {
-                    int gate=stage==1?1:stage==2?4:6;
                     bool active=chapter.JamStageOpen(stage);
-                    bool started=M.LandCount>=gate;
-                    float y=355+stage*86-86;
+                    string detail=!active?chapter.WorldHistory(stage):stage==2 && chapter.JamInterceptWindow?
+                        "前锋落单，仅本月可截击。":"按 G 翻阅来报。";
+                    float y=355+(3-letters)*43+(stage-1)*86;
                     Fill(R(222,y,1156,77),C(0x1c332e));
-                    Label(R(249,y,205,77),$"第 {gate} 地",22,gold);
-                    Label(R(505,y,540,77),stage==1?"河湾门户":stage==2?"商道争夺":"联军轮攻",22,ivory);
-                    Label(R(1095,y,246,77),active?"处置中":started?"已解决":"待收复",22,active?gold:started?mint:muted,Right);
+                    Label(R(249,y,205,77),chapter.JamPublicLabel(stage),22,gold);
+                    Label(R(478,y,680,77),detail,20,ivory);
+                    Label(R(1174,y,167,77),active?"处置中":"已解决",22,active?gold:mint,Right);
                 }
                 Divide(222,641,1156);
-                Label(R(239,657,903,45),"解决全部三场局势，余下三地归降，晋升子爵。",22,ivory);
+                Label(R(239,657,903,45),chapter.JamLocked?JamCampaignGoal:
+                    "收复家族失地，让河湾九区重归一统。",22,ivory);
                 Label(R(239,706,903,41),$"现有威望 {chapter.Prestige}   ·   九区统一后，本次旅程结束。",19,muted);
                 if (Button(R(1152,683,197,55),"返回",true)) Close();
                 return;

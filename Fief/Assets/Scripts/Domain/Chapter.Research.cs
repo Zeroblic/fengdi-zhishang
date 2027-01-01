@@ -52,7 +52,7 @@ namespace Fief
                 3 => IsJam ? jam.First.RaidHeld : world.RaidHeld,
                 4 => Turn>=7,
                 5 => M.Level(0)>=2,
-                6 => IsJam ? jam.First.RiverGuard : world.RiverGuard,
+                6 => FordFortified,
                 _ => false
             };
         }

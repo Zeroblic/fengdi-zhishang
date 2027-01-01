@@ -47,8 +47,18 @@ namespace Fief
         WorldState JamAt(int stage) => stage switch {
             1 => jam.First, 2 => jam.Second, 3 => jam.Third, _ => null
         };
-        public bool JamStageOpen(int stage) => IsJam && !jam.Lost && !jam.Won
-            && JamAt(stage) is WorldState s && s.Stage == stage && stage > 0 && !s.Closed;
+        // A received letter can be shown in the journal, even after it closes.
+        // Its actual outcome stays internal until the scouts confirm it.
+        public bool JamReceived(int stage) => IsJam && stage > 0 && JamAt(stage)?.Stage == stage;
+        public bool JamStageOpen(int stage) => JamReceived(stage) && !jam.Lost && !jam.Won && !JamAt(stage).Closed;
+        public string JamPublicLabel(int stage)
+        {
+            if (!JamReceived(stage)) return "";
+            if (stage == 3 || Turn > JamAt(stage).Sign) return JamLabel(stage);
+            return stage == 1 ? "河湾来报" : "山道来报";
+        }
+        public bool JamInterceptWindow => JamStageOpen(2) && jam.Second.Kind == WorldKind.Pass &&
+            Turn == jam.Second.Sign + 1 && !jam.Second.Tried && !Defending;
         public int JamMonthsLeft(int stage) => JamStageOpen(stage) ? Math.Max(0, JamAt(stage).Outbreak - Turn) : 0;
         public string JamLabel(int stage) => !IsJam ? "" : JamAt(stage)?.Kind switch {
             WorldKind.Riders => "渡口夜骑", WorldKind.Flood => "洪峰分流",
@@ -80,6 +90,21 @@ namespace Fief
             return true;
         }
 
+        // The first two letters are confirmed the month AFTER Sign. Count
+        // playable months from confirmation; the coalition assembles immediately.
+        static int JamOutbreak(WorldKind kind, int sign) => kind switch
+        {
+            WorldKind.Siege => sign + 4,
+            WorldKind.Trade => sign + 1 + 4,
+            _ => sign + 1 + 5  // riders, flood or mountain pass
+        };
+
+        // v0.3.0–1 saved their exact deadlines in v12. Never reschedule a
+        // received letter on load; future letters always use the new window.
+        static bool ValidJamDeadline(WorldState s) =>
+            s.Outbreak == JamOutbreak(s.Kind, s.Sign) ||
+            (s.Kind != WorldKind.Siege && s.Outbreak == s.Sign + (s.Kind == WorldKind.Pass ? 4 : 3));
+
         void StartJamStage(int stage)
         {
             var s = JamAt(stage);
@@ -101,7 +126,7 @@ namespace Fief
                 // The levee and ford share a worksite. July is the first safe construction month.
                 if (s.Kind == WorldKind.Riders) s.Sign = Math.Max(Turn, 3);
             }
-            s.Outbreak = s.Sign + (s.Kind == WorldKind.Pass || stage == 3 ? 4 : 3);
+            s.Outbreak = JamOutbreak(s.Kind, s.Sign);
             s.Summary = stage == 3 ? "联军集结，停止出征。紧急法案已颁布。" : "新的来报已送达。";
             FocusJam(stage);
         }
@@ -178,7 +203,7 @@ namespace Fief
                 int sign = s.Kind == WorldKind.Riders ? Math.Max(3,s.Start) : s.Start;
                 int duration = s.Kind == WorldKind.Trade ? 3 : s.Kind == WorldKind.Flood ? 2 : 0;
                 if (!kind || s.Start < previous || s.Start > Turn || !s.Answered || s.Sign != sign ||
-                    s.Outbreak != sign + (s.Kind == WorldKind.Pass || i==3 ? 4 : 3) ||
+                    !ValidJamDeadline(s) ||
                     s.Closed && Turn < s.Outbreak || !s.Closed && Turn > s.Outbreak + duration ||
                     !s.Closed && duration > 0 && Turn == s.Outbreak + duration ||
                     duration > 0 && s.Progress != 0 ||

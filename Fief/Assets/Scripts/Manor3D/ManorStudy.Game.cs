@@ -63,7 +63,7 @@ namespace Fief
             lens.transform.position=Datum+new Vector3(-pan.x,0,pan.y/Sine)*m-lens.transform.forward*325;
         }
 
-        internal void Present(Manor manor,bool show,Rect area,float zoom,Vector2 pan){
+        internal void Present(Chapter chapter,bool show,Rect area,float zoom,Vector2 pan){
             if(show!=shown){
                 shown=show;
                 lens.cullingMask=show ? 1 : 0;
@@ -77,9 +77,10 @@ namespace Fief
             // demolition, reassignment, conquest, a fresh chapter and save loads.
             DisplayGlade(zoom);
             PaintForest();
-            SyncJobs(manor);
+            SyncJobs(chapter.M);
+            SyncRiverWorks(chapter);
             if(keepLight && !keepLight.IsCreated()) CastCourt(keepCourts[keepGrade-1]);
-            SyncFrontier(manor);
+            SyncFrontier(chapter.M);
             CastVale();
         }
 

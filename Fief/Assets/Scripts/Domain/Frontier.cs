@@ -2,9 +2,9 @@ using System;
 
 namespace Fief
 {
-    // Only outer garrisons carry these modifiers. World battles can borrow
-    // a field plan (including its terrain) without inheriting the garrison.
-    public enum GuardTrait { None, Ambusher, Resolute, Loose, Entrenched, Encircler, Cautious, Rash, Marksman, Versatile }
+    // World battles borrow tactics, never the region's passive. The final
+    // coalition army has its own explicit trait, independent of troop count.
+    public enum GuardTrait { None, Ambusher, Resolute, Loose, Entrenched, Encircler, Cautious, Rash, Marksman, Versatile, Resilient }
 
     // Combat ground is visible before deployment, unlike farmland fertility.
     // Timings are shared by all districts; only the tactics at each beat differ.
@@ -38,17 +38,19 @@ namespace Fief
         public readonly string Name, Holder, Battlefield, Cover, ShortName;
         public readonly FieldPlan Plan;
         public readonly GuardTrait Trait;
+        public string TraitName => Trait == GuardTrait.Resilient ? "坚韧" : Plan.Style;
         public string Briefing => Trait switch
         {
-            GuardTrait.Ambusher => "随时可能偷袭，林中异动就防守。",
-            GuardTrait.Resolute => "正面反击重，听见战吼就防守反击。",
-            GuardTrait.Loose => "箭前队形散，刚露缺口就奇袭。",
-            GuardTrait.Entrenched => "正面盾厚，侧翼露出时用奇袭。",
-            GuardTrait.Encircler => "两翼包抄，趁中路空虚强攻。",
-            GuardTrait.Cautious => "箭前换盾，趁新盾未立强攻。",
-            GuardTrait.Rash => "先锋冒进，及时防守可重创对手。",
-            GuardTrait.Marksman => "重箭齐射，放箭前务必防守。",
-            GuardTrait.Versatile => "猛冲就守，中路空就攻，露侧翼就袭。",
+            GuardTrait.Ambusher => "变招时更倾向于主动突袭。",
+            GuardTrait.Resolute => "兵力落后时也不易溃败。",
+            GuardTrait.Loose => "队形松散，受到的伤害提高。",
+            GuardTrait.Entrenched => "受到的正面进攻伤害降低。",
+            GuardTrait.Encircler => "我军近战防守时挡下的伤害减少。",
+            GuardTrait.Cautious => "我军奇袭更难得手。",
+            GuardTrait.Rash => "突袭或冲锋时更怕我军防守反击。",
+            GuardTrait.Marksman => "敌军齐射的伤害提高。",
+            GuardTrait.Versatile => "我军上轮最常用的战术，本轮伤害降低。",
+            GuardTrait.Resilient => "中军受到的所有伤害降低。",
             _ => Plan.Tactic
         };
         public int Plots => Extra < 0 ? 1 : 2;
@@ -89,8 +91,8 @@ namespace Fief
 
         // 局势的战场借用外围战法；不占地区编号、建造点或邻接关系。
         internal static District WorldBattle(string name, string holder, string field, string cover,
-            int troops, FieldPlan plan, bool defense) =>
-            new District(0,name,name,holder,field,cover,troops,0,-1,0,0,0,0,plan,defense:defense);
+            int troops, FieldPlan plan, bool defense, GuardTrait trait=GuardTrait.None) =>
+            new District(0,name,name,holder,field,cover,troops,0,-1,0,0,0,0,plan,trait:trait,defense:defense);
 
         // Trial values: fixed armies, no scaling with month or player strength.
         static readonly District[] list = {

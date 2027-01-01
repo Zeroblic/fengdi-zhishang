@@ -13,7 +13,7 @@ public static class ChapterChecks
         count = 0;
         EastBank();
         OrdersAndRetreat();
-        AlertDeadlines();
+        OrderDeadlines();
         VolleyAndRematch();
         VolleyConsequences();
         VolleyIncidents();
@@ -60,14 +60,14 @@ public static class ChapterChecks
             int before = ch.ProjectedFood, stock = m.Food, population = m.Population, prestige = ch.Prestige;
             Check(ch.Attack() && !m.Reclaimed && ch.StartBattle(Order.Attack, 0), "no instant capture");
             ch.AdvanceBattle(20);
-            Check(ch.Fight.Won && ch.Fight.Tick == (early ? 35 : 32) && ch.Fight.EnemyFactor == 0
-                && ch.Fight.Losses == 5 && ch.Fight.EnemyLosses == 6, "victory and direct casualties");
-            Check(ch.Fight.Wounded == 4 && ch.Fight.Killed == 1 && ch.Fight.EnemyWounded == 2
+            Check(ch.Fight.Won && ch.Fight.Tick == (early ? 30 : 29) && ch.Fight.EnemyFactor == 0
+                && ch.Fight.Losses == (early ? 5 : 4) && ch.Fight.EnemyLosses == 6, "victory and direct casualties");
+            Check(ch.Fight.Wounded == (early ? 4 : 3) && ch.Fight.Killed == 1 && ch.Fight.EnemyWounded == 2
                 && ch.Fight.EnemyKilled == 4, "winner and loser split; half a wound rounds up");
             ch.AdvanceBattle(60);
             Check(!ch.Attack() && ch.RaidLoss == 0 && ch.ProjectedFood == before + 16 && m.Food == stock + 6
                 && ch.LocalPrestige == 1 && ch.Prestige == prestige + 1 && ch.TerritoryGain == 1, "single reward and immediate end to raids");
-            Check(m.Population == population && m.Troops == ch.Fight.Army - 5 && m.Wounded == 4
+            Check(m.Population == population && m.Troops == ch.Fight.Army - ch.Fight.Losses && m.Wounded == ch.Fight.Wounded
                 && m.Roster == ch.Fight.Army - 1, "pay casualties once, not from residents");
             Check(m.Build(site, true) && m.Slots(0) == 2 && m.Demolish(site), "new field");
             Check(m.Build(site, false) && m.HousingCap == 21, "rebuild as house");
@@ -98,7 +98,7 @@ public static class ChapterChecks
         Check(f.Tick == 0 && f.TrickRolls == 0, "switching is not a strike");
         ch.SelectOrder(Order.Trick, 100.5);
         Check(f.Tick == 1 && f.Last == Order.Guard && f.Selected == Order.Trick
-            && f.Power == 88.5 && f.EnemyPower == 89, "tick precedes coincident input");
+            && f.Power == 88.5 && Near(f.EnemyPower,88.9), "tick precedes coincident input");
         ch.AdvanceBattle(101.5);
         Check(f.Tick == 3 && f.TrickRolls == 2, "persist order and roll once per active tick");
         ch.SelectOrder(Order.Attack, 101.6);
@@ -116,39 +116,35 @@ public static class ChapterChecks
             && ch.LocalPrestige == 0 && ch.Prestige == prestige && ch.TerritoryGain == 0, "retreat costs troops, pays no reward");
     }
 
-    static void AlertDeadlines()
+    static void OrderDeadlines()
     {
-        // 同一开场模拟长帧：第 5 拍等到真正展示再计时，重绘不能续期。
+        // 长帧跨过旧的第 5 拍提示点，战斗不等渲染，齐射和变招仍按原节奏结算。
+        var delayed = East(6,7);
+        delayed.AdvanceBattle(6.25);
+        Check(delayed.Fight.Tick == 12 && Near(delayed.Fight.NextTime,6.5) &&
+            delayed.Fight.History[7].Volley && delayed.Fight.Intent == BattleEvent.Bulwark, "uninterrupted catch-up");
         foreach(bool onTime in new[]{true,false})
         {
             var ch = East(6,7);
             var f = ch.Fight;
-            f.RequireAlertDisplay();
-            Check(!f.ShowAlert(0), "no warning in the opening clash");
-            ch.AdvanceBattle(6);
-            Check(f.Tick == 4 && f.Alert == TraitAlert.Gap && f.AlertOrder == Order.Trick,
-                "catch-up stops before an unseen gap");
-            ch.AdvanceBattle(6.25);
-            Check(f.Tick == 4 && f.ShowAlert(6.25) && !f.ShowAlert(6.5) && Near(f.NextTime,6.75),
-                "one full beat from the first displayed frame");
+            ch.AdvanceBattle(2);
             double power = f.EnemyPower, scale = f.ArmyFactor;
-            ch.SelectOrder(Order.Trick,onTime ? 6.749 : 6.751);
+            ch.SelectOrder(Order.Trick,onTime ? 2.499 : 2.5);
             Check(f.Tick == (onTime ? 4 : 5), "deadline is resolved before accepting late input");
-            ch.AdvanceBattle(6.8);
+            ch.AdvanceBattle(2.6);
             var sample = f.History[4];
-            Check(f.Tick == 5 && sample.Alert == TraitAlert.Gap && sample.AlertOrder == Order.Trick
+            Check(f.Tick == 5 && sample.Event == BattleEvent.LooseRanks
                 && sample.Used == (onTime ? Order.Trick : Order.Attack) && sample.TrickWorked == onTime
-                && Near(power-sample.Theirs,(onTime ? 8 : 2)*scale) && f.Alert == TraitAlert.None,
-                "gap settles once, with the committed order");
+                && Near(power-sample.Theirs,(onTime ? 6 : 2)*1.1*scale),
+                "same passive multiplier on both committed orders");
         }
-        // 正常的无界面推演不等渲染；挑选正确战术也不保证得手。
         var miss = East(6,39);
         miss.SelectOrder(Order.Trick,2);
         var battle = miss.Fight;
-        double enemy = battle.EnemyPower-battle.ArmyFactor, ours = battle.Power-3*battle.EnemyFactor;
+        double enemy = battle.EnemyPower-1.1*battle.ArmyFactor, ours = battle.Power-3*battle.EnemyFactor;
         miss.AdvanceBattle(2.5);
-        Check(battle.Tick == 5 && battle.History[4].Alert == TraitAlert.Gap && !battle.History[4].TrickWorked &&
-            Near(battle.EnemyPower,enemy) && Near(battle.Power,ours), "missed gap keeps raid risk");
+        Check(battle.Tick == 5 && !battle.History[4].TrickWorked &&
+            Near(battle.EnemyPower,enemy) && Near(battle.Power,ours), "failed raid keeps the usual risk");
     }
 
     static void VolleyAndRematch()
@@ -160,19 +156,19 @@ public static class ChapterChecks
         Check(ch.M.Dismiss(1) && ch.Attack() && ch.StartBattle(Order.Attack, 0), "five attackers");
         ch.AdvanceBattle(30);
         var f = ch.Fight;
-        Check(f.Result == Outcome.Defeat && f.ArmyFactor == 0 && Near(f.EnemyPower,14.1190210665) && f.Tick == 33,
+        Check(f.Result == Outcome.Defeat && f.ArmyFactor == 0 && Near(f.EnemyPower,4.8597472762) && f.Tick == 34,
             "five attackers fall short at east bank");
         var h = f.History;
-        Check(h[0].Event == BattleEvent.Clash && Near(h[0].Theirs,90-3.5*.95) && h[0].Ours == 72, "clash strengthens both attacks");
-        Check(Near(h[0].Theirs-h[1].Theirs,3.5*.94) && Near(h[0].Ours-h[1].Ours,3*Scale(86.675)),
+        Check(h[0].Event == BattleEvent.Clash && Near(h[0].Theirs,90-3.5*1.1*.95) && h[0].Ours == 72, "clash strengthens both attacks");
+        Check(Near(h[0].Theirs-h[1].Theirs,3.5*1.1*.94) && Near(h[0].Ours-h[1].Ours,3*Scale(h[0].Theirs)),
             "both sides weaken from the same pre-hit snapshot");
-        Check(h[4].Event == BattleEvent.LooseRanks && Near(h[3].Theirs-h[4].Theirs,2*Scale(h[3].Ours))
-            && Near(h[3].Ours-h[4].Ours,2*Scale(h[3].Theirs)), "loose ranks keep the old frontal exchange");
+        Check(h[4].Event == BattleEvent.LooseRanks && Near(h[3].Theirs-h[4].Theirs,2.2*Scale(h[3].Ours))
+            && Near(h[3].Ours-h[4].Ours,2*Scale(h[3].Theirs)), "loose ranks increase damage taken, not damage dealt");
         Check(h[7].Volley && Near(h[6].Ours-h[7].Ours,6*Scale(h[6].Theirs)) && h[8].Event == BattleEvent.Brace, "volley and brace recorded");
-        Check(h[12].Event == BattleEvent.Charge && Near(h[11].Theirs-h[12].Theirs,3.5*Scale(h[11].Ours)), "charge strengthens attack");
+        Check(h[12].Event == BattleEvent.Charge && Near(h[11].Theirs-h[12].Theirs,3.85*Scale(h[11].Ours)), "charge strengthens attack");
         Check(h[28].Event == BattleEvent.Rout && h[28].Cause == BattleCause.Weakened
             && Near(h[27].Ours-h[28].Ours,1.5*Scale(h[27].Theirs)) && h[28].Theirs > 0, "local rout weakens counterattack without instant victory");
-        Check(f.Losses == 5 && f.Wounded == 1 && f.Killed == 4 && f.EnemyWounded == 4 && f.EnemyKilled == 1,
+        Check(f.Losses == 5 && f.Wounded == 1 && f.Killed == 4 && f.EnemyWounded == 5 && f.EnemyKilled == 1,
             "defeated and defending forces use opposite wound shares");
         Check(ch.M.Troops == 0 && ch.M.Wounded == 1 && ch.M.Roster == 1 && !ch.M.CanBuild(Manor.EastBank) && ch.Attack() && ch.Turn == 2
             && ch.Fight.Result == Outcome.Empty && !ch.StartBattle(Order.Attack,0) && ch.Fight.EnemyPower == 90,
@@ -197,11 +193,14 @@ public static class ChapterChecks
             }
         }
         ch.AdvanceBattle(30);
-        Check(ch.Fight.Won && ch.Fight.Tick == 40 && Near(ch.Fight.Power,1.3345370620), "timed guard and raids win");
-        Check(ch.M.Reclaimed && ch.Fight.Losses == 5 && ch.M.Troops == 0 && ch.M.Wounded == 4,
+        Check(ch.Fight.Won && ch.Fight.Tick == 35 && Near(ch.Fight.Power,12.6981811726), "timed guard and raids win");
+        ch = At(2);
+        Check(ch.M.Dismiss(1) && ch.Attack() && ch.StartBattle(Order.Attack, 0), "five vs six, close victory");
+        ch.AdvanceBattle(30);
+        Check(ch.Fight.Won && ch.M.Reclaimed && ch.Fight.Losses == 5 && ch.M.Troops == 0 && ch.M.Wounded == 4,
             "rounding can exhaust a victorious force without reversing victory");
 
-        ch = At(2,seed:4);
+        ch = At(2,seed:22);
         Check(ch.M.Dismiss(1) && ch.Attack() && ch.StartBattle(Order.Attack, 0), "guard only beats three to eight");
         ch.SelectOrder(Order.Guard, 1);
         ch.SelectOrder(Order.Attack, 4);
@@ -237,15 +236,17 @@ public static class ChapterChecks
                     && h[i].Cause == (block ? BattleCause.Blocked : BattleCause.Hit)
                     && h[i+4].Event == pursuit && h[i+4].Cause == cause, "both four-beat windows locked");
             Check(!h[8].TrickWorked && h[9].TrickWorked && f.TrickRolls == tricks, "balanced pair before fallback");
-            // 第二轮不挡箭，窗口全防；无上轮奇袭遗留。第 29 拍后即使跨过三分之一也不改判。
+            // 第二轮不挡箭，窗口全防。首轮挡过箭的两局已压到三分之一，另一路在第 29～32 拍才跨线，不能中途改判。
             ch.SelectOrder(Order.Attack,11.5);
             ch.SelectOrder(Order.Guard,12);
             ch.SelectOrder(Order.Attack,14);
             ch.AdvanceBattle(16);
+            var next = block ? BattleEvent.Rout : BattleEvent.Standoff;
             Check(h[24].Event == BattleEvent.Feint && h[24].Cause == BattleCause.Hit
-                && h[27].Theirs > 30 && h[28].Event == BattleEvent.Standoff
-                && h[31].Event == BattleEvent.Standoff && h[31].Cause == BattleCause.Regroup
-                && f.Cause == BattleCause.Adapted, "reset at next volley and lock standoff");
+                && (h[27].Theirs <= 30) == block && h[31].Theirs < 30
+                && h[28].Event == next && h[31].Event == next
+                && h[31].Cause == (block ? BattleCause.Weakened : BattleCause.Regroup)
+                && f.Cause == BattleCause.Adapted, "reset at next volley and lock pursuit");
             return f;
         }
         var good = RunWindow(true,4);
@@ -256,7 +257,7 @@ public static class ChapterChecks
             "guarded ambush reverses the trade");
         var b = bad.History;
         Check(Near(b[11].Ours-b[12].Ours,3*(.7+b[11].Theirs/300))
-            && Near(b[11].Theirs-b[12].Theirs,3*(.7+b[11].Ours/300)), "exposed increases incoming only");
+            && Near(b[11].Theirs-b[12].Theirs,3.3*(.7+b[11].Ours/300)), "exposed increases incoming only");
         Check(good.Power == replay.Power && good.EnemyPower == replay.EnemyPower && good.TrickRolls == replay.TrickRolls,
             "frame catch-up matches per-beat input");
         UnityEngine.Debug.Log($"[Fief] East 6v6 at 8s (ours/enemy): guard {good.History[15].Ours:F2}/{good.History[15].Theirs:F2}, attack {b[15].Ours:F2}/{b[15].Theirs:F2}");
@@ -281,7 +282,7 @@ public static class ChapterChecks
             ch.SelectOrder(blocked ? Order.Guard : Order.Attack,3.5);
             ch.AdvanceBattle(4);
             Check(f.Situation == expected && f.TrickChance == chance && f.ResponseBeatsLeft == 4, $"incident {expected}");
-            double ours = f.Power-taken*f.EnemyFactor, theirs = f.EnemyPower-dealt*f.ArmyFactor;
+            double ours = f.Power-taken*f.EnemyFactor, theirs = f.EnemyPower-dealt*1.1*f.ArmyFactor;
             ch.SelectOrder(Order.Trick,4);
             ch.SelectOrder(order,4.1);
             ch.AdvanceBattle(4.5);
@@ -344,11 +345,11 @@ public static class ChapterChecks
 
     static void CounterOrders()
     {
-        // 东岸守军是弱方时，首掷 84/85、94/95；换成我军处于劣势，仍用 74/75、89/90。
-        Check(East(11,43).Fight.Situation == BattleEvent.Clash && East(12,43).Fight.Situation == BattleEvent.EnemyCollapse
-            && East(12,173).Fight.Situation == BattleEvent.Clash, "loose ranks: 2x odds, 85 percent");
-        Check(East(18,3).Fight.Situation == BattleEvent.EnemyCollapse && East(18,64).Fight.Situation == BattleEvent.Clash,
-            "loose ranks: 3x odds, 95 percent");
+        // 东岸双方都用普通溃败概率；首掷分别卡在 74/75、89/90。
+        Check(East(11,14).Fight.Situation == BattleEvent.Clash && East(12,14).Fight.Situation == BattleEvent.EnemyCollapse
+            && East(12,39).Fight.Situation == BattleEvent.Clash, "ordinary 2x odds, 75 percent");
+        Check(East(18,41).Fight.Situation == BattleEvent.EnemyCollapse && East(18,66).Fight.Situation == BattleEvent.Clash,
+            "ordinary 3x odds, 90 percent");
         Check(East(3,14).Fight.Situation == BattleEvent.OurCollapse && East(3,39).Fight.Situation == BattleEvent.Clash,
             "loose ranks do not affect our 2x odds");
         Check(East(3,41).Fight.Situation == BattleEvent.Clash && East(2,41).Fight.Situation == BattleEvent.OurCollapse
@@ -357,7 +358,7 @@ public static class ChapterChecks
         var strong = East(12,14);
         strong.AdvanceBattle(2);
         var f = strong.Fight;
-        Check(f.Power == f.StartPower && Near(f.EnemyPower,90-4*4.5*1.5) && f.Situation == BattleEvent.LooseRanks
+        Check(f.Power == f.StartPower && Near(f.EnemyPower,90-4*4.5*1.5*1.1) && f.Situation == BattleEvent.LooseRanks
             && f.History[3].Cause == BattleCause.Outnumbered, "four pursuit hits then terrain resumes");
         var weak = East(3,14,Order.Trick);
         weak.SelectOrder(Order.Guard,.5);
@@ -369,7 +370,7 @@ public static class ChapterChecks
             "collapse: no trick roll, guard still mitigates, retreat works");
 
         // 第 16 拍双方有效兵力已超过两倍，但 8 人局的差额还不到 3 人。
-        var close = East(8,7);
+        var close = East(8,0);
         close.AdvanceBattle(8);
         f = close.Fight;
         Check(f.Power > 2*f.EnemyPower && f.Power-f.EnemyPower < 45 && f.Situation == BattleEvent.Bulwark,
@@ -402,7 +403,7 @@ public static class ChapterChecks
             ch.SelectOrder(response,8);
             Check(!fight.Intent.HasValue && fight.Situation == expected && fight.Cause == BattleCause.Adapted,
                 "enemy executes forecast: "+expected);
-            double ours = fight.Power-taken*fight.EnemyFactor, theirs = fight.EnemyPower-dealt*fight.ArmyFactor;
+            double ours = fight.Power-taken*fight.EnemyFactor, theirs = fight.EnemyPower-dealt*1.1*fight.ArmyFactor;
             ch.AdvanceBattle(10);
             Check(Near(fight.History[16].Ours,ours) && Near(fight.History[16].Theirs,theirs)
                 && fight.History[19].Event == expected && fight.Situation == BattleEvent.LooseRanks,
@@ -447,38 +448,37 @@ public static class ChapterChecks
                 && Near(h[6].Ours-h[7].Ours,6*LakeFactor(h[6].Theirs)), "scaled attack, incoming volley and duration");
             return f;
         }
-        // 种子 17 前三轮均是暮湖强袭。27 人只攻会败，按预警换招则可取胜。
-        Race(27,4.9-40.0/21,93,false);
-        var respond=Sortie(27,Order.Attack);
-        var fight=respond.Fight;
-        while (!fight.Finished && fight.Tick<240)
-        {
-            respond.SelectOrder(fight.Alert==TraitAlert.None ? Order.Attack : fight.AlertOrder, fight.NextTime-.1);
-            respond.AdvanceBattle(fight.NextTime);
-        }
-        Check(fight.Won && fight.Tick==82 && fight.Losses==20,"27v28: responding to alerts reverses defeat");
-        var equal = Race(28,defender,97);
-        var larger = Race(40,4.9-40.0/34,36);
-        Check(equal.Losses == 26 && larger.Losses == 10 && larger.Tick < equal.Tick, "faster win with fewer casualties");
-        Check(equal.Wounded == 20 && equal.Killed == 6 && equal.EnemyWounded == 7 && equal.EnemyKilled == 21,
-            "26 winner casualties split 20/6, 28 loser casualties split 7/21");
+        // 种子 17：整场只攻，暮湖从第二轮开始针对进攻。
+        Race(27,4.9-40.0/21,102,false);
+        var equal = Race(28,defender,111);
+        var larger = Race(40,4.9-40.0/34,40);
+        Check(equal.Losses == 27 && larger.Losses == 10 && larger.Tick < equal.Tick, "faster win with fewer casualties");
+        Check(equal.Wounded == 20 && equal.Killed == 7 && equal.EnemyWounded == 7 && equal.EnemyKilled == 21,
+            "27 winner casualties split 20/7, 28 loser casualties split 7/21");
         var first = equal.History[0];
         var second = equal.History[1];
         Check(Near(first.Ours-second.Ours,3*LakeFactor(first.Theirs))
             && Near(first.Theirs-second.Theirs,3.5*LakeFactor(first.Ours)), "both large armies weaken on next beat");
         UnityEngine.Debug.Log($"[Fief] Lake attack only: 28v28 {equal.Tick*Skirmish.Step}s, 40v28 {larger.Tick*Skirmish.Step}s");
 
-        var rush = Sortie(26,Order.Attack);
-        var timed = Sortie(26,Order.Attack);
-        rush.AdvanceBattle(120);
+        var timed = Sortie(27,Order.Attack);
         for (int secondAt=4; secondAt<=120 && !timed.Fight.Finished; secondAt+=8)
         {
             timed.SelectOrder(Order.Guard,secondAt-.1);
             timed.SelectOrder(Order.Attack,secondAt);
         }
-        Check(rush.Fight.Result==Outcome.Defeat && rush.Fight.Tick==79 && rush.Fight.Losses==26
-            && timed.Fight.Won && timed.Fight.Tick==107 && timed.Fight.Losses==26
-            && timed.Fight.History[40].Event==BattleEvent.ShieldGap, "26v28: guarding volleys opens a gap and reverses defeat");
+        Check(timed.Fight.Won && timed.Fight.Tick==94 && timed.Fight.Losses==21
+            && timed.Fight.History[40].Event==BattleEvent.ShieldGap, "27v28: guarding volleys opens a gap and reverses defeat");
+        var respond=Sortie(27,Order.Attack);
+        var fight=respond.Fight;
+        while (!fight.Finished && fight.Tick<240)
+        {
+            var order=fight.VolleyIn==1 ? Order.Guard :
+                fight.Tick>=16 && fight.Tick%16<4 ? Order.Trick : Order.Attack;
+            respond.SelectOrder(order, fight.NextTime-.1);
+            respond.AdvanceBattle(fight.NextTime);
+        }
+        Check(fight.Won && fight.Tick==70 && fight.Losses==16,"27v28: also switching orders at round start saves troops");
         var retreat = Sortie(28,Order.Attack);
         retreat.HoldRetreat(true,15);
         retreat.AdvanceBattle(16);
@@ -519,7 +519,7 @@ public static class ChapterChecks
         Check(ch.Fight.Won && ch.Fight.UpkeepBefore == 2 && ch.M.Troops == 10 && ch.M.Wounded == 2 && ch.M.Upkeep == 2, "wounded remain on payroll");
         Check(ch.M.Dismiss(2) && ch.M.Wounded == 0 && ch.M.Troops == 10 && ch.M.Upkeep == 1,
             "dismissing the wounded crosses upkeep threshold");
-        ch = At(4, reserve: 30, seed:7);
+        ch = At(4, reserve: 30, seed:0);
         Check(ch.M.Dismiss(1) && ch.Attack() && ch.StartBattle(Order.Attack, 0), "eleven soldiers");
         ch.AdvanceBattle(30);
         Check(ch.Fight.Won && ch.Fight.UpkeepBefore == 2 && ch.M.Troops == 8 && ch.M.Wounded == 2
