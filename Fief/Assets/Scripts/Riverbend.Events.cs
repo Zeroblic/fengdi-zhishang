@@ -45,9 +45,9 @@ namespace Fief
             if(M.SnowSaved>0) uses+=$"，雪窖省 {M.SnowSaved}";
             string events="";
             if(flood>0) events=$"决口损失 {flood} 粮";
-            if(chapter.WinterLoss>0) events=$"霜冻减产 {chapter.WinterLoss} 粮";
-            if(chapter.WinterSaved>0) events=$"耐寒麦种抵消霜损 {chapter.WinterSaved} 粮";
-            if(chapter.WorldFoodLoss>0) events=(chapter.World==WorldKind.Famine?"荒年减产":"洪水冲走")+$" {chapter.WorldFoodLoss} 粮";
+            if(chapter.WinterLoss>0) events+=(events==""?"":"，")+$"霜冻减产 {chapter.WinterLoss} 粮";
+            if(chapter.WinterSaved>0) events+=(events==""?"":"，")+$"耐寒麦种抵消霜损 {chapter.WinterSaved} 粮";
+            if(chapter.WorldFoodLoss>0) events+=(events==""?"":"，")+(chapter.World==WorldKind.Famine?"荒年减产":"洪水冲走")+$" {chapter.WorldFoodLoss} 粮";
             if(chapter.RaidLoss>0) events+=(events==""?"":"，")+$"贼寇劫走 {chapter.RaidLoss} 粮";
             return sources+"。\n"+uses+"。"+(events==""?"":"\n"+events+"。");
         }
@@ -60,17 +60,9 @@ namespace Fief
             string costs=M.Upkeep>0?$"在册 {M.Roster} 人，军费 {M.Upkeep} 金":"本月无需支付军费";
             if(M.UpkeepSaved>0) costs+=$"（稽核省 {M.UpkeepSaved} 金）";
             if(overdue>0) costs+=$"。\n赈济逾期损失 {overdue} 金";
-            if(chapter.WorldGoldLoss>0)
-            {
-                if(chapter.World==WorldKind.Trade)
-                    income=$"路阻，货款 {trade} 金实收 {trade-chapter.WorldGoldLoss} 金，";
-                else costs+=$"。\n商栈受淹损失 {chapter.WorldGoldLoss} 金";
-            }
-            if(M.CropIncome>0)
-            {
-                int received=chapter.World==WorldKind.Trade?trade-chapter.WorldGoldLoss:trade;
-                income=$"经商实收 {received} 金，商田 {M.CropIncome} 金，";
-            }
+            if(chapter.TradeInterrupted) income=$"路阻，货款 {trade} 金实收 {trade-chapter.TradeDamage} 金，";
+            if(chapter.FloodGoldDamage>0) costs+=$"。\n商栈受淹损失 {chapter.FloodGoldDamage} 金";
+            if(M.CropIncome>0) income+=$"商田 {M.CropIncome} 金，";
             return income+$"收取庄租 {TrialBalance.Rent} 金。\n"+costs+"。";
         }
 
@@ -118,6 +110,14 @@ namespace Fief
             Stroke(R(430,598,740,86),rule);
             Icon(6,463,641,1.12f,gold);
             var action=R(938,613,218,56);
+            if(chapter.IsJam)
+            {
+                Label(R(498,606,429,36),$"{title}   ·   已收复 {M.LandCount}/9",21,gold);
+                Label(R(498,641,429,34),chapter.JamLocked?
+                    $"外围禁攻，已击退 {chapter.JamWavesWon}/5 波联军。":"收复六地后，余下三地将与外军联合来袭。",17,muted);
+                if(Button(action,chapter.JamLocked?"查看来报  G":"查看行军图  Q")) Show(chapter.JamLocked?Page.World:Page.Frontier);
+                return;
+            }
             if(level>=Manor.MaxLevel)
             {
                 Label(R(498,606,429,36),$"{title}    ·    贵族 {M.Count(2)} 人，{M.Waiting(2)} 人等房",21,gold);
@@ -239,12 +239,18 @@ namespace Fief
         }
         void Camp()
         {
-            if (campId!=District.East || M.Owns(campId)) { DistrictIntel(District.At(campId)); return; }
-            var east=District.At(campId);
+            var east=chapter.Region(campId);
+            if (campId!=District.East || !chapter.CanAttack(campId)) { DistrictIntel(east); return; }
             Head(R(432,282,736,407),chapter.Threat?"贼寇拦下了运粮车":"东岸林间的炊烟","管家来报   /   东岸贼寇营地");
-            Label(R(470,407,660,58),chapter.Threat?$"每月粮食 −{chapter.RaidLoss}":"东岸贼寇已扎营，尚未出动。",24,chapter.Threat?coral:ivory);
-            Label(R(470,482,462,62),$"敌军{east.Estimate}    /    我军 {M.Troops} 人",22,ivory);
-            Label(R(932,482,196,62),$"建造点 {east.Plots} 处",20,muted,Right);
+            Label(R(470,chapter.IsJam?391:407,660,58),chapter.Threat?$"每月粮食 −{chapter.RaidLoss}":"东岸贼寇已扎营，尚未出动。",24,chapter.Threat?coral:ivory);
+            int y=chapter.IsJam?440:482;
+            Label(R(470,y,462,62),$"敌军{east.Estimate}    /    我军 {M.Troops} 人",22,ivory);
+            Label(R(932,y,196,62),$"建造点 {east.Plots} 处",20,muted,Right);
+            if(chapter.IsJam)
+            {
+                ArrivalPreview(R(470,501,658,63),east);
+                if(LastExpedition) Label(R(470,531,658,33),SixthLandWarning(east),18,gold);
+            }
             Divide(470,570,658);
             if(Button(R(470,599,318,57),"稍后处理")) Close();
             if(Button(R(810,599,318,57),"出征布阵",true)) Deploy();
@@ -317,14 +323,14 @@ namespace Fief
         void Help()
         {
             Head(R(403,116,794,668),"庄园手册","河湾庄园    /    管家札记");
-            string[] titles={"先安家，再生产","调配人手","积累科技","东岸贼寇","操作","查阅来信"};
+            string[] titles={"先安家，再生产","调配人手","积累科技","东岸贼寇","操作","三场局势"};
             string[] tips={
                 "花粮购买农奴，人口越多粮价越高。人口不随月份增加。\n等房的人也要吃粮，入住后才能派工。",
                 "按住底部领民卡，拖到亮起的建筑松开。Shift 填满本栋。\n点建筑里的「卸下」退回闲人，Shift 卸下同岗同阶。",
-                "天文台派贵族，按 T 看科技。主堡改由晋爵解锁，\n按 B 升级，每级增加 1 名贵族。",
+                "天文台派贵族，按 T 看科技。按 B 核对每月收支。\n伤兵下月归队，征兵和养兵都要留足军费。",
                 "开局无兵，拖自由民或贵族到兵营。四月起贼寇劫粮。\n按 Q 查主线，点相邻据点出征。1 / 2 / 3 换招，长按撤退。",
                 "滚轮拉近，左键拖动空白处。Home 复位，P 名册，B 账本。\n绿数是当前产量，灰数是空岗增量，锤子表示可建造。",
-                "点左上角的来信，或按 G 重读驿站消息。\n月底还有来信未回，管家会代为答复。"};
+                "收复第 1、4 地各来一封信。按 G 查看，两场可同时发生。\n第 6 地后禁攻，备战四个月，连胜五波并解决全部来报。"};
             for(int i=0;i<titles.Length;i++)
             {
                 float y=224+76*i;

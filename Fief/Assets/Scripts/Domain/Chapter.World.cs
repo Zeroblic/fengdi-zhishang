@@ -38,7 +38,7 @@ namespace Fief
 
         public int WorldStage => world.Stage;
         public WorldKind World => world.Kind;
-        public string WorldName => World switch
+        public string WorldName => IsJam && WorldStage > 0 ? JamLabel(WorldStage) : World switch
         {
             WorldKind.Riders => "渡口夜骑",
             WorldKind.Flood => "洪峰分流",
@@ -49,11 +49,12 @@ namespace Fief
             _ => "庄园来信"
         };
 
-        public string WorldHistory(int stage) => stage >= 1 && stage <= 3 ? world.History[stage-1] : "";
+        public string WorldHistory(int stage) => IsJam ? JamAt(stage)?.Summary ?? "" :
+            stage >= 1 && stage <= 3 ? world.History[stage-1] : "";
         public string WorldSummary => world.Summary;
-        public bool WorldLost => world.Lost;
+        public bool WorldLost => IsJam ? jam.Lost : world.Lost;
         public bool FreePlay => world.Free;
-        public bool WorldWon => world.Closed && WorldStage == 3 && !WorldLost && !FreePlay;
+        public bool WorldWon => IsJam ? jam.Won : world.Closed && WorldStage == 3 && !WorldLost && !FreePlay;
         public bool WorldClosed => world.Closed && !FreePlay;
         public bool WorldOffer => WorldStage > 0 && !world.Answered && Turn == world.Start;
         public int WorldOfferGold => WorldStage switch { 1 => 6, 2 => 8, 3 => 12, _ => 0 };
@@ -63,7 +64,7 @@ namespace Fief
         };
 
         bool Announced => World != WorldKind.None && !world.Closed;
-        public bool WorldSign => Announced && Turn == world.Sign;
+        public bool WorldSign => Announced && (IsJam ? Turn <= world.Sign : Turn == world.Sign);
         public bool WorldIntel => Announced && Turn > world.Sign && Turn < world.Outbreak;
         public bool WorldFirstIntel => WorldIntel && Turn == world.Sign+1;
         // Last guaranteed month of preparation and any extra time. Never reveal which window was drawn.
@@ -79,9 +80,10 @@ namespace Fief
         int Duration => World switch { WorldKind.Flood => 2, WorldKind.Trade or WorldKind.Famine => 3, _ => 0 };
         public bool WorldDisaster => Announced && Turn >= world.Outbreak && Turn < world.Outbreak + Duration;
         public int WorldLeft => WorldDisaster ? world.Outbreak + Duration - Turn : 0;
-        public bool Defending => Announced && Turn == world.Outbreak + Duration &&
+        public bool Defending => IsJam ? JamDefense > 0 : Announced && Turn == world.Outbreak + Duration &&
             World is WorldKind.Riders or WorldKind.Pass or WorldKind.Siege or WorldKind.Famine;
-        public bool WorldAlarm => WorldOffer || WorldSign || WorldFirstIntel ||
+        public bool WorldAlarm => IsJam ? Defending || WorldWon || WorldLost || JamNotice(1) ||
+            JamNotice(2) || JamNotice(3) : WorldOffer || WorldSign || WorldFirstIntel ||
             (WorldDisaster && Turn == world.Outbreak) || Defending || WorldWon || WorldLost;
 
         public bool DefenseFight => Fight != null && Target.Defense;
@@ -91,21 +93,22 @@ namespace Fief
 
         public int WorldEnemy => World switch
         {
-            WorldKind.Riders => 54 - 5 * WorldProgress,
-            WorldKind.Pass => WorldIntercepted ? 88 : 160 - 27 * WorldProgress,
-            WorldKind.Siege => 340 - 50 * WorldProgress,
+            WorldKind.Riders => IsJam ? 38 - 6 * WorldProgress : 54 - 5 * WorldProgress,
+            WorldKind.Pass => IsJam ? (WorldIntercepted ? 64 : 100 - 16 * WorldProgress) :
+                WorldIntercepted ? 88 : 160 - 27 * WorldProgress,
+            WorldKind.Siege => IsJam ? JamWaveSize(jam.WavesWon+1) : 340 - 50 * WorldProgress,
             WorldKind.Famine => WorldProgress == 3 ? 0 : 342 - 42 * WorldProgress,
             _ => 0
         };
 
         // Projected losses are dynamic. Reassigning a worker before month end changes them immediately.
-        public int WorldFoodLoss => !WorldDisaster ? 0 : World switch
+        public int WorldFoodLoss => IsJam ? (JamFlood && jam.First.SaveGold ? 15 : 0) : !WorldDisaster ? 0 : World switch
         {
             WorldKind.Flood when M.Idle < 4 && WorldSaveGold => 18,
             WorldKind.Famine => 2 * M.Workers(0), // 粮田和兼产田都只按在岗农夫计一次
             _ => 0
         };
-        public int WorldGoldLoss => !WorldDisaster ? 0 : World switch
+        public int WorldGoldLoss => IsJam ? FloodGoldDamage + TradeDamage : !WorldDisaster ? 0 : World switch
         {
             WorldKind.Flood when M.Idle < 4 && !WorldSaveGold => 12,
             WorldKind.Trade => M.TradeIncome - M.TradeIncome / 3,
@@ -125,7 +128,7 @@ namespace Fief
         // Index 0: grain / save grain. 1: gold / save gold. 2: one offensive interception.
         public string WorldReason(int i)
         {
-            if (!CanIssueOrder) return "暂时无法下令";
+            if (!CanIssueOrder || (IsJam && WorldStage == 3)) return "暂时无法下令";
             if (WorldIntel && World == WorldKind.Pass)
             {
                 if (world.Intercepted) return "前锋已被打散";
@@ -139,7 +142,7 @@ namespace Fief
                 if (WorldFirstIntel) return "下月可封路";
                 if (world.Progress >= 2) return "两条小路已封";
                 if (world.Used) return "本月已封一路";
-                return NeedFood(30);
+                return NeedFood(IsJam ? 15 : 30);
             }
             if (i < 0 || i > 1) return "无法执行";
             if (WorldIntel && World == WorldKind.Siege)
@@ -173,18 +176,20 @@ namespace Fief
                     if (i == 2)
                     {
                         // Cancelling deployment costs no attempt. Committed in StartBattle.
-                        Target = District.WorldBattle("山道截击","山道前锋","山口滩地","河堤",72,District.At(8).Plan,false);
+                        Target = District.WorldBattle("山道截击","山道前锋","山口滩地","河堤",IsJam ? 36 : 72,Region(8).Plan,false);
+                        JamCoalitionFight = false;
                         Fight = new Skirmish(M,Target,combat);
                         return true;
                     }
-                    M.Reward(-30,0);
+                    M.Reward(IsJam ? -15 : -30,0);
                     world.Used = true;
                     world.Progress++;
-                    world.Summary = $"送出 30 粮，拦回 27 人，余敌 {WorldEnemy} 人";
+                    world.Summary = $"送出 {(IsJam ? 15 : 30)} 粮，拦回 {(IsJam ? 16 : 27)} 人，余敌 {WorldEnemy} 人";
                     break;
                 case WorldKind.Trade:
                     M.Reward(-30,0);
                     FinishWorld("交付 30 粮，商队绕行复市");
+                    if (IsJam) { TryJamFinish(); JamRefresh(); return true; }
                     break;
                 case WorldKind.Siege:
                     if (i == 0) { M.Reward(-66,0); world.PaidFood = true; }
@@ -211,11 +216,13 @@ namespace Fief
             if (!Defending || (Fight != null && !Fight.Finished)) return false;
             if (M.Troops == 0)
             {
+                if (IsJam) jam.Lost = true;
                 FinishWorld("无兵守庄，主庄园沦陷",true);
                 News = WorldSummary;
                 return false;
             }
-            Target = World switch
+            JamCoalitionFight = IsJam && WorldStage == 3;
+            Target = JamCoalitionFight ? CoalitionEnemy() : World switch
             {
                 WorldKind.Riders => District.WorldBattle(WorldName,"北路骑手","河湾驿站","拒马",WorldEnemy,District.At(2).Plan,true),
                 WorldKind.Pass => District.WorldBattle(WorldName,"山道联军","河湾北门","城垛",WorldEnemy,District.At(9).Plan,true),
@@ -235,7 +242,7 @@ namespace Fief
             if (InterceptFight)
             {
                 world.Intercepted = Fight.Won;
-                News = world.Summary = Fight.Won ? "山道前锋已散，剩 88 人来袭" : "未能打散前锋，下月仍可送粮封路";
+                News = world.Summary = Fight.Won ? $"山道前锋已散，剩 {WorldEnemy} 人来袭" : "未能打散前锋，下月仍可送粮封路";
                 return;
             }
             if (Fight.Won && World == WorldKind.Riders) world.RaidHeld = true;
@@ -252,7 +259,7 @@ namespace Fief
 
         public bool ContinueFree()
         {
-            if (!WorldWon) return false;
+            if (IsJam || !WorldWon) return false;
             world.Free = true;
             News = "庄园重归安宁，可继续经营。";
             return true;

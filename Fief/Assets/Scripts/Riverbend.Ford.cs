@@ -15,6 +15,7 @@ namespace Fief
         void OpenFord()
         {
             if (!M.FordOpen) return;
+            if (chapter.IsJam && !M.LeveeOpen) chapter.SelectJamStage(1);
             fordTransfers=false;
             fordSourcePage=0;
             zoom=Mathf.Max(2.5f,zoom);

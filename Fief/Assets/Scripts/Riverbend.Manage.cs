@@ -162,7 +162,7 @@ namespace Fief
                 tooltip=$"每个主岗每月 {perPost} {OutputUnit(id)}";
                 if(id==1 && M.ScribeBonus>0) tooltip+=$"，学士抄本另加 {M.ScribeBonus} 点";
                 if(id==3 && M.TradeBonus>0) tooltip+="，市集衡准另加 1 金";
-                if(id==3 && chapter.WorldDisaster && chapter.World==WorldKind.Trade)
+                if(id==3 && chapter.TradeInterrupted)
                     tooltip=$"每主岗基础 {perPost} 金，塌方后整栋实收三分之一，向下取整。";
                 if(M.IsCashCrop(id)) tooltip+=$"、{TrialBalance.CropGold} 金";
                 if(job==0 && FieldPenalty>0) tooltip+=$"（已扣减 {FieldPenalty} 粮）";

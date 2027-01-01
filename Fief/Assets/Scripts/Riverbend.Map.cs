@@ -93,20 +93,20 @@ namespace Fief
             Stroke(R(24,24,W-48,H-48),C(0xe7c386,100));
             if (naming) { NameManor(); return; }
             Crest(137,173,1.2f);
-            Label(R(193,145,530,50),"河  湾  庄  园       /       序  章",20,gold,Left,false,true);
+            Label(R(193,145,530,50),"河  湾  庄  园       /       九 区 合 围",20,gold,Left,false,true);
             Label(R(92,205,645,151),"封地之上",118,ivory,Left,true,true);
             Divide(110,375,415);
-            Label(R(111,402,610,99),"初春，四位领民在等你的安排。\n你继承的庄园里，只剩十二枚金币。",25,ivory,Left,false,true);
+            Label(R(111,402,610,99),"初春，四位领民在等你的安排。\n收复六地，击退联军，让九区重归一统。",25,ivory,Left,false,true);
             if(Button(R(111,553,297,67),"接 掌 庄 园",true,true,"",25,-2)) naming = true;
             if(Button(R(430,553,208,67),"读取存档",false,true,"查看自动档和手动档",23)) OpenFiles(false);
             if(Button(R(111,638,174,49),"玩法说明")) Show(Page.Help);
             if(Button(R(298,638,110,49),"退出")) Quit();
-            if(Button(R(430,638,208,49),"晋爵演练",false,true,"试选四次封赏，不写入存档",21))
+            if(Button(R(430,638,208,49),"旧版晋爵演练",false,true,"试选四次封赏，不写入存档",21))
                 BeginTitlePractice();
             AudioButtons(111,709,297);
-            if(Button(R(430,709,208,49),"局势演练",false,true,"选择一场战事或灾害，从确报月开始，不写入存档",21))
+            if(Button(R(430,709,208,49),"旧版局势演练",false,true,"选择一场战事或灾害，从确报月开始，不写入存档",21))
                 Show(Page.WorldMenu);
-            Label(R(110,797,720,48),$"九区应变     /     独立试玩 v{Application.version}",17,C(0xded9ba));
+            Label(R(110,797,720,48),$"九区合围     /     Game Jam v{Application.version}",17,C(0xded9ba));
             Label(R(1020,797,500,48),"河湾封地     ·     西岸",18,ivory,Right,true,true);
         }
         Chapter preWorldPractice;
@@ -124,7 +124,7 @@ namespace Fief
         {
             Panel(R(296,88,1008,724));
             Crest(365,156,1.02f);
-            Label(R(411,110,555,76),"局势演练",42,ivory,Left,true);
+            Label(R(411,110,555,76),"旧版局势演练",42,ivory,Left,true);
             Label(R(413,177,743,34),"从确报月开始。可调岗、研究或出征，演练不写入存档。",20,muted);
             if(X(1230,126)) { Close(); return; }
             Divide(345,229,910);
@@ -196,7 +196,7 @@ namespace Fief
         }
         // The atlas sign occupies plot 19's 1× drop label. While staffing,
         // hide the sign and release the same hit area until the drag ends.
-        bool ShowAtlasSign => M.Unified && !Placing;
+        bool ShowAtlasSign => M.Unified && !chapter.IsJam && !Placing;
         bool OverMapUI(Rect bounds) =>
             bounds.Overlaps(deck) || bounds.Overlaps(FooterArea()) ||
             (page==Page.Ford && bounds.Overlaps(FordPanelRect)) ||
@@ -489,7 +489,7 @@ namespace Fief
             {top="河岸有片沃土";sub="开田后，把领民拖到新田上";action=Page.Site;}
             else if(M.Idle>0 && M.Available(0)>0) {top="农田还有空岗"; sub="拖农奴或自由民到空岗";action=Page.Help;}
             else if(M.FoodShort || M.GoldShort) {top="偿还欠账";sub="连续两个月末不欠账方可恢复";action=Page.Ledger;}
-            else if(chapter.Threat) {top="东岸贼寇";sub=$"敌军{chapter.Estimate}，查看或出征";action=Page.Camp;}
+            else if(chapter.Threat && !chapter.JamLocked) {top="东岸贼寇";sub=$"敌军{chapter.Estimate}，查看或出征";action=Page.Camp;}
             else if(M.AvailableResearch>0) {top=$"{M.AvailableResearch} 项科技可研究";sub="去天文台，查看经济与军事";action=Page.Study;}
             else if(M.Workers(2)==0 && M.NeedsResearch) {top="天文台缺少贵族";sub="拖贵族到天文台，积累科技点";action=Page.Study;}
             else {top=chapter.Turn<10?"为过冬储粮":"自由经营";sub="点击主堡，核对本月收支";action=Page.Ledger;}

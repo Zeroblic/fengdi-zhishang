@@ -25,6 +25,14 @@ namespace Fief
                 Application.targetFrameRate=30;
                 Debug.Log($"[Fief:review] listener={AudioListener.volume} batch={Application.isBatchMode} display={Screen.mainWindowDisplayInfo.name}");
             }
+            if (!Application.isEditor && Array.IndexOf(args,"-fief-jam-review")>=0)
+            {
+                jamReview=true;
+                evidence=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Logs/Review/Jam"));
+                Directory.CreateDirectory(evidence);
+                StartCoroutine(JamReview());
+                return;
+            }
             if (!Application.isEditor && Array.IndexOf(args,"-world-review")>=0)
             {
                 evidence=Path.GetFullPath(Path.Combine(Application.dataPath,"../../Logs/Review/World"));

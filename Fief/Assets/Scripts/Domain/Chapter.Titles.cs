@@ -51,12 +51,14 @@ namespace Fief
         public int RealmSize => 1 + TerritoryGain + ExternalSize;
         int LifetimePrestige => LocalPrestige + ExternalSize * NobleTitle.PrestigePerManor + earnedPrestige;
         public int Prestige => LifetimePrestige - spentPrestige;
-        public bool RetainerAvailable => Rank > 0 && !retainerTaken;
+        public bool RetainerAvailable => Rank > 0 && !retainerTaken && jam?.Won != true;
         public int RewardAt(int rank) => rank >= 1 && rank <= Rank ? choices[rank - 1] : -1;
         public int PendingRank
         {
             get
             {
+                // 参赛结局直接晋爵，不弹封赏，也不在存档里伪造已领取的选项。
+                if (jam?.Won == true) return 0;
                 for (int r = 1; r <= Rank; r++)
                     if (RewardAt(r) < 0) return r;
                 return 0;
@@ -76,7 +78,7 @@ namespace Fief
             M.LordRank = Rank;
         }
 
-        bool TitleActionAllowed => PendingRank == 0 && (Fight == null || Fight.Finished);
+        bool TitleActionAllowed => jam?.Won != true && PendingRank == 0 && (Fight == null || Fight.Finished);
 
         // 世界地图胜利结算只传实际新增的规模；不要把外围或已属领地传进来。
         public bool AddExternalLand(int amount)

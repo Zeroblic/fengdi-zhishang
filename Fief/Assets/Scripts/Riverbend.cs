@@ -34,7 +34,7 @@ namespace Fief
         int SiteIncome(int id,int addMain=0,int addAides=0)
         {
             int n=M.FacilityOutput(id,addMain,addAides);
-            return id==3 && chapter.WorldDisaster && chapter.World==WorldKind.Trade ? n/3 : n;
+            return id==3 && chapter.TradeInterrupted ? n/3 : n;
         }
         int SiteOutput(int id, bool full=false)
         {
@@ -61,14 +61,15 @@ namespace Fief
             Debug.Log($"[Fief] Riverbend ready {Screen.width}x{Screen.height} / {body.name}, {display.name}");
             StartReview();
             // Never write the player's saves from a review run.
-            saves = new SaveStore(System.IO.Path.Combine(evidence ?? Application.persistentDataPath, evidence == null ? "SavesSignals" : "Saves"));
+            saves = new SaveStore(System.IO.Path.Combine(evidence ?? Application.persistentDataPath, evidence == null ? "SavesJam" : "Saves"));
         }
         void StartGame(bool withStory = false)
         {
             saveWarning = "";
             cover = dragging = false;
             // New campaigns vary. Saved chapters restore their own seed and draw counts.
-            chapter = evidence == null ? new Chapter(Guid.NewGuid().GetHashCode()) : new Chapter();
+            chapter = evidence == null ? Chapter.NewJam(Guid.NewGuid().GetHashCode()) :
+                jamReview ? Chapter.NewJam(7) : new Chapter();
             noteTime = seasonTime = -5;
             notice = "";
             changedSite = -1;
@@ -163,6 +164,7 @@ namespace Fief
         {
             if (next == Page.Atlas)
             {
+                if (chapter.IsJam) { Note("按 Q 查看河湾九区，按 G 查看局势。"); return; }
                 if (!M.Unified) { Note("收复全部九片领土后解锁大地图。"); return; }
                 atlasSelection = 0;
                 pending = Cue.Map;

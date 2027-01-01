@@ -68,8 +68,23 @@ namespace Fief
             Id=id; Name=name; ShortName=shortName; Holder=holder; Battlefield=battlefield; Cover=cover;
             Defenders=troops; Site=site; Extra=extra; Fertility=fertility>0 ? fertility+TrialBalance.Fertility-1 : 0;
             Grain=grain; Gold=gold; Renown=renown; Freemen=freemen;
+            Estimate=EstimateFor(troops);
+        }
+
+        // 两套规则共用地形、战法与已换算的地力，不重复叠加肥沃田加成。
+        District(District area, int troops, int grain, int gold, int freemen=0)
+        {
+            Id=area.Id; Name=area.Name; ShortName=area.ShortName; Holder=area.Holder;
+            Battlefield=area.Battlefield; Cover=area.Cover; Plan=area.Plan; Trait=area.Trait;
+            Site=area.Site; Extra=area.Extra; Fertility=area.Fertility; Renown=area.Renown;
+            Defenders=troops; Grain=grain; Gold=gold; Freemen=freemen;
+            Estimate=EstimateFor(troops);
+        }
+
+        static string EstimateFor(int troops)
+        {
             int error=Math.Max(1,troops/8);
-            Estimate=$"约 {troops-error}～{troops+error} 人";
+            return $"约 {troops-error}～{troops+error} 人";
         }
 
         // 局势的战场借用外围战法；不占地区编号、建造点或邻接关系。
@@ -101,6 +116,22 @@ namespace Fief
                     approach:BattleEvent.Encircle,alternate:BattleEvent.Ambush,braceChance:25),GuardTrait.Versatile)
         };
         public static District At(int id) => id >= 1 && id <= Count ? list[id] : null;
+
+        // 按地图编号索引；白渡原有的自由民改由任意首地结算。旧局和演练仍用 At。
+        static readonly District[] jamList = {
+            null,
+            new(list[1],  10,  0,  6), // 西林
+            new(list[2],  16, 15,  0), // 南原
+            new(list[3],   6, 10,  0), // 东岸
+            new(list[4], 135,  0, 18), // 松岭
+            new(list[5],  25,  0, 10), // 赤原
+            new(list[6],  60, 10,  0, freemen:1), // 麦湾
+            new(list[7],  90,  0, 16), // 蓝谷
+            new(list[8],  40, 14,  0), // 白渡
+            new(list[9], 200,  0, 26)  // 暮湖
+        };
+        public static District JamAt(int id) => id >= 1 && id <= Count ? jamList[id] : null;
+
         public static District OfSite(int site)
         {
             if (site < Manor.EastBank || site > LastSite) return null;

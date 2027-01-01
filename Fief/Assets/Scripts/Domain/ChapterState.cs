@@ -15,6 +15,8 @@ namespace Fief
         public ManorState Manor;
         public TitleState Titles;
         public WorldState World;
+        public bool IsJam;
+        public JamState Jam;
     }
 
     [Serializable]
@@ -77,11 +79,12 @@ namespace Fief
                 SpringHarvested = SpringHarvested, LeveeRepaired = LeveeRepaired,
                 Turn = Turn, EventId = EventId, Crisis = Crisis, Left = Left, Labor = Labor,
                 ShortMonths = ShortMonths, News = News, RiverResult = RiverResult,
-                WinterResult = WinterResult, Manor = M.Capture(), Titles = CaptureTitles(), World = world.Copy()
+                WinterResult = WinterResult, Manor = M.Capture(), Titles = CaptureTitles(), World = IsJam ? new WorldState() : world.Copy(),
+                IsJam = IsJam, Jam = jam?.Copy()
             };
         }
 
-        public const int SaveVersion = 11;
+        public const int SaveVersion = 12;
         public static Chapter Restore(ChapterState data) => Restore(data, SaveVersion);
 
         internal static Chapter Restore(ChapterState data, int version)
@@ -144,7 +147,8 @@ namespace Fief
             chapter.LoadTitles(data.Titles, version);
             if (m.Level(0) > Math.Max(chapter.Rank + 1, m.LegacyKeep))
                 throw new InvalidDataException("主堡等级超过爵位许可");
-            chapter.LoadWorld(data.World, version);
+            if (version >= 12 && data.IsJam) chapter.LoadJam(data.Jam);
+            else chapter.LoadWorld(data.World, version);
             chapter.decisions.Restore(data.DecisionDraws);
             chapter.combat.Restore(data.CombatDraws);
             return chapter;

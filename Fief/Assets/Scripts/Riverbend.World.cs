@@ -4,11 +4,14 @@ namespace Fief
 {
     public sealed partial class Riverbend
     {
-        bool WorldPending => chapter.WorldOffer;
+        bool WorldPending => !chapter.IsJam && chapter.WorldOffer;
         bool WorldMustStay => chapter.Defending || chapter.WorldLost || chapter.WorldWon;
 
         // 告示与信件只取此刻已送达的消息。没有来信时，不按已选中的事件推断标题。
-        string WorldHeading => chapter.FreePlay ? "庄园纪事" :
+        string WorldHeading => chapter.IsJam && chapter.WorldWon ? "河湾归一" :
+            chapter.IsJam && chapter.WorldLost ? "主庄园沦陷" :
+            JamAlliance ? (chapter.Defending ? $"联军轮攻    第 {chapter.JamWavesWon+1} 波" : "联军集结") :
+            chapter.FreePlay ? "庄园纪事" :
             chapter.WorldWon ? "河湾长存" : chapter.WorldLost ? "主庄园沦陷" :
             chapter.Defending ? "兵临城下" : WorldPending ? chapter.WorldOfferName :
             chapter.WorldSign ? "远方的消息" :
@@ -33,6 +36,10 @@ namespace Fief
             {
                 if (chapter.FreePlay || chapter.WorldWon || chapter.WorldLost) return "翻阅手记";
                 if (chapter.Defending) return $"来敌 {chapter.WorldEnemy} 人，立即布阵";
+                if (chapter.IsJam && chapter.JamWavesWon==5) return "五波已胜，尚有局势待解决";
+                if (JamAlliance) return $"停止出征  ·  备战余 {chapter.JamMonthsLeft(3)} 个月";
+                if (chapter.IsJam && JamActiveCount>1) return $"{JamActiveCount} 场局势同时进行  ·  G";
+                if (chapter.IsJam && chapter.WorldClosed && JamActiveCount>0) return "尚有来信需要处理  ·  G";
                 if (WorldPending) return "来信等候答复";
                 if (chapter.WorldClosed) return "查看回报";
                 if (chapter.WorldSign) return "驿站捎来一封信";
@@ -41,8 +48,8 @@ namespace Fief
                     if (chapter.World == WorldKind.Famine)
                         return chapter.WorldUsed ? "本月已发赈粮" : "城门外正等着赈粮";
                     if (chapter.World == WorldKind.Flood)
-                        return M.Idle>=4 ? "两岸货物都能保住" : chapter.WorldSaveGold ? "守商栈，损 18 粮" : "守粮仓，损 12 金";
-                    return $"商路受阻，少收 {chapter.WorldGoldLoss} 金";
+                        return M.Idle>=4 ? "两岸货物都能保住" : chapter.WorldSaveGold ? $"守商栈，损 {FerryFood} 粮" : $"守粮仓，损 {FerryGold} 金";
+                    return $"商路受阻，少收 {chapter.TradeDamage} 金";
                 }
                 if (chapter.WorldUrgent) return WorldWarning;
                 if (!chapter.WorldIntel) return "今日没有新的急报";
@@ -83,7 +90,8 @@ namespace Fief
 
         void WorldFrame()
         {
-            Panel(R(400,258,800,384));
+            if (chapter.IsJam && !chapter.WorldLost && !chapter.WorldWon) JamDispatches();
+            else Panel(R(400,258,800,384));
             Rect strip=R(413,271,774,88);
             if (Event.current.type==EventType.Repaint && valley)
                 GUI.DrawTextureWithTexCoords(strip,valley,R(.08f,.37f,.81f,.17f));
@@ -91,12 +99,23 @@ namespace Fief
             Pic(strip,fade,C(0x051510,234));
             Pic(strip,shade,C(0x071815,208));
             Crest(461,315,.85f);
-            string heading=WorldSender+"    /    "+(chapter.WorldUrgent ? WorldWarning : Date);
-            Label(R(507,278,443,30),heading,17,chapter.WorldUrgent?coral:gold,Left,false,true);
+            bool urgent=chapter.WorldUrgent && !JamAlliance;
+            string heading=WorldSender+"    /    "+(urgent ? WorldWarning : Date);
+            Label(R(507,278,443,30),heading,17,urgent?coral:gold,Left,false,true);
             Label(R(505,304,440,51),WorldHeading,35,ivory,Left,true,true);
             if (WorldMustStay) return;
-            if (chapter.EventId==2 && Button(R(957,296,152,47),"商队来信  ›",false,true,"商队也在等候答复",18))
-                Show(Page.Decision);
+            var other=R(957,296,152,47);
+            if (chapter.IsJam && chapter.Crisis>0)
+            {
+                if (Button(other,chapter.Crisis==1?"抢修河堤  ›":"严冬赈济  ›",false,true,
+                    $"含本月还剩 {chapter.Left} 个月",18)) Show(Page.Danger);
+            }
+            else if (chapter.EventId==2)
+            {
+                if (Button(other,"商队来信  ›",false,true,"商队也在等候答复",18)) Show(Page.Decision);
+            }
+            else if (chapter.IsJam && CurrentPrelude!=null &&
+                Button(other,CurrentPrelude.Title+"  ›",false,true,CurrentPrelude.Summary,18)) Show(Page.Prelude);
             if (X(1127,294)) Close();
         }
 
@@ -122,6 +141,7 @@ namespace Fief
             bool enabled=chapter.CanWorldAct(action);
             if (!Button(WorldButton(column),text,hot,enabled,enabled?"":chapter.WorldReason(action),19)) return;
             if (!chapter.WorldAct(action)) return;
+            if (chapter.IsJam && chapter.WorldWon) Checkpoint();
             if (action==2) { EnterBattle(); return; }
             pending=chapter.World==WorldKind.Flood ? Cue.Click : Cue.Expense;
         }
@@ -131,6 +151,7 @@ namespace Fief
             WorldFrame();
             if (page!=Page.World) return;
             if (chapter.WorldLost || chapter.WorldWon || chapter.FreePlay) { WorldEpilogue(); return; }
+            if (JamAlliance) { JamAllianceLetter(); return; }
             if (chapter.Defending) { DefenseOrders(); return; }
             if (WorldPending) { WorldPetition(); return; }
             if (!chapter.WorldIntel && !chapter.WorldDisaster) { WorldOverview(); return; }
@@ -194,7 +215,8 @@ namespace Fief
                 PetitionText(news,voice);
             }
             else if (chapter.WorldClosed)
-                PetitionText(chapter.WorldSummary+"。","“大人，守夜的人回来了。今晚可以让他们好好睡一觉。”");
+                PetitionText(chapter.WorldSummary.TrimEnd('。')+"。",chapter.IsJam && JamActiveCount>0?
+                    "“大人，驿站还有别处的消息。”  请切换上方来报。":"“大人，守夜的人回来了。今晚可以让他们好好睡一觉。”");
             else
                 PetitionText("驿站今日没有新的急报。","管家说：“大人，若有消息，我会派人送来。”");
             WorldRead();
@@ -210,7 +232,7 @@ namespace Fief
                 $"“河对岸还有 {chapter.WorldEnemy} 骑。大人，趁他们过河前，封住浅滩吧。”";
             WorldLetter(news,
                 n>=2?"骑兵只剩石桥可走，守军正赶去布防。":
-                $"两人合力修拒马，每月底封一处，挡回 5 骑。已封 {n} 处。",
+                $"两人合力修拒马，每月底封一处，挡回 {(chapter.IsJam?6:5)} 骑。已封 {n} 处。",
                 result,n>=2 || M.FordWorkers==Manor.FordCapacity ? mint:gold);
             if (M.FordOpen && Button(WorldButton(0),"前往渡口工地",true)) { OpenFord(); return; }
             WorldBack();
@@ -219,6 +241,7 @@ namespace Fief
         void WorldMountain()
         {
             bool intercept=chapter.WorldFirstIntel && !chapter.WorldTried;
+            int grain=chapter.IsJam?15:30, turned=chapter.IsJam?16:27;
             if (chapter.WorldIntercepted)
             {
                 WorldLetter("“前锋已经溃散，山口只剩主力的旗帜。”","斥候已撤回，城门守军正等候调遣。",
@@ -228,7 +251,9 @@ namespace Fief
             }
             if (intercept)
             {
-                WorldLetter("“前锋 72 人刚在山口扎营，后面的 88 人还没赶到。”",
+                WorldLetter(chapter.IsJam?"“前锋 36 人刚在山口扎营，后面的 64 人还没赶到。”":
+                    "“前锋 72 人刚在山口扎营，后面的 88 人还没赶到。”",
+                    chapter.IsJam?"仅本月可截击。未截胜，下月起可每月交 15 粮封路。":
                     "仅本月可截击。若打散前锋，守庄时只需对付主力。",
                     M.Troops>0?$"我方可战 {M.Troops} 人。出击可撤退，伤亡照算。":"无人可出战。可先备粮，另寻封路的办法。",
                     M.Troops>0?gold:coral);
@@ -236,18 +261,18 @@ namespace Fief
             }
             else if (chapter.WorldFirstIntel)
             {
-                WorldLetter("“前锋没有退，山民答应帮咱们守住小路。”","下月起可送粮封路。","先备好 30 粮。",gold);
+                WorldLetter("“前锋没有退，山民答应帮咱们守住小路。”","下月起可送粮封路。",$"先备好 {grain} 粮。",gold);
             }
             else
             {
                 bool done=chapter.WorldProgress>=2;
                 string result=done?"两条小路已封，余敌只能走大路。":
                     chapter.WorldUsed?"本月已封住一条山路。":chapter.CanWorldAct(0)?
-                    $"送粮后，来敌减至 {chapter.WorldEnemy-27} 人。":chapter.WorldReason(0);
+                    $"送粮后，来敌减至 {chapter.WorldEnemy-turned} 人。":chapter.WorldReason(0);
                 WorldLetter($"山口传信，仍有 {chapter.WorldEnemy} 人正往河湾赶来。",
-                    done?"城门守军已接到消息，正提防敌军包抄。":"每月可送 30 粮请山民封一条小路，挡回 27 人。共两条路。",
+                    done?"城门守军已接到消息，正提防敌军包抄。":$"每月可送 {grain} 粮请山民封一条小路，挡回 {turned} 人。共两条路。",
                     result,done||chapter.WorldUsed?mint:gold);
-                if (!done) WorldPay(0,0,chapter.WorldUsed?"本月已封路":"送 30 粮封路");
+                if (!done) WorldPay(0,0,chapter.WorldUsed?"本月已封路":$"送 {grain} 粮封路");
             }
             WorldBack();
         }
@@ -266,6 +291,8 @@ namespace Fief
             WorldBack();
         }
 
+        int FerryFood => chapter.IsJam?15:18;
+        int FerryGold => chapter.IsJam?8:12;
         void WorldFerry()
         {
             if (!chapter.WorldDisaster)
@@ -275,12 +302,12 @@ namespace Fief
                 return;
             }
             bool both=M.Idle>=4;
-            string loss=both?"两岸货物都能保住。":chapter.WorldSaveGold?"月底将损失 18 粮。":"月底将损失 12 金。";
+            string loss=both?"两岸货物都能保住。":chapter.WorldSaveGold?$"月底将损失 {FerryFood} 粮。":$"月底将损失 {FerryGold} 金。";
             WorldLetter($"洪水已经漫过堤岸。算上本月，还要 {chapter.WorldLeft} 个月才能退去。",
                 $"已入住闲人 {M.Idle} 名。月底留 4 名就能两岸都保。",loss,both?mint:coral);
             // When the second raft is staffed, the ferry is a fallback, not a charge.
-            WorldPay(0,0,chapter.WorldSaveGold ? (both?"优先保粮仓":"保粮仓  −12 金") : "渡船在粮仓",chapter.WorldSaveGold);
-            WorldPay(1,1,chapter.WorldSaveGold ? "渡船在商栈" : (both?"优先保商栈":"保商栈  −18 粮"),!chapter.WorldSaveGold);
+            WorldPay(0,0,chapter.WorldSaveGold ? (both?"优先保粮仓":$"保粮仓  −{FerryGold} 金") : "渡船在粮仓",chapter.WorldSaveGold);
+            WorldPay(1,1,chapter.WorldSaveGold ? "渡船在商栈" : (both?"优先保商栈":$"保商栈  −{FerryFood} 粮"),!chapter.WorldSaveGold);
             WorldBack();
         }
 
@@ -295,7 +322,7 @@ namespace Fief
             int trade=M.TradeIncome;
             WorldLetter("“山道塌了！货物运不出去。只要备足口粮，商队就能绕行。”",
                 $"商路受阻，含本月还需 {chapter.WorldLeft} 个月修通。绕行当月即可恢复通商。",
-                $"本月货款 {trade} 金，实收 {trade-chapter.WorldGoldLoss} 金。",chapter.WorldGoldLoss>0?coral:muted);
+                $"本月货款 {trade} 金，实收 {trade-chapter.TradeDamage} 金。",chapter.TradeDamage>0?coral:muted);
             WorldPay(0,0,"交 30 粮绕行");
             WorldBack();
         }
@@ -326,9 +353,8 @@ namespace Fief
 
         void DefenseOrders()
         {
-            const int stakes=6;
-            bool learned=M.HasEventTech(stakes);
-            bool canLearn=chapter.CanClaimEventTech(stakes);
+            bool learned=M.HasEventTech(6);
+            bool canLearn=chapter.CanClaimEventTech(6);
             string news=chapter.World switch
             {
                 WorldKind.Riders=>"骑兵已到渡口！他们来势凶猛，当心迎面齐射。",
@@ -336,10 +362,19 @@ namespace Fief
                 WorldKind.Siege=>"诸侯的旗帜出现在城外。重箭将至，弓手身后还藏着骑兵。",
                 _=>"北境驻军不肯再等，正朝庄园的粮仓杀来。"
             };
+            if (chapter.IsJam && chapter.World==WorldKind.Riders && chapter.JamStageOpen(2) &&
+                chapter.JamMonthsLeft(2)==0 && chapter.JamLabel(2)=="山道会师")
+                news="夜骑和山道联军同时到了！先守渡口，再守北门。两战间伤兵不归队。";
             WorldLetter(news,$"来敌 {chapter.WorldEnemy} 人，我军可战 {M.Troops} 人。守庄不能撤退。",
                 learned||canLearn?"渡口拒马   /   守庄时首轮齐射承伤 −30%":
                 M.FoodShort||M.GoldShort?"粮饷短缺，守军战力下降。":"城门已闭，守军等候号令。",
                 learned?mint:canLearn?gold:coral);
+            DefenseButtons(learned,canLearn);
+        }
+
+        void DefenseButtons(bool learned,bool canLearn)
+        {
+            const int stakes=6;
             if (Button(WorldButton(0),"守庄布阵   ›",true) && chapter.BeginDefense())
             {
                 EnterBattle();
@@ -355,6 +390,7 @@ namespace Fief
 
         void WorldEpilogue()
         {
+            if (chapter.IsJam) { JamEpilogue(); return; }
             bool lost=chapter.WorldLost;
             int rows=0;
             for (int i=1;i<=chapter.WorldStage;i++)

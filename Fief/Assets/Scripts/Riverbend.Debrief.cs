@@ -27,11 +27,11 @@ namespace Fief
                 detailOpen = !detailOpen;
             if (WorldBattle)
             {
-                string next=chapter.WorldLost || chapter.WorldWon?"查看结局":"返回局势";
+                string next=chapter.WorldLost || chapter.WorldWon?"查看结局":chapter.Defending?"继续迎战":"返回局势";
                 if (Button(R(961,737,278,58),next,true)) BattleBack();
                 return;
             }
-            if (Button(R(661,737,278,58),f.Won?(M.Unified?"查看统一全图":"返回庄园"):"返回敌情"))
+            if (Button(R(661,737,278,58),f.Won?(NewJamDispatch?"查看来报":M.Unified?"查看统一全图":"返回庄园"):"返回敌情"))
             {
                 detailOpen = false;
                 if (f.Won) ReturnFromVictory(false);
@@ -67,18 +67,28 @@ namespace Fief
             string gain, note;
             if(WorldBattle)
             {
-                gain=chapter.WorldSummary;
+                gain=chapter.IsJam && chapter.DefenseFight ? chapter.JamBattleReport : chapter.WorldSummary;
                 note=chapter.InterceptFight?"本月不能再截击。":
                     chapter.WorldLost?"主庄园失守，经营结束。":
                     chapter.WorldWon?"围城已解，河湾重归平静。":"敌军退走了，趁机整顿守军。";
+                if(chapter.IsJam && chapter.DefenseFight && f.Won)
+                {
+                    note=chapter.JamCoalitionFight?$"紧急法案：新伤 {f.Wounded} 人，立即归队 {chapter.JamLastReturned} 人，可战 {M.Troops} 人。":
+                        chapter.Defending?$"同月连战，伤兵不恢复。下一战：{chapter.WorldName}。":"来敌已退，伤兵下月归队。";
+                    if(chapter.JamCoalitionFight)
+                        gain=$"联军第 {chapter.JamWavesWon} 波  ·  击退{chapter.Target.Holder}"+
+                            (chapter.JamWavesWon==5 ? chapter.WorldWon?"，九区统一！":"，尚有来报待解决。" : "");
+                }
                 if(f.RotationTriggered) note+="    ·    城门轮防回复 8% 军力";
             }
             else if(f.Won)
             {
-                gain=chapter.Target.Spoils;
+                gain=chapter.Spoils(chapter.Target,true);
                 note=$"新增建造点 {chapter.Target.Plots} 处    /    {chapter.Target.Terrain}";
                 if(campId==District.East) note+="    ·    本月起停止劫粮";
-                if(chapter.Target.Freemen>0) note+="    ·    自由民"+chapter.Settlement;
+                if(chapter.RewardFreemen(chapter.Target,true)>0) note+=M.Waiting(1)>0?"  ·  自由民等房":"  ·  自由民入住";
+                if(chapter.RewardSerfs(campId)>0) note+=M.Waiting(0)>0?"  ·  农奴等房":"  ·  农奴入住";
+                if(NewJamDispatch) note+=chapter.JamLocked?"  ·  停止出征，联军集结":"  ·  新来报  G";
             }
             else
             {

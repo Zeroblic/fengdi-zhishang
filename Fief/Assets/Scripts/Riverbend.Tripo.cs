@@ -142,7 +142,7 @@ namespace Fief
                 }
                 for(int i=1;i<=District.Count;i++)
                 {
-                    District area=District.At(i);
+                    District area=chapter.Region(i);
                     if(area.Lord) PaintTower(area);
                     else if(!M.Owns(i)) PaintCamp(area);
                 }

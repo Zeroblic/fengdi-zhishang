@@ -143,7 +143,7 @@ namespace Fief
         Skirmish savedOutcome;
         void SaveBattleOutcome()
         {
-            if (!WorldBattle || !chapter.Fight.Finished || chapter.Fight==savedOutcome) return;
+            if ((!WorldBattle && !(chapter.IsJam && chapter.Fight.Won)) || !chapter.Fight.Finished || chapter.Fight==savedOutcome) return;
             Checkpoint();
             savedOutcome=chapter.Fight;
         }
@@ -358,10 +358,14 @@ namespace Fief
             Label(R(916,268,430,66),chapter.DefenseFight?$"掩体    {chapter.Target.Cover}    /    {(f.Stakes?"首轮箭伤 −30%":"防守可挡箭")}":$"地形    {plan.Ground}",19,ivory);
             Divide(235,348,1128);
             Label(R(235,362,1128,62),"选择开场战术",24,ivory);
-            if (chapter.Target.Freemen>0) ArrivalPreview(R(466,362,531,62),chapter.Target);
+            if (!WorldBattle && chapter.IsJam)
+                ArrivalPreview(R(422,362,626,62),chapter.Target);
+            else if (chapter.Target.Freemen>0) ArrivalPreview(R(466,362,531,62),chapter.Target);
             if (M.Wounded>0) Label(R(1060,362,303,62),$"另有 {M.Wounded} 名伤兵下月归队",19,gold,Right);
             OrderCards(f,235,432,360);
-            Label(R(235,604,1128,42),"敌军会针对你常用的战术变招。兵力悬殊时，弱方可能短暂溃败，无法还击。",19,muted);
+            if (!WorldBattle && LastExpedition)
+                Label(R(235,604,1128,42),"第六地   /   "+SixthLandWarning(chapter.Target),20,gold);
+            else Label(R(235,604,1128,42),"敌军会针对你常用的战术变招。兵力悬殊时，弱方可能短暂溃败，无法还击。",19,muted);
             Label(R(235,646,1128,42),chapter.DefenseFight?
                 "按 1 / 2 / 3 换招。守庄不能暂停或撤退。"+(M.Researched(Tech.Rotation)?"首次跌破半数未溃退，轮防回复 8% 军力。":""):
                 "每半秒交锋，点击或按 1 / 2 / 3 换招。"+(WorldBattle?"":"特质提示只亮半秒，已选对就保持。")+"不可暂停，长按 1 秒撤退。",19,muted);

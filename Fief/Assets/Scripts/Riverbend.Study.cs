@@ -398,11 +398,12 @@ namespace Fief
                     int left=0, accessible=0;
                     for(int region=1;region<=District.Count;region++)
                     {
-                        if(District.At(region).Lord!=(id==Tech.Survey) || M.Owns(region)) continue;
+                        if(chapter.Region(region).Lord!=(id==Tech.Survey) || M.Owns(region)) continue;
                         left++;
-                        if(M.CanAttack(region)) accessible++;
+                        if(chapter.CanAttack(region)) accessible++;
                     }
-                    return left==0?"适用的领土均已收复":$"适用地区尚余 {left} 处  ·  已接壤 {accessible} 处";
+                    return left==0?"适用的领土均已收复":chapter.JamLocked?$"适用地区尚余 {left} 处  ·  联军集结，停止出征":
+                        $"适用地区尚余 {left} 处  ·  已接壤 {accessible} 处";
                 default: return "";
             }
         }

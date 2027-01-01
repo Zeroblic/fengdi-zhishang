@@ -3,7 +3,7 @@ using System;
 namespace Fief
 {
     /// <summary>
-    /// 首年十个月的教学及每年八月商队。第二年起的三场局势见 Chapter.World。
+    /// 首年十个月的教学及每年八月商队。参赛三场见 Chapter.Jam，旧版见 Chapter.World。
     /// </summary>
     public sealed partial class Chapter
     {
@@ -19,7 +19,7 @@ namespace Fief
         public Manor M { get; }
         public int Turn { get; private set; }
         public District Target { get; private set; } = District.At(District.East);
-        public string Estimate => District.At(District.East).Estimate;
+        public string Estimate => Region(District.East).Estimate;
         public bool Threat => Turn >= 1 && !M.Reclaimed;
         public int RaidLoss => Threat ? 10 : 0;
 
@@ -38,8 +38,9 @@ namespace Fief
 
         public bool Attack(int region = District.East)
         {
-            if (WorldBlocked || PendingRank != 0 || !M.CanAttack(region) || (Fight != null && !Fight.Finished)) return false;
-            Target = District.At(region);
+            if (WorldBlocked || PendingRank != 0 || !CanAttack(region) || (Fight != null && !Fight.Finished)) return false;
+            Target = Region(region);
+            JamCoalitionFight = false;
             Fight = new Skirmish(M, Target, combat, seed);
             return true;
         }
@@ -74,6 +75,12 @@ namespace Fief
             if (Fight?.Result != Outcome.Active) return;
             Fight.Advance(now);
             if (!Fight.Finished) return;
+            if (IsJam && DefenseFight)
+            {
+                if (!JamCoalitionFight) M.ApplyLosses(Fight.Losses, Fight.Wounded);
+                ResolveJamDefense();
+                return;
+            }
             M.ApplyLosses(Fight.Losses, Fight.Wounded);
             if (DefenseFight || InterceptFight)
             {
@@ -84,6 +91,7 @@ namespace Fief
             {
                 M.Reclaim(Target);
                 M.Reward(Target.Grain, Target.Gold);
+                if (IsJam) { JamVictory(); return; }
                 if (Target.Freemen > 0) M.Arrive(0, Target.Freemen);
                 Promote();
                 News = M.Unified ? "主线完成 · 统一完整领土。九片领土已全部收复！" :
@@ -117,7 +125,7 @@ namespace Fief
             // 逾期罚金会在 CloseCrisisMonth 先扣库；清除危机后回调不再重复扣款。
             M.WorldGoldLoss = () => WorldGoldLoss + GoldLoss;
             M.LeveeRemaining = () => Crisis == 1 ? WorkNeeded - Labor : 0;
-            M.FordAvailable = () => World == WorldKind.Riders && WorldIntel && WorldProgress < 2;
+            M.FordAvailable = () => IsJam ? JamFord : World == WorldKind.Riders && WorldIntel && WorldProgress < 2;
             // 跳过事件的抽取与战斗各用独立种子；查看预览不消耗随机数。
             decisions = new RandomStream(seed ^ 317);
             combat = new RandomStream(seed ^ 771);
@@ -260,7 +268,7 @@ namespace Fief
         {
             if (WorldBlocked || PendingRank != 0 || (Fight != null && !Fight.Finished)) return News;
             bool repairing = Crisis == 1;
-            string actions = ResolvePending() + CloseCrisisMonth() + CloseWorldMonth();
+            string actions = ResolvePending() + CloseCrisisMonth() + (IsJam ? CloseJamMonth() : CloseWorldMonth());
             if (RaidLoss > 0)
             {
                 actions += $"贼寇劫走 {RaidLoss} 粮。";
@@ -276,7 +284,7 @@ namespace Fief
             Promote();
             if (M.Food < 0 || M.Gold < 0) ShortMonths++;
             Turn++;
-            News = actions + OpenNextMonth() + OpenWorldMonth() + report;
+            News = actions + OpenNextMonth() + (IsJam ? OpenJamMonth() : OpenWorldMonth()) + report;
             return News;
         }
     }

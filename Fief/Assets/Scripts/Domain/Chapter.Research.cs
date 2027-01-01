@@ -49,10 +49,10 @@ namespace Fief
             {
                 1 => SpringHarvested,
                 2 => LeveeRepaired,
-                3 => world.RaidHeld,
+                3 => IsJam ? jam.First.RaidHeld : world.RaidHeld,
                 4 => Turn>=7,
                 5 => M.Level(0)>=2,
-                6 => world.RiverGuard,
+                6 => IsJam ? jam.First.RiverGuard : world.RiverGuard,
                 _ => false
             };
         }
